@@ -1,0 +1,431 @@
+[
+  {
+    "file": "dark_magician_040.png",
+    "frame": -1,
+    "box": [
+      15,
+      9,
+      671,
+      1015
+    ],
+    "yolo_conf": 0.8697494268417358,
+    "blur": 13352.954070341337,
+    "label": "Dark-Magician"
+  },
+  {
+    "file": "dark_magician_041.png",
+    "frame": -1,
+    "box": [
+      0,
+      0,
+      813,
+      1180
+    ],
+    "yolo_conf": 0.9580376148223877,
+    "blur": 3453.714527357482,
+    "label": "Dark-Magician-the-Magician-of-Black-Magic"
+  },
+  {
+    "file": "dark_magician_042.png",
+    "frame": -1,
+    "box": [
+      0,
+      0,
+      1236,
+      1797
+    ],
+    "yolo_conf": 0.944175660610199,
+    "blur": 17.16152026869482,
+    "label": "Dark-Magician"
+  },
+  {
+    "file": "dark_magician_043.png",
+    "frame": -1,
+    "box": [
+      0,
+      0,
+      813,
+      1176
+    ],
+    "yolo_conf": 0.9503074288368225,
+    "blur": 1384.1066110026004,
+    "label": "Dark-Magician"
+  },
+  {
+    "file": "dark_magician_044.png",
+    "frame": -1,
+    "box": [
+      0,
+      0,
+      813,
+      1182
+    ],
+    "yolo_conf": 0.9197940230369568,
+    "blur": 1831.5392188817234,
+    "label": "Dark-Magician"
+  },
+  {
+    "file": "dark_magician_045.png",
+    "frame": -1,
+    "box": [
+      102,
+      11,
+      1463,
+      2027
+    ],
+    "yolo_conf": 0.9014338254928589,
+    "blur": 929.1871183164171,
+    "label": "Dark-Magician"
+  },
+  {
+    "file": "dark_magician_046.png",
+    "frame": -1,
+    "box": [
+      0,
+      0,
+      813,
+      1176
+    ],
+    "yolo_conf": 0.9586687088012695,
+    "blur": 1413.0842574117175,
+    "label": "Dark-Magician"
+  },
+  {
+    "file": "dark_magician_girl_074.png",
+    "frame": -1,
+    "box": [
+      0,
+      0,
+      421,
+      611
+    ],
+    "yolo_conf": 0.9617434144020081,
+    "blur": 3032.359341649257,
+    "label": "Dark-Magician-Girl"
+  },
+  {
+    "file": "dark_magician_girl_075.png",
+    "frame": -1,
+    "box": [
+      127,
+      51,
+      474,
+      546
+    ],
+    "yolo_conf": 0.8909187912940979,
+    "blur": 1139.2947419921754,
+    "label": "Dark-Magician-Girl"
+  },
+  {
+    "file": "dark_magician_girl_076.png",
+    "frame": -1,
+    "box": [
+      0,
+      1,
+      1027,
+      1493
+    ],
+    "yolo_conf": 0.9589352011680603,
+    "blur": 178.92794555844864,
+    "label": "Dark-Magician-Girl"
+  },
+  {
+    "file": "dark_magician_girl_077.png",
+    "frame": -1,
+    "box": [
+      0,
+      3,
+      500,
+      722
+    ],
+    "yolo_conf": 0.9473901391029358,
+    "blur": 1664.100995061608,
+    "label": "Dark-Magician-Girl"
+  },
+  {
+    "file": "kuriboh_051.png",
+    "frame": -1,
+    "box": [
+      0,
+      9,
+      813,
+      1180
+    ],
+    "yolo_conf": 0.9530921578407288,
+    "blur": 1475.7200619868493,
+    "label": "Kuriboh"
+  },
+  {
+    "file": "kuriboh_052.png",
+    "frame": -1,
+    "box": [
+      176,
+      1,
+      851,
+      989
+    ],
+    "yolo_conf": 0.9481536149978638,
+    "blur": 1595.2025669487543,
+    "label": "Kuriboh"
+  },
+  {
+    "file": "kuriboh_053.png",
+    "frame": -1,
+    "box": [
+      0,
+      2,
+      813,
+      1180
+    ],
+    "yolo_conf": 0.9618366360664368,
+    "blur": 3049.599636512697,
+    "label": "Magikuriboh"
+  },
+  {
+    "file": "kuriboh_054.png",
+    "frame": -1,
+    "box": [
+      0,
+      2,
+      813,
+      1179
+    ],
+    "yolo_conf": 0.95001220703125,
+    "blur": 3700.5834951266515,
+    "label": "Detonating-Kuriboh"
+  },
+  {
+    "file": "monster_reborn_078.png",
+    "frame": -1,
+    "box": [
+      0,
+      1,
+      813,
+      1181
+    ],
+    "yolo_conf": 0.9585202932357788,
+    "blur": 726.0445931561921,
+    "label": "Monster-Reborn"
+  },
+  {
+    "file": "monster_reborn_079.png",
+    "frame": -1,
+    "box": [
+      0,
+      0,
+      421,
+      613
+    ],
+    "yolo_conf": 0.9215449690818787,
+    "blur": 1561.7832964195554,
+    "label": "Monster-Reborn"
+  },
+  {
+    "file": "monster_reborn_080.png",
+    "frame": -1,
+    "box": [
+      0,
+      0,
+      687,
+      997
+    ],
+    "yolo_conf": 0.9579293131828308,
+    "blur": 139.19881937791166,
+    "label": "Monster-Reborn-Reborn"
+  },
+  {
+    "file": "monster_reborn_081.png",
+    "frame": -1,
+    "box": [
+      150,
+      59,
+      516,
+      597
+    ],
+    "yolo_conf": 0.8951916098594666,
+    "blur": 1257.1570682738893,
+    "label": "Monster-Reborn"
+  },
+  {
+    "file": "monster_reborn_082.png",
+    "frame": -1,
+    "box": [
+      163,
+      1,
+      852,
+      997
+    ],
+    "yolo_conf": 0.9474363327026367,
+    "blur": 2722.953201149051,
+    "label": "Monster-Reborn"
+  },
+  {
+    "file": "monster_reborn_083.png",
+    "frame": -1,
+    "box": [
+      0,
+      1,
+      813,
+      1180
+    ],
+    "yolo_conf": 0.9531466960906982,
+    "blur": 1321.6130158923095,
+    "label": "Monster-Reborn-Reborn"
+  },
+  {
+    "file": "monster_reborn_085.png",
+    "frame": -1,
+    "box": [
+      165,
+      39,
+      1020,
+      1172
+    ],
+    "yolo_conf": 0.8857945203781128,
+    "blur": 1870.7422330098764,
+    "label": "Monster-Reborn"
+  },
+  {
+    "file": "pot_of_greed_063.png",
+    "frame": -1,
+    "box": [
+      0,
+      0,
+      411,
+      597
+    ],
+    "yolo_conf": 0.9361391663551331,
+    "blur": 1995.3401827811178,
+    "label": "Pot-of-Greed"
+  },
+  {
+    "file": "pot_of_greed_064.png",
+    "frame": -1,
+    "box": [
+      149,
+      0,
+      856,
+      994
+    ],
+    "yolo_conf": 0.9196539521217346,
+    "blur": 785.5116865182115,
+    "label": "Pot-of-Greed"
+  },
+  {
+    "file": "pot_of_greed_065.png",
+    "frame": -1,
+    "box": [
+      595,
+      6,
+      1330,
+      1040
+    ],
+    "yolo_conf": 0.9278119802474976,
+    "blur": 336.91136614282414,
+    "label": "Pot-of-Greed"
+  },
+  {
+    "file": "pot_of_greed_066.png",
+    "frame": -1,
+    "box": [
+      0,
+      0,
+      445,
+      641
+    ],
+    "yolo_conf": 0.9451947212219238,
+    "blur": 968.5962149518027,
+    "label": "Pot-of-Greed"
+  },
+  {
+    "file": "pot_of_greed_067.png",
+    "frame": -1,
+    "box": [
+      565,
+      15,
+      1357,
+      1065
+    ],
+    "yolo_conf": 0.9043552279472351,
+    "blur": 496.13536551033945,
+    "label": "Pot-of-Greed"
+  },
+  {
+    "file": "pot_of_greed_068.png",
+    "frame": -1,
+    "box": [
+      0,
+      0,
+      677,
+      986
+    ],
+    "yolo_conf": 0.9241266250610352,
+    "blur": 574.0105517944384,
+    "label": "Pot-of-Greed"
+  },
+  {
+    "file": "pot_of_greed_069.png",
+    "frame": -1,
+    "box": [
+      398,
+      3,
+      820,
+      605
+    ],
+    "yolo_conf": 0.9195668697357178,
+    "blur": 406.6101310105623,
+    "label": "Pot-of-Greed"
+  },
+  {
+    "file": "raigeki_059.png",
+    "frame": -1,
+    "box": [
+      0,
+      0,
+      421,
+      612
+    ],
+    "yolo_conf": 0.9651808738708496,
+    "blur": 2384.366879193746,
+    "label": "Raigeki"
+  },
+  {
+    "file": "raigeki_060.png",
+    "frame": -1,
+    "box": [
+      0,
+      0,
+      826,
+      1194
+    ],
+    "yolo_conf": 0.8832145929336548,
+    "blur": 98.14357627184997,
+    "label": "Raigeki"
+  },
+  {
+    "file": "raigeki_061.png",
+    "frame": -1,
+    "box": [
+      3,
+      1,
+      556,
+      792
+    ],
+    "yolo_conf": 0.9218060970306396,
+    "blur": 299.87194280370494,
+    "label": "Raigeki"
+  },
+  {
+    "file": "raigeki_062.png",
+    "frame": -1,
+    "box": [
+      155,
+      0,
+      858,
+      992
+    ],
+    "yolo_conf": 0.8663941025733948,
+    "blur": 581.0904702400741,
+    "label": "Raigeki"
+  }
+]

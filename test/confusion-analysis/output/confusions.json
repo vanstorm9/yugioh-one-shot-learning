@@ -1,0 +1,449 @@
+{
+  "arcana-knight-joker": {
+    "label": "Arcana-Knight-Joker",
+    "n_crops": 5,
+    "truth_sim_mean": 0.632541275024414,
+    "truth_rank_median": 198.0,
+    "actual": [
+      {
+        "card": "silent-swordsman-zero",
+        "beat_on": 5,
+        "of": 5,
+        "mean_margin": 0.008076739311218262
+      },
+      {
+        "card": "aleister-the-invoker",
+        "beat_on": 5,
+        "of": 5,
+        "mean_margin": 0.017684268951416015
+      },
+      {
+        "card": "weiss-lightsworn-archfiend",
+        "beat_on": 5,
+        "of": 5,
+        "mean_margin": 0.033221304416656494
+      },
+      {
+        "card": "zeta-reticulant",
+        "beat_on": 5,
+        "of": 5,
+        "mean_margin": 0.016612887382507324
+      },
+      {
+        "card": "ib-the-world-chalice-justiciar",
+        "beat_on": 5,
+        "of": 5,
+        "mean_margin": 0.016429686546325685
+      },
+      {
+        "card": "altergeist-kidolga",
+        "beat_on": 5,
+        "of": 5,
+        "mean_margin": 0.02342860698699951
+      },
+      {
+        "card": "diabolica-the-draconique-general",
+        "beat_on": 5,
+        "of": 5,
+        "mean_margin": 0.02528879642486572
+      },
+      {
+        "card": "aleister-the-invoker-of-madness",
+        "beat_on": 5,
+        "of": 5,
+        "mean_margin": 0.011309623718261719
+      },
+      {
+        "card": "world-legacy-pawns",
+        "beat_on": 5,
+        "of": 5,
+        "mean_margin": 0.00876009464263916
+      },
+      {
+        "card": "mekkknight-spectrum-supreme",
+        "beat_on": 5,
+        "of": 5,
+        "mean_margin": 0.056470823287963864
+      },
+      {
+        "card": "qebehsenuef-protection-of-horus",
+        "beat_on": 5,
+        "of": 5,
+        "mean_margin": 0.019782280921936034
+      },
+      {
+        "card": "vallon-the-super-psy-skyblaster",
+        "beat_on": 5,
+        "of": 5,
+        "mean_margin": 0.030587291717529295
+      }
+    ],
+    "intrinsic": [
+      {
+        "card": "lunalight-leo-dancer",
+        "sim": 0.922153115272522
+      },
+      {
+        "card": "performapal-handsamuraiger",
+        "sim": 0.9212325215339661
+      },
+      {
+        "card": "emissary-of-darkness-token",
+        "sim": 0.9178406000137329
+      },
+      {
+        "card": "lunalight-sabre-dancer",
+        "sim": 0.915522038936615
+      },
+      {
+        "card": "nightmare-apprentice",
+        "sim": 0.9116346836090088
+      },
+      {
+        "card": "constellar-pollux",
+        "sim": 0.9114726781845093
+      },
+      {
+        "card": "nekroz-of-valkyrus",
+        "sim": 0.9105362892150879
+      },
+      {
+        "card": "gilford-the-lightning",
+        "sim": 0.9100133180618286
+      },
+      {
+        "card": "dragon-knight-dracoequiste",
+        "sim": 0.9098272323608398
+      },
+      {
+        "card": "jacks-knight",
+        "sim": 0.9094462394714355
+      },
+      {
+        "card": "blizzard-thunderbird",
+        "sim": 0.9092170596122742
+      },
+      {
+        "card": "voltester",
+        "sim": 0.9089474678039551
+      }
+    ]
+  },
+  "stardust-dragon": {
+    "label": "Stardust-Dragon",
+    "n_crops": 10,
+    "truth_sim_mean": 0.5785557687282562,
+    "truth_rank_median": 41.5,
+    "actual": [
+      {
+        "card": "hamon-lord-of-striking-thunder",
+        "beat_on": 10,
+        "of": 10,
+        "mean_margin": 0.016317540407180788
+      },
+      {
+        "card": "the-abyss-dragon-swordsoul",
+        "beat_on": 10,
+        "of": 10,
+        "mean_margin": 0.018176496028900146
+      },
+      {
+        "card": "vagnawa-the-mooneating-dragon",
+        "beat_on": 10,
+        "of": 10,
+        "mean_margin": 0.04545906186103821
+      },
+      {
+        "card": "lantern-shark",
+        "beat_on": 9,
+        "of": 10,
+        "mean_margin": 0.015957170062594943
+      },
+      {
+        "card": "twilight-specter-rayrage",
+        "beat_on": 9,
+        "of": 10,
+        "mean_margin": 0.018190867371029325
+      },
+      {
+        "card": "goldd-wulord-of-dark-world",
+        "beat_on": 9,
+        "of": 10,
+        "mean_margin": 0.04419667853249444
+      },
+      {
+        "card": "number-45-crumble-logos-the-prophet-of-demolition",
+        "beat_on": 9,
+        "of": 10,
+        "mean_margin": 0.01738286680645413
+      },
+      {
+        "card": "consumed-by-darkness",
+        "beat_on": 8,
+        "of": 10,
+        "mean_margin": 0.01697920262813568
+      },
+      {
+        "card": "forged-steel",
+        "beat_on": 8,
+        "of": 10,
+        "mean_margin": 0.012553095817565918
+      },
+      {
+        "card": "megalith-phaleg",
+        "beat_on": 7,
+        "of": 10,
+        "mean_margin": 0.018832053456987654
+      },
+      {
+        "card": "ultimate-crystal-magic",
+        "beat_on": 7,
+        "of": 10,
+        "mean_margin": 0.026737306799207414
+      },
+      {
+        "card": "shooting-riser-dragon",
+        "beat_on": 7,
+        "of": 10,
+        "mean_margin": 0.016520346914018904
+      }
+    ],
+    "intrinsic": [
+      {
+        "card": "stardust-spark-dragon",
+        "sim": 0.9208149313926697
+      },
+      {
+        "card": "debris-dragon",
+        "sim": 0.9050362706184387
+      },
+      {
+        "card": "red-dragon-archfiend",
+        "sim": 0.9029643535614014
+      },
+      {
+        "card": "nemeses-corridor",
+        "sim": 0.8986238837242126
+      },
+      {
+        "card": "azureeyes-silver-dragon",
+        "sim": 0.8976902365684509
+      },
+      {
+        "card": "dragon-of-pride-and-soul",
+        "sim": 0.8969525098800659
+      },
+      {
+        "card": "albion-the-sanctifire-dragon",
+        "sim": 0.8968677520751953
+      },
+      {
+        "card": "stardust-dragonassault-mode",
+        "sim": 0.8967558741569519
+      },
+      {
+        "card": "malefic-stardust-dragon",
+        "sim": 0.895626962184906
+      },
+      {
+        "card": "dragunity-knight-ascalon",
+        "sim": 0.893447756767273
+      },
+      {
+        "card": "galaxyeyes-photon-dragon",
+        "sim": 0.8921555280685425
+      },
+      {
+        "card": "skeletal-dragon-felgrand",
+        "sim": 0.8916879892349243
+      }
+    ]
+  },
+  "the-flute-of-summoning-dragon": {
+    "label": "The-Flute-of-Summoning-Dragon",
+    "n_crops": 3,
+    "truth_sim_mean": 0.7147984703381857,
+    "truth_rank_median": 1.0,
+    "actual": [],
+    "intrinsic": [
+      {
+        "card": "the-mask-of-remnants",
+        "sim": 0.8478047847747803
+      },
+      {
+        "card": "majesty-with-eyes-of-blue",
+        "sim": 0.8410763740539551
+      },
+      {
+        "card": "soul-taker",
+        "sim": 0.837828516960144
+      },
+      {
+        "card": "evomiracle",
+        "sim": 0.8351853489875793
+      },
+      {
+        "card": "gagagawind",
+        "sim": 0.835086464881897
+      },
+      {
+        "card": "interrupted-kaiju-slumber",
+        "sim": 0.8337876200675964
+      },
+      {
+        "card": "warlion-ritual",
+        "sim": 0.8327446579933167
+      },
+      {
+        "card": "winged-dragon-guardian-of-the-fortress",
+        "sim": 0.8326998353004456
+      },
+      {
+        "card": "fish-and-kicks",
+        "sim": 0.8316420912742615
+      },
+      {
+        "card": "union-attack",
+        "sim": 0.8292533159255981
+      },
+      {
+        "card": "perfectly-ultimate-great-moth",
+        "sim": 0.8273552656173706
+      },
+      {
+        "card": "creeping-darkness",
+        "sim": 0.8238745927810669
+      }
+    ]
+  },
+  "ydragon-head": {
+    "label": "YDragon-Head",
+    "n_crops": 1,
+    "truth_sim_mean": 0.7271546125411987,
+    "truth_rank_median": 28.0,
+    "actual": [
+      {
+        "card": "chronicle-magician",
+        "beat_on": 1,
+        "of": 1,
+        "mean_margin": 0.010196805000305176
+      },
+      {
+        "card": "consumed-by-darkness",
+        "beat_on": 1,
+        "of": 1,
+        "mean_margin": 0.02154165506362915
+      },
+      {
+        "card": "zeta-reticulant",
+        "beat_on": 1,
+        "of": 1,
+        "mean_margin": 0.005670070648193359
+      },
+      {
+        "card": "elemental-hero-escuridao",
+        "beat_on": 1,
+        "of": 1,
+        "mean_margin": 0.006804227828979492
+      },
+      {
+        "card": "starliege-lord-galaxion",
+        "beat_on": 1,
+        "of": 1,
+        "mean_margin": 0.010659456253051758
+      },
+      {
+        "card": "vallon-the-super-psy-skyblaster",
+        "beat_on": 1,
+        "of": 1,
+        "mean_margin": 0.0399591326713562
+      },
+      {
+        "card": "tellarknight-constellar-delteros",
+        "beat_on": 1,
+        "of": 1,
+        "mean_margin": 0.007568836212158203
+      },
+      {
+        "card": "shooting-quasar-dragon",
+        "beat_on": 1,
+        "of": 1,
+        "mean_margin": 0.024800539016723633
+      },
+      {
+        "card": "constellar-pleiades",
+        "beat_on": 1,
+        "of": 1,
+        "mean_margin": 0.0008844137191772461
+      },
+      {
+        "card": "arcana-knight-joker",
+        "beat_on": 1,
+        "of": 1,
+        "mean_margin": 0.0066877007484436035
+      },
+      {
+        "card": "the-undying-legion",
+        "beat_on": 1,
+        "of": 1,
+        "mean_margin": 0.025050044059753418
+      },
+      {
+        "card": "herald-of-creation",
+        "beat_on": 1,
+        "of": 1,
+        "mean_margin": 0.00396728515625
+      }
+    ],
+    "intrinsic": [
+      {
+        "card": "juragedo",
+        "sim": 0.900393545627594
+      },
+      {
+        "card": "bowganian",
+        "sim": 0.8989392518997192
+      },
+      {
+        "card": "yyare-head",
+        "sim": 0.8981506824493408
+      },
+      {
+        "card": "photon-jumper",
+        "sim": 0.8971219062805176
+      },
+      {
+        "card": "xydragon-cannon",
+        "sim": 0.8951113224029541
+      },
+      {
+        "card": "rokket-tracer",
+        "sim": 0.8933389186859131
+      },
+      {
+        "card": "arkbrave-dragon",
+        "sim": 0.8928381204605103
+      },
+      {
+        "card": "subterror-behemoth-voltelluric",
+        "sim": 0.8909756541252136
+      },
+      {
+        "card": "sky-galloping-gaia-the-dragon-champion",
+        "sim": 0.8892165422439575
+      },
+      {
+        "card": "giltia-the-d-knight-soul-spear",
+        "sim": 0.888334333896637
+      },
+      {
+        "card": "dark-red-enchanter",
+        "sim": 0.8880480527877808
+      },
+      {
+        "card": "stygian-security",
+        "sim": 0.8880352973937988
+      }
+    ]
+  }
+}

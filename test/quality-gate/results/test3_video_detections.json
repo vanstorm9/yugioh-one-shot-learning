@@ -1,0 +1,5573 @@
+[
+  {
+    "frame": 36,
+    "pred": "royal-magical-library",
+    "sim": 0.31848129630088806,
+    "margin": 0.02130410075187683,
+    "lap": 2.4499508438090394,
+    "minside": 588.0,
+    "correct": false
+  },
+  {
+    "frame": 39,
+    "pred": "sonic-tracker",
+    "sim": 0.29363733530044556,
+    "margin": 0.004580020904541016,
+    "lap": 1.480685002296901,
+    "minside": 1062.0,
+    "correct": false
+  },
+  {
+    "frame": 42,
+    "pred": "power-up",
+    "sim": 0.38767921924591064,
+    "margin": 0.010523498058319092,
+    "lap": 4.506620878544215,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 45,
+    "pred": "hidden-parasite",
+    "sim": 0.5364338755607605,
+    "margin": 0.004020512104034424,
+    "lap": 4.53722755564732,
+    "minside": 1078.0,
+    "correct": false
+  },
+  {
+    "frame": 48,
+    "pred": "endless-traps",
+    "sim": 0.4716179370880127,
+    "margin": 0.005578130483627319,
+    "lap": 6.519026324522495,
+    "minside": 417.0,
+    "correct": false
+  },
+  {
+    "frame": 48,
+    "pred": "professor-of-alchemy",
+    "sim": 0.38337889313697815,
+    "margin": 0.0005204379558563232,
+    "lap": 3.6553291234678045,
+    "minside": 837.0,
+    "correct": false
+  },
+  {
+    "frame": 54,
+    "pred": "endless-traps",
+    "sim": 0.4597961902618408,
+    "margin": 0.005200028419494629,
+    "lap": 3.131663921000586,
+    "minside": 645.0,
+    "correct": false
+  },
+  {
+    "frame": 54,
+    "pred": "endless-traps",
+    "sim": 0.5129989981651306,
+    "margin": 0.0053122639656066895,
+    "lap": 5.114704654846477,
+    "minside": 578.0,
+    "correct": false
+  },
+  {
+    "frame": 57,
+    "pred": "seventh-barians",
+    "sim": 0.5174352526664734,
+    "margin": 0.0034992098808288574,
+    "lap": 5.713212276740308,
+    "minside": 463.0,
+    "correct": false
+  },
+  {
+    "frame": 57,
+    "pred": "endless-traps",
+    "sim": 0.5954445600509644,
+    "margin": 0.003334522247314453,
+    "lap": 6.303812811317829,
+    "minside": 669.0,
+    "correct": false
+  },
+  {
+    "frame": 60,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.6246774196624756,
+    "margin": 0.01496744155883789,
+    "lap": 9.107014527351913,
+    "minside": 715.0,
+    "correct": false
+  },
+  {
+    "frame": 60,
+    "pred": "hieratic-chant",
+    "sim": 0.6599879264831543,
+    "margin": 0.034464895725250244,
+    "lap": 8.81575673065881,
+    "minside": 574.0,
+    "correct": false
+  },
+  {
+    "frame": 63,
+    "pred": "general-of-atlantis",
+    "sim": 0.7221589088439941,
+    "margin": 0.02369511127471924,
+    "lap": 16.3391938177601,
+    "minside": 528.0,
+    "correct": false
+  },
+  {
+    "frame": 63,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.6614981293678284,
+    "margin": 0.02287435531616211,
+    "lap": 12.884960891857311,
+    "minside": 643.0,
+    "correct": false
+  },
+  {
+    "frame": 66,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.6906968355178833,
+    "margin": 0.0034869909286499023,
+    "lap": 14.031750023993931,
+    "minside": 706.0,
+    "correct": false
+  },
+  {
+    "frame": 66,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7693192958831787,
+    "margin": 0.010142982006072998,
+    "lap": 13.848110605711794,
+    "minside": 619.0,
+    "correct": false
+  },
+  {
+    "frame": 69,
+    "pred": "general-of-atlantis",
+    "sim": 0.7593177556991577,
+    "margin": 0.02319180965423584,
+    "lap": 9.910502689035829,
+    "minside": 612.0,
+    "correct": false
+  },
+  {
+    "frame": 69,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.6356335878372192,
+    "margin": 0.014012157917022705,
+    "lap": 8.143495157115074,
+    "minside": 701.0,
+    "correct": false
+  },
+  {
+    "frame": 72,
+    "pred": "the-phantom-knights-of-rusty-bardiche",
+    "sim": 0.7926204204559326,
+    "margin": 0.008060812950134277,
+    "lap": 14.605116008920966,
+    "minside": 602.0,
+    "correct": false
+  },
+  {
+    "frame": 72,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.6866410374641418,
+    "margin": 0.0019583702087402344,
+    "lap": 20.189886384454734,
+    "minside": 708.0,
+    "correct": false
+  },
+  {
+    "frame": 75,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7714711427688599,
+    "margin": 0.003530144691467285,
+    "lap": 12.380704144763165,
+    "minside": 616.0,
+    "correct": false
+  },
+  {
+    "frame": 75,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.6848474144935608,
+    "margin": 0.008481085300445557,
+    "lap": 18.52880315100579,
+    "minside": 714.0,
+    "correct": false
+  },
+  {
+    "frame": 78,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7785332202911377,
+    "margin": 0.001991450786590576,
+    "lap": 16.01107645267536,
+    "minside": 643.0,
+    "correct": false
+  },
+  {
+    "frame": 78,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.6919772624969482,
+    "margin": 0.0014314055442810059,
+    "lap": 23.78574234501506,
+    "minside": 728.0,
+    "correct": false
+  },
+  {
+    "frame": 81,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.780899167060852,
+    "margin": 0.022362887859344482,
+    "lap": 10.32814982815021,
+    "minside": 663.0,
+    "correct": false
+  },
+  {
+    "frame": 81,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.6651818752288818,
+    "margin": 0.01323789358139038,
+    "lap": 15.722577929882368,
+    "minside": 737.0,
+    "correct": false
+  },
+  {
+    "frame": 84,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.7305237054824829,
+    "margin": 0.009774446487426758,
+    "lap": 17.714118200841696,
+    "minside": 717.0,
+    "correct": false
+  },
+  {
+    "frame": 84,
+    "pred": "the-phantom-knights-of-rusty-bardiche",
+    "sim": 0.7669156193733215,
+    "margin": 0.010190784931182861,
+    "lap": 10.39170326249268,
+    "minside": 673.0,
+    "correct": false
+  },
+  {
+    "frame": 87,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.6895040273666382,
+    "margin": 0.018634438514709473,
+    "lap": 15.533722468695133,
+    "minside": 704.0,
+    "correct": false
+  },
+  {
+    "frame": 87,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.76861572265625,
+    "margin": 0.012002348899841309,
+    "lap": 11.277715982165864,
+    "minside": 645.0,
+    "correct": false
+  },
+  {
+    "frame": 90,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7733299136161804,
+    "margin": 0.010982275009155273,
+    "lap": 13.847244356288064,
+    "minside": 634.0,
+    "correct": false
+  },
+  {
+    "frame": 90,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.7147438526153564,
+    "margin": 0.016862869262695312,
+    "lap": 23.495494966607133,
+    "minside": 699.0,
+    "correct": false
+  },
+  {
+    "frame": 93,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.6953209042549133,
+    "margin": 0.03603726625442505,
+    "lap": 19.472283876876524,
+    "minside": 707.0,
+    "correct": false
+  },
+  {
+    "frame": 93,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7848614454269409,
+    "margin": 0.008948206901550293,
+    "lap": 11.770762989062487,
+    "minside": 638.0,
+    "correct": false
+  },
+  {
+    "frame": 96,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7627580761909485,
+    "margin": 0.0014464259147644043,
+    "lap": 12.73718233936849,
+    "minside": 637.0,
+    "correct": false
+  },
+  {
+    "frame": 96,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.7100298404693604,
+    "margin": 0.007166624069213867,
+    "lap": 25.654893023712766,
+    "minside": 699.0,
+    "correct": false
+  },
+  {
+    "frame": 99,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7853448987007141,
+    "margin": 0.040570080280303955,
+    "lap": 9.927087742372885,
+    "minside": 636.0,
+    "correct": false
+  },
+  {
+    "frame": 99,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.7291467189788818,
+    "margin": 0.020702064037322998,
+    "lap": 15.752086039406535,
+    "minside": 696.0,
+    "correct": false
+  },
+  {
+    "frame": 102,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7642172574996948,
+    "margin": 0.011651694774627686,
+    "lap": 9.532875768008346,
+    "minside": 658.0,
+    "correct": false
+  },
+  {
+    "frame": 102,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.7053700685501099,
+    "margin": 0.010195553302764893,
+    "lap": 16.325956021334605,
+    "minside": 727.0,
+    "correct": false
+  },
+  {
+    "frame": 105,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7705086469650269,
+    "margin": 0.019305706024169922,
+    "lap": 8.635805277959804,
+    "minside": 666.0,
+    "correct": false
+  },
+  {
+    "frame": 105,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.7162898778915405,
+    "margin": 0.011005282402038574,
+    "lap": 18.475251292138793,
+    "minside": 729.0,
+    "correct": false
+  },
+  {
+    "frame": 108,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7541899085044861,
+    "margin": 0.015613138675689697,
+    "lap": 8.440152269419379,
+    "minside": 670.0,
+    "correct": false
+  },
+  {
+    "frame": 108,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.7136357426643372,
+    "margin": 0.01590818166732788,
+    "lap": 17.00785885983278,
+    "minside": 723.0,
+    "correct": false
+  },
+  {
+    "frame": 111,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.785244345664978,
+    "margin": 0.03294336795806885,
+    "lap": 9.301856259483257,
+    "minside": 645.0,
+    "correct": false
+  },
+  {
+    "frame": 111,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.7282307147979736,
+    "margin": 0.018640577793121338,
+    "lap": 17.68907404642187,
+    "minside": 711.0,
+    "correct": false
+  },
+  {
+    "frame": 114,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.799577534198761,
+    "margin": 0.02440088987350464,
+    "lap": 9.062385611285807,
+    "minside": 656.0,
+    "correct": false
+  },
+  {
+    "frame": 114,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.7272074222564697,
+    "margin": 0.011093974113464355,
+    "lap": 19.346373401241365,
+    "minside": 711.0,
+    "correct": false
+  },
+  {
+    "frame": 117,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7781054973602295,
+    "margin": 0.01686173677444458,
+    "lap": 8.643869513026463,
+    "minside": 654.0,
+    "correct": false
+  },
+  {
+    "frame": 117,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.710445761680603,
+    "margin": 0.01889646053314209,
+    "lap": 17.302998594748114,
+    "minside": 717.0,
+    "correct": false
+  },
+  {
+    "frame": 120,
+    "pred": "the-glitter-of-raise-moon",
+    "sim": 0.6963518261909485,
+    "margin": 0.003583073616027832,
+    "lap": 8.757506946891853,
+    "minside": 701.0,
+    "correct": false
+  },
+  {
+    "frame": 120,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.6571705341339111,
+    "margin": 0.018191218376159668,
+    "lap": 9.16063910545632,
+    "minside": 731.0,
+    "correct": false
+  },
+  {
+    "frame": 123,
+    "pred": "hieratic-chant",
+    "sim": 0.5569266676902771,
+    "margin": 0.002133309841156006,
+    "lap": 7.1630904854253385,
+    "minside": 688.0,
+    "correct": false
+  },
+  {
+    "frame": 123,
+    "pred": "endless-traps",
+    "sim": 0.5800918340682983,
+    "margin": 0.04845285415649414,
+    "lap": 6.111740678320506,
+    "minside": 772.0,
+    "correct": false
+  },
+  {
+    "frame": 126,
+    "pred": "the-magical-king-of-dimension-zeta",
+    "sim": 0.6864732503890991,
+    "margin": 0.015076637268066406,
+    "lap": 13.424672107699513,
+    "minside": 729.0,
+    "correct": false
+  },
+  {
+    "frame": 126,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7415809631347656,
+    "margin": 0.0008710622787475586,
+    "lap": 13.162818854397843,
+    "minside": 705.0,
+    "correct": false
+  },
+  {
+    "frame": 129,
+    "pred": "seventh-barians",
+    "sim": 0.611412763595581,
+    "margin": 0.017129123210906982,
+    "lap": 4.012685907703656,
+    "minside": 769.0,
+    "correct": false
+  },
+  {
+    "frame": 129,
+    "pred": "the-glitter-of-raise-moon",
+    "sim": 0.6320274472236633,
+    "margin": 0.0029210448265075684,
+    "lap": 4.840123945712193,
+    "minside": 682.0,
+    "correct": false
+  },
+  {
+    "frame": 132,
+    "pred": "rainbow-crystal-collection",
+    "sim": 0.5924086570739746,
+    "margin": 0.02612888813018799,
+    "lap": 5.945811231721345,
+    "minside": 418.0,
+    "correct": false
+  },
+  {
+    "frame": 132,
+    "pred": "dark-unity",
+    "sim": 0.5400497317314148,
+    "margin": 0.018691599369049072,
+    "lap": 4.045619941027575,
+    "minside": 308.0,
+    "correct": false
+  },
+  {
+    "frame": 135,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.5297065377235413,
+    "margin": 0.0001443028450012207,
+    "lap": 4.451036295140031,
+    "minside": 1079.0,
+    "correct": false
+  },
+  {
+    "frame": 135,
+    "pred": "secret-barrel",
+    "sim": 0.35069912672042847,
+    "margin": 0.015017509460449219,
+    "lap": 4.181551476010084,
+    "minside": 234.0,
+    "correct": false
+  },
+  {
+    "frame": 138,
+    "pred": "golden-rule",
+    "sim": 0.6742169857025146,
+    "margin": 0.008493661880493164,
+    "lap": 7.136204957777243,
+    "minside": 1078.0,
+    "correct": false
+  },
+  {
+    "frame": 138,
+    "pred": "shining-umbral-horror",
+    "sim": 0.6052701473236084,
+    "margin": 0.009211480617523193,
+    "lap": 4.720444839627762,
+    "minside": 374.0,
+    "correct": false
+  },
+  {
+    "frame": 141,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.6871809959411621,
+    "margin": 0.022838294506072998,
+    "lap": 7.112491082708124,
+    "minside": 886.0,
+    "correct": false
+  },
+  {
+    "frame": 141,
+    "pred": "endless-traps",
+    "sim": 0.6396107077598572,
+    "margin": 0.057120680809020996,
+    "lap": 6.7517544762609205,
+    "minside": 518.0,
+    "correct": false
+  },
+  {
+    "frame": 144,
+    "pred": "endless-traps",
+    "sim": 0.6253409385681152,
+    "margin": 0.04160511493682861,
+    "lap": 7.164956875515293,
+    "minside": 562.0,
+    "correct": false
+  },
+  {
+    "frame": 144,
+    "pred": "golden-rule",
+    "sim": 0.6494030356407166,
+    "margin": 0.011537134647369385,
+    "lap": 7.426041307127552,
+    "minside": 838.0,
+    "correct": false
+  },
+  {
+    "frame": 147,
+    "pred": "endless-traps",
+    "sim": 0.6065925359725952,
+    "margin": 0.006991088390350342,
+    "lap": 6.494228488661413,
+    "minside": 691.0,
+    "correct": false
+  },
+  {
+    "frame": 147,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.6405668258666992,
+    "margin": 0.007416844367980957,
+    "lap": 7.914391498817897,
+    "minside": 649.0,
+    "correct": false
+  },
+  {
+    "frame": 150,
+    "pred": "hieratic-chant",
+    "sim": 0.7059945464134216,
+    "margin": 0.0032845139503479004,
+    "lap": 10.998824816061502,
+    "minside": 608.0,
+    "correct": false
+  },
+  {
+    "frame": 150,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.6626713871955872,
+    "margin": 0.02074342966079712,
+    "lap": 13.817321432454579,
+    "minside": 596.0,
+    "correct": false
+  },
+  {
+    "frame": 153,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7460949420928955,
+    "margin": 0.045136332511901855,
+    "lap": 15.002345535228342,
+    "minside": 537.0,
+    "correct": false
+  },
+  {
+    "frame": 153,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.7023710012435913,
+    "margin": 0.017462551593780518,
+    "lap": 17.77648388587357,
+    "minside": 540.0,
+    "correct": false
+  },
+  {
+    "frame": 156,
+    "pred": "general-of-atlantis",
+    "sim": 0.7467171549797058,
+    "margin": 0.007218778133392334,
+    "lap": 15.938214642367978,
+    "minside": 456.0,
+    "correct": false
+  },
+  {
+    "frame": 156,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.7020968198776245,
+    "margin": 0.01828622817993164,
+    "lap": 33.373848712355596,
+    "minside": 496.0,
+    "correct": false
+  },
+  {
+    "frame": 159,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.7068214416503906,
+    "margin": 0.0026076436042785645,
+    "lap": 53.73286221777474,
+    "minside": 497.0,
+    "correct": false
+  },
+  {
+    "frame": 159,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7767219543457031,
+    "margin": 0.02915036678314209,
+    "lap": 32.617559861141125,
+    "minside": 431.0,
+    "correct": false
+  },
+  {
+    "frame": 162,
+    "pred": "lightstorm-dragon",
+    "sim": 0.7052285075187683,
+    "margin": 0.0007649064064025879,
+    "lap": 56.27580243906873,
+    "minside": 497.0,
+    "correct": false
+  },
+  {
+    "frame": 162,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7914701700210571,
+    "margin": 0.015053868293762207,
+    "lap": 29.682275842228126,
+    "minside": 436.0,
+    "correct": false
+  },
+  {
+    "frame": 165,
+    "pred": "vallon-the-super-psy-skyblaster",
+    "sim": 0.7731394171714783,
+    "margin": 0.00013303756713867188,
+    "lap": 45.22892780089935,
+    "minside": 442.0,
+    "correct": false
+  },
+  {
+    "frame": 165,
+    "pred": "lightstorm-dragon",
+    "sim": 0.7220933437347412,
+    "margin": 0.012401878833770752,
+    "lap": 67.96019250413782,
+    "minside": 509.0,
+    "correct": false
+  },
+  {
+    "frame": 168,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.780193567276001,
+    "margin": 0.00011360645294189453,
+    "lap": 41.38856225342264,
+    "minside": 443.0,
+    "correct": false
+  },
+  {
+    "frame": 168,
+    "pred": "lightstorm-dragon",
+    "sim": 0.7202621698379517,
+    "margin": 0.001007080078125,
+    "lap": 60.19935228749452,
+    "minside": 513.0,
+    "correct": false
+  },
+  {
+    "frame": 171,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7933619022369385,
+    "margin": 0.024234890937805176,
+    "lap": 27.37323606769835,
+    "minside": 453.0,
+    "correct": false
+  },
+  {
+    "frame": 171,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.7004584074020386,
+    "margin": 0.005087375640869141,
+    "lap": 50.82805488224635,
+    "minside": 531.0,
+    "correct": false
+  },
+  {
+    "frame": 174,
+    "pred": "axe-raider",
+    "sim": 0.7722578048706055,
+    "margin": 0.0009575486183166504,
+    "lap": 45.652317363076214,
+    "minside": 435.0,
+    "correct": false
+  },
+  {
+    "frame": 174,
+    "pred": "goldd-wulord-of-dark-world",
+    "sim": 0.6967894434928894,
+    "margin": 0.0034905076026916504,
+    "lap": 75.87692887171369,
+    "minside": 507.0,
+    "correct": false
+  },
+  {
+    "frame": 177,
+    "pred": "axe-raider",
+    "sim": 0.7789804935455322,
+    "margin": 0.0020951032638549805,
+    "lap": 51.387096469707764,
+    "minside": 434.0,
+    "correct": false
+  },
+  {
+    "frame": 177,
+    "pred": "golden-rule",
+    "sim": 0.6892865896224976,
+    "margin": 0.00419461727142334,
+    "lap": 80.60924123576099,
+    "minside": 510.0,
+    "correct": false
+  },
+  {
+    "frame": 180,
+    "pred": "goldd-wulord-of-dark-world",
+    "sim": 0.7022538185119629,
+    "margin": 0.001070261001586914,
+    "lap": 70.02432690746657,
+    "minside": 508.0,
+    "correct": false
+  },
+  {
+    "frame": 180,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7726503014564514,
+    "margin": 0.009704291820526123,
+    "lap": 39.605008447756575,
+    "minside": 437.0,
+    "correct": false
+  },
+  {
+    "frame": 183,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7867971658706665,
+    "margin": 0.005739390850067139,
+    "lap": 52.1204272082934,
+    "minside": 438.0,
+    "correct": false
+  },
+  {
+    "frame": 183,
+    "pred": "lightstorm-dragon",
+    "sim": 0.690987229347229,
+    "margin": 0.008282661437988281,
+    "lap": 73.6635470977403,
+    "minside": 511.0,
+    "correct": false
+  },
+  {
+    "frame": 186,
+    "pred": "goldd-wulord-of-dark-world",
+    "sim": 0.6958553791046143,
+    "margin": 0.0021719932556152344,
+    "lap": 79.42371868724959,
+    "minside": 505.0,
+    "correct": false
+  },
+  {
+    "frame": 186,
+    "pred": "axe-raider",
+    "sim": 0.7821080684661865,
+    "margin": 0.0011295080184936523,
+    "lap": 52.77739319057805,
+    "minside": 440.0,
+    "correct": false
+  },
+  {
+    "frame": 189,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.773635745048523,
+    "margin": 0.0035347938537597656,
+    "lap": 39.01942026430802,
+    "minside": 433.0,
+    "correct": false
+  },
+  {
+    "frame": 189,
+    "pred": "goldd-wulord-of-dark-world",
+    "sim": 0.7137664556503296,
+    "margin": 0.0002766847610473633,
+    "lap": 73.41445370127667,
+    "minside": 505.0,
+    "correct": false
+  },
+  {
+    "frame": 192,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.7064093351364136,
+    "margin": 0.01137387752532959,
+    "lap": 81.75737527724199,
+    "minside": 511.0,
+    "correct": false
+  },
+  {
+    "frame": 192,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7790963649749756,
+    "margin": 0.0002315044403076172,
+    "lap": 52.91225551560643,
+    "minside": 438.0,
+    "correct": false
+  },
+  {
+    "frame": 195,
+    "pred": "sforce-mystify",
+    "sim": 0.777098536491394,
+    "margin": 0.00520932674407959,
+    "lap": 51.21814154203316,
+    "minside": 437.0,
+    "correct": false
+  },
+  {
+    "frame": 195,
+    "pred": "lightstorm-dragon",
+    "sim": 0.7234793305397034,
+    "margin": 0.010060310363769531,
+    "lap": 79.90322128085303,
+    "minside": 504.0,
+    "correct": false
+  },
+  {
+    "frame": 198,
+    "pred": "golden-rule",
+    "sim": 0.7044714093208313,
+    "margin": 0.005912065505981445,
+    "lap": 72.80628525056596,
+    "minside": 507.0,
+    "correct": false
+  },
+  {
+    "frame": 198,
+    "pred": "ancient-warriors-graceful-zhou-gong",
+    "sim": 0.7841616868972778,
+    "margin": 0.0002875328063964844,
+    "lap": 49.01889999697661,
+    "minside": 440.0,
+    "correct": false
+  },
+  {
+    "frame": 201,
+    "pred": "sforce-mystify",
+    "sim": 0.7678335905075073,
+    "margin": 0.0017350316047668457,
+    "lap": 41.47109604542956,
+    "minside": 447.0,
+    "correct": false
+  },
+  {
+    "frame": 201,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.7135633230209351,
+    "margin": 0.0025972723960876465,
+    "lap": 56.529711556698025,
+    "minside": 514.0,
+    "correct": false
+  },
+  {
+    "frame": 204,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.6941801905632019,
+    "margin": 0.005934596061706543,
+    "lap": 51.94296967615418,
+    "minside": 524.0,
+    "correct": false
+  },
+  {
+    "frame": 204,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7667238712310791,
+    "margin": 0.01104050874710083,
+    "lap": 29.731533553030157,
+    "minside": 474.0,
+    "correct": false
+  },
+  {
+    "frame": 207,
+    "pred": "axe-raider",
+    "sim": 0.7706397175788879,
+    "margin": 0.0005039572715759277,
+    "lap": 41.43870273187942,
+    "minside": 475.0,
+    "correct": false
+  },
+  {
+    "frame": 207,
+    "pred": "zw-phoenix-bow",
+    "sim": 0.7171264290809631,
+    "margin": 0.010519564151763916,
+    "lap": 62.39602521962409,
+    "minside": 532.0,
+    "correct": false
+  },
+  {
+    "frame": 210,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.720108151435852,
+    "margin": 0.0012925267219543457,
+    "lap": 41.00285192477743,
+    "minside": 524.0,
+    "correct": false
+  },
+  {
+    "frame": 210,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.794060230255127,
+    "margin": 0.012951135635375977,
+    "lap": 21.48668103595594,
+    "minside": 471.0,
+    "correct": false
+  },
+  {
+    "frame": 213,
+    "pred": "goldd-wulord-of-dark-world",
+    "sim": 0.7474311590194702,
+    "margin": 0.008918285369873047,
+    "lap": 50.39957398738602,
+    "minside": 513.0,
+    "correct": false
+  },
+  {
+    "frame": 213,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7927551865577698,
+    "margin": 0.0103682279586792,
+    "lap": 21.968295532791718,
+    "minside": 471.0,
+    "correct": false
+  },
+  {
+    "frame": 216,
+    "pred": "lightstorm-dragon",
+    "sim": 0.7257410287857056,
+    "margin": 0.0008478164672851562,
+    "lap": 50.64003476483896,
+    "minside": 497.0,
+    "correct": false
+  },
+  {
+    "frame": 216,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7765795588493347,
+    "margin": 0.014381349086761475,
+    "lap": 21.465743877751397,
+    "minside": 477.0,
+    "correct": false
+  },
+  {
+    "frame": 216,
+    "pred": "power-bond-skill-card",
+    "sim": 0.40428826212882996,
+    "margin": 0.018726974725723267,
+    "lap": 2.0180393528485654,
+    "minside": 179.0,
+    "correct": false
+  },
+  {
+    "frame": 219,
+    "pred": "goldd-wulord-of-dark-world",
+    "sim": 0.7372546792030334,
+    "margin": 0.003850102424621582,
+    "lap": 56.45919673058061,
+    "minside": 482.0,
+    "correct": false
+  },
+  {
+    "frame": 219,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7593210339546204,
+    "margin": 0.0064879655838012695,
+    "lap": 25.326734525128813,
+    "minside": 480.0,
+    "correct": false
+  },
+  {
+    "frame": 222,
+    "pred": "golden-rule",
+    "sim": 0.6975540518760681,
+    "margin": 0.006087124347686768,
+    "lap": 43.816182095117796,
+    "minside": 501.0,
+    "correct": false
+  },
+  {
+    "frame": 222,
+    "pred": "back-to-the-front",
+    "sim": 0.5097782611846924,
+    "margin": 0.01180654764175415,
+    "lap": 13.15862649761402,
+    "minside": 526.0,
+    "correct": false
+  },
+  {
+    "frame": 225,
+    "pred": "purification-power-patron",
+    "sim": 0.7312405109405518,
+    "margin": 0.00881040096282959,
+    "lap": 40.33882964293567,
+    "minside": 494.0,
+    "correct": false
+  },
+  {
+    "frame": 225,
+    "pred": "infinite-cards",
+    "sim": 0.5258786678314209,
+    "margin": 0.02585691213607788,
+    "lap": 11.086725432016284,
+    "minside": 537.0,
+    "correct": false
+  },
+  {
+    "frame": 228,
+    "pred": "lunalight-scarlet-tiger",
+    "sim": 0.5580194592475891,
+    "margin": 0.039343833923339844,
+    "lap": 11.16000443600005,
+    "minside": 598.0,
+    "correct": false
+  },
+  {
+    "frame": 228,
+    "pred": "brotherhood-of-the-fire-fist-dragon",
+    "sim": 0.7285269498825073,
+    "margin": 0.0025069713592529297,
+    "lap": 14.84082296641417,
+    "minside": 529.0,
+    "correct": false
+  },
+  {
+    "frame": 228,
+    "pred": "endless-traps",
+    "sim": 0.521849513053894,
+    "margin": 0.01998579502105713,
+    "lap": 9.362489589203832,
+    "minside": 567.0,
+    "correct": false
+  },
+  {
+    "frame": 231,
+    "pred": "endless-traps",
+    "sim": 0.5071578025817871,
+    "margin": 0.08304885029792786,
+    "lap": 11.173723298810524,
+    "minside": 468.0,
+    "correct": false
+  },
+  {
+    "frame": 231,
+    "pred": "the-kaiju-files",
+    "sim": 0.5062098503112793,
+    "margin": 0.002873539924621582,
+    "lap": 8.58171703953598,
+    "minside": 638.0,
+    "correct": false
+  },
+  {
+    "frame": 231,
+    "pred": "the-kaiju-files",
+    "sim": 0.4663269519805908,
+    "margin": 0.0039421916007995605,
+    "lap": 9.273351777966463,
+    "minside": 462.0,
+    "correct": false
+  },
+  {
+    "frame": 234,
+    "pred": "morphtronic-remoten",
+    "sim": 0.4401068091392517,
+    "margin": 0.008687317371368408,
+    "lap": 5.807807748929191,
+    "minside": 887.0,
+    "correct": false
+  },
+  {
+    "frame": 237,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5029435753822327,
+    "margin": 0.011550188064575195,
+    "lap": 8.823689776138487,
+    "minside": 901.0,
+    "correct": false
+  },
+  {
+    "frame": 237,
+    "pred": "power-bond-skill-card",
+    "sim": 0.5696302652359009,
+    "margin": 0.0047040581703186035,
+    "lap": 8.382416217352706,
+    "minside": 988.0,
+    "correct": false
+  },
+  {
+    "frame": 240,
+    "pred": "power-bond-skill-card",
+    "sim": 0.4634711444377899,
+    "margin": 0.00037741661071777344,
+    "lap": 7.667390609440959,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 240,
+    "pred": "power-bond-skill-card",
+    "sim": 0.4968383312225342,
+    "margin": 0.00941401720046997,
+    "lap": 10.016496338746666,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 243,
+    "pred": "judgment-the-dragon-of-heaven",
+    "sim": 0.5782948732376099,
+    "margin": 0.0032431483268737793,
+    "lap": 10.419771315325736,
+    "minside": 912.0,
+    "correct": false
+  },
+  {
+    "frame": 243,
+    "pred": "zombie-master-skill-card",
+    "sim": 0.5958070755004883,
+    "margin": 0.003008544445037842,
+    "lap": 12.207600682636608,
+    "minside": 839.0,
+    "correct": false
+  },
+  {
+    "frame": 246,
+    "pred": "judgment-the-dragon-of-heaven",
+    "sim": 0.5655487179756165,
+    "margin": 0.009091317653656006,
+    "lap": 13.224185349985897,
+    "minside": 992.0,
+    "correct": false
+  },
+  {
+    "frame": 246,
+    "pred": "power-up",
+    "sim": 0.4440917372703552,
+    "margin": 0.0013921260833740234,
+    "lap": 22.280995719472408,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 246,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5395843982696533,
+    "margin": 0.004089832305908203,
+    "lap": 11.255927769107524,
+    "minside": 788.0,
+    "correct": false
+  },
+  {
+    "frame": 246,
+    "pred": "golden-rule",
+    "sim": 0.5213378667831421,
+    "margin": 0.0019355416297912598,
+    "lap": 9.87035829842268,
+    "minside": 844.0,
+    "correct": false
+  },
+  {
+    "frame": 249,
+    "pred": "the-undying-legion",
+    "sim": 0.6097643375396729,
+    "margin": 0.00673222541809082,
+    "lap": 14.497042911294288,
+    "minside": 835.0,
+    "correct": false
+  },
+  {
+    "frame": 249,
+    "pred": "zombie-master-skill-card",
+    "sim": 0.5192568302154541,
+    "margin": 0.008955657482147217,
+    "lap": 17.76945052442121,
+    "minside": 1029.0,
+    "correct": false
+  },
+  {
+    "frame": 252,
+    "pred": "judgment-the-dragon-of-heaven",
+    "sim": 0.5859301090240479,
+    "margin": 0.003552079200744629,
+    "lap": 16.362985364718156,
+    "minside": 704.0,
+    "correct": false
+  },
+  {
+    "frame": 252,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5116138458251953,
+    "margin": 0.005271255970001221,
+    "lap": 15.70847605453839,
+    "minside": 900.0,
+    "correct": false
+  },
+  {
+    "frame": 255,
+    "pred": "megalith-phaleg",
+    "sim": 0.6035958528518677,
+    "margin": 0.011275649070739746,
+    "lap": 25.557218492125077,
+    "minside": 698.0,
+    "correct": false
+  },
+  {
+    "frame": 255,
+    "pred": "zombie-master-skill-card",
+    "sim": 0.5188118815422058,
+    "margin": 0.003369569778442383,
+    "lap": 33.80869657490362,
+    "minside": 944.0,
+    "correct": false
+  },
+  {
+    "frame": 255,
+    "pred": "power-up",
+    "sim": 0.46833857893943787,
+    "margin": 0.008456796407699585,
+    "lap": 55.42013161029385,
+    "minside": 960.0,
+    "correct": false
+  },
+  {
+    "frame": 258,
+    "pred": "judgment-the-dragon-of-heaven",
+    "sim": 0.5974738597869873,
+    "margin": 0.004543006420135498,
+    "lap": 17.297494404964006,
+    "minside": 702.0,
+    "correct": false
+  },
+  {
+    "frame": 258,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5155172348022461,
+    "margin": 0.0002225637435913086,
+    "lap": 27.70149316183016,
+    "minside": 829.0,
+    "correct": false
+  },
+  {
+    "frame": 261,
+    "pred": "forged-steel",
+    "sim": 0.6182457208633423,
+    "margin": 0.01109766960144043,
+    "lap": 14.463787740700344,
+    "minside": 705.0,
+    "correct": false
+  },
+  {
+    "frame": 261,
+    "pred": "zombie-master-skill-card",
+    "sim": 0.5217961668968201,
+    "margin": 0.002675950527191162,
+    "lap": 19.80546136951514,
+    "minside": 846.0,
+    "correct": false
+  },
+  {
+    "frame": 261,
+    "pred": "power-up",
+    "sim": 0.5208646059036255,
+    "margin": 0.03822892904281616,
+    "lap": 30.073223993544136,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 264,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5501582622528076,
+    "margin": 0.020188212394714355,
+    "lap": 8.810268836449955,
+    "minside": 816.0,
+    "correct": false
+  },
+  {
+    "frame": 264,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5144381523132324,
+    "margin": 0.013609766960144043,
+    "lap": 11.86823159551525,
+    "minside": 921.0,
+    "correct": false
+  },
+  {
+    "frame": 267,
+    "pred": "power-up",
+    "sim": 0.4312254786491394,
+    "margin": 0.004229933023452759,
+    "lap": 7.415342406154901,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 267,
+    "pred": "power-up",
+    "sim": 0.47947239875793457,
+    "margin": 0.014347374439239502,
+    "lap": 7.296742149995362,
+    "minside": 1078.0,
+    "correct": false
+  },
+  {
+    "frame": 270,
+    "pred": "endless-traps",
+    "sim": 0.4714156985282898,
+    "margin": 0.0334603488445282,
+    "lap": 3.622963464369511,
+    "minside": 1076.0,
+    "correct": false
+  },
+  {
+    "frame": 270,
+    "pred": "bramble-rose-dragon",
+    "sim": 0.3205834627151489,
+    "margin": 0.005234271287918091,
+    "lap": 2.3657822089203884,
+    "minside": 574.0,
+    "correct": false
+  },
+  {
+    "frame": 270,
+    "pred": "endless-traps",
+    "sim": 0.4777109622955322,
+    "margin": 0.030319631099700928,
+    "lap": 3.1657533723979117,
+    "minside": 805.0,
+    "correct": false
+  },
+  {
+    "frame": 273,
+    "pred": "the-immortal-sun-god",
+    "sim": 0.4499270021915436,
+    "margin": 0.0022554993629455566,
+    "lap": 4.8084260848613205,
+    "minside": 1077.0,
+    "correct": false
+  },
+  {
+    "frame": 273,
+    "pred": "nouvelles-recipe-book-recettes-de-nouvellez",
+    "sim": 0.4097362160682678,
+    "margin": 0.0012378394603729248,
+    "lap": 4.140098805597537,
+    "minside": 759.0,
+    "correct": false
+  },
+  {
+    "frame": 273,
+    "pred": "the-kaiju-files",
+    "sim": 0.5220166444778442,
+    "margin": 0.01775515079498291,
+    "lap": 5.298855799543556,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 276,
+    "pred": "confronting-the-c",
+    "sim": 0.3907599151134491,
+    "margin": 0.030629634857177734,
+    "lap": 5.46000385840933,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 279,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.5871493816375732,
+    "margin": 0.010699987411499023,
+    "lap": 12.646748527538389,
+    "minside": 800.0,
+    "correct": false
+  },
+  {
+    "frame": 279,
+    "pred": "confronting-the-c",
+    "sim": 0.4717918038368225,
+    "margin": 0.04769638180732727,
+    "lap": 8.501471038381869,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 282,
+    "pred": "confronting-the-c",
+    "sim": 0.412383496761322,
+    "margin": 0.05058622360229492,
+    "lap": 18.349242114546463,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 282,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.46577468514442444,
+    "margin": 0.0013521313667297363,
+    "lap": 21.23752380895692,
+    "minside": 700.0,
+    "correct": false
+  },
+  {
+    "frame": 282,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.41643190383911133,
+    "margin": 0.008635938167572021,
+    "lap": 24.713004668069903,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 285,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.48732882738113403,
+    "margin": 0.02677762508392334,
+    "lap": 15.906890194271835,
+    "minside": 687.0,
+    "correct": false
+  },
+  {
+    "frame": 285,
+    "pred": "confronting-the-c",
+    "sim": 0.4036344885826111,
+    "margin": 0.012780845165252686,
+    "lap": 15.75293653973477,
+    "minside": 1078.0,
+    "correct": false
+  },
+  {
+    "frame": 285,
+    "pred": "professor-of-alchemy",
+    "sim": 0.4082493484020233,
+    "margin": 0.009941339492797852,
+    "lap": 20.65628859165071,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 288,
+    "pred": "confronting-the-c",
+    "sim": 0.3748362064361572,
+    "margin": 0.08395272493362427,
+    "lap": 4.5342919521719,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 288,
+    "pred": "the-continuing-epic-of-charles",
+    "sim": 0.3189120888710022,
+    "margin": 0.007964551448822021,
+    "lap": 5.2356657647478855,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 291,
+    "pred": "the-continuing-epic-of-charles",
+    "sim": 0.4085468053817749,
+    "margin": 0.025104820728302002,
+    "lap": 3.9415322879857477,
+    "minside": 1034.0,
+    "correct": false
+  },
+  {
+    "frame": 291,
+    "pred": "the-roids-are-alright",
+    "sim": 0.3656103014945984,
+    "margin": 0.004781365394592285,
+    "lap": 11.583641163420207,
+    "minside": 521.0,
+    "correct": false
+  },
+  {
+    "frame": 291,
+    "pred": "the-continuing-epic-of-charles",
+    "sim": 0.358586847782135,
+    "margin": 0.002689182758331299,
+    "lap": 7.458188038129727,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 294,
+    "pred": "endless-traps",
+    "sim": 0.49452465772628784,
+    "margin": 0.08329114317893982,
+    "lap": 4.8316990390842145,
+    "minside": 1020.0,
+    "correct": false
+  },
+  {
+    "frame": 297,
+    "pred": "endless-traps",
+    "sim": 0.606534481048584,
+    "margin": 0.031265079975128174,
+    "lap": 8.786381967399745,
+    "minside": 702.0,
+    "correct": false
+  },
+  {
+    "frame": 300,
+    "pred": "forged-steel",
+    "sim": 0.5833039879798889,
+    "margin": 0.007270991802215576,
+    "lap": 11.14091666540665,
+    "minside": 913.0,
+    "correct": false
+  },
+  {
+    "frame": 300,
+    "pred": "professor-of-alchemy",
+    "sim": 0.6105222105979919,
+    "margin": 0.013754785060882568,
+    "lap": 9.972110088747876,
+    "minside": 879.0,
+    "correct": false
+  },
+  {
+    "frame": 300,
+    "pred": "the-kaiju-files",
+    "sim": 0.5407713055610657,
+    "margin": 0.04442334175109863,
+    "lap": 11.371995460051924,
+    "minside": 882.0,
+    "correct": false
+  },
+  {
+    "frame": 303,
+    "pred": "forged-steel",
+    "sim": 0.5977314710617065,
+    "margin": 0.011063635349273682,
+    "lap": 15.149048942997398,
+    "minside": 915.0,
+    "correct": false
+  },
+  {
+    "frame": 303,
+    "pred": "professor-of-alchemy",
+    "sim": 0.6124805212020874,
+    "margin": 0.0023713111877441406,
+    "lap": 12.045496610227268,
+    "minside": 880.0,
+    "correct": false
+  },
+  {
+    "frame": 306,
+    "pred": "consumed-by-darkness",
+    "sim": 0.6263378858566284,
+    "margin": 9.08970832824707e-05,
+    "lap": 19.660042139547183,
+    "minside": 876.0,
+    "correct": false
+  },
+  {
+    "frame": 309,
+    "pred": "forged-steel",
+    "sim": 0.6534290909767151,
+    "margin": 0.016559064388275146,
+    "lap": 28.464016412851127,
+    "minside": 780.0,
+    "correct": false
+  },
+  {
+    "frame": 312,
+    "pred": "professor-of-alchemy",
+    "sim": 0.6134742498397827,
+    "margin": 0.0017587542533874512,
+    "lap": 36.804930608328675,
+    "minside": 723.0,
+    "correct": false
+  },
+  {
+    "frame": 315,
+    "pred": "the-undying-legion",
+    "sim": 0.7037972211837769,
+    "margin": 0.02923828363418579,
+    "lap": 29.336014176101976,
+    "minside": 668.0,
+    "correct": false
+  },
+  {
+    "frame": 315,
+    "pred": "diabellze-the-white-witch",
+    "sim": 0.6477925777435303,
+    "margin": 0.010441064834594727,
+    "lap": 59.629120762084696,
+    "minside": 294.0,
+    "correct": false
+  },
+  {
+    "frame": 315,
+    "pred": "perezenet-em-heru",
+    "sim": 0.46229201555252075,
+    "margin": 0.0014960765838623047,
+    "lap": 18.465476010887414,
+    "minside": 738.0,
+    "correct": false
+  },
+  {
+    "frame": 318,
+    "pred": "the-undying-legion",
+    "sim": 0.6487252116203308,
+    "margin": 0.008012831211090088,
+    "lap": 25.597036451344355,
+    "minside": 626.0,
+    "correct": false
+  },
+  {
+    "frame": 318,
+    "pred": "power-up",
+    "sim": 0.6165849566459656,
+    "margin": 0.011400759220123291,
+    "lap": 101.36066670648651,
+    "minside": 321.0,
+    "correct": false
+  },
+  {
+    "frame": 318,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5191327333450317,
+    "margin": 0.008433103561401367,
+    "lap": 25.25711565962758,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 321,
+    "pred": "the-undying-legion",
+    "sim": 0.6577839851379395,
+    "margin": 0.013745665550231934,
+    "lap": 24.677997840146272,
+    "minside": 594.0,
+    "correct": false
+  },
+  {
+    "frame": 321,
+    "pred": "hieratic-chant",
+    "sim": 0.6288858652114868,
+    "margin": 0.015457987785339355,
+    "lap": 51.6602674645951,
+    "minside": 308.0,
+    "correct": false
+  },
+  {
+    "frame": 321,
+    "pred": "power-bond-skill-card",
+    "sim": 0.5348334908485413,
+    "margin": 0.003575146198272705,
+    "lap": 68.8390851985854,
+    "minside": 368.0,
+    "correct": false
+  },
+  {
+    "frame": 324,
+    "pred": "light-and-darkness-dragonlord",
+    "sim": 0.6874005794525146,
+    "margin": 0.005504786968231201,
+    "lap": 49.14031674899304,
+    "minside": 635.0,
+    "correct": false
+  },
+  {
+    "frame": 324,
+    "pred": "exosisters-magnifica",
+    "sim": 0.6633159518241882,
+    "margin": 0.0006141066551208496,
+    "lap": 67.24057135505171,
+    "minside": 333.0,
+    "correct": false
+  },
+  {
+    "frame": 327,
+    "pred": "the-undying-legion",
+    "sim": 0.6580556631088257,
+    "margin": 0.011568963527679443,
+    "lap": 41.39880673180349,
+    "minside": 666.0,
+    "correct": false
+  },
+  {
+    "frame": 327,
+    "pred": "hieratic-chant",
+    "sim": 0.6649479866027832,
+    "margin": 0.019729912281036377,
+    "lap": 83.80060718432156,
+    "minside": 318.0,
+    "correct": false
+  },
+  {
+    "frame": 330,
+    "pred": "the-undying-legion",
+    "sim": 0.6650306582450867,
+    "margin": 0.015474081039428711,
+    "lap": 31.14849026525836,
+    "minside": 683.0,
+    "correct": false
+  },
+  {
+    "frame": 330,
+    "pred": "hieratic-chant",
+    "sim": 0.6573343276977539,
+    "margin": 0.008973836898803711,
+    "lap": 75.37182455127326,
+    "minside": 317.0,
+    "correct": false
+  },
+  {
+    "frame": 330,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5197508335113525,
+    "margin": 0.003942608833312988,
+    "lap": 41.17231269063725,
+    "minside": 859.0,
+    "correct": false
+  },
+  {
+    "frame": 333,
+    "pred": "golden-rule",
+    "sim": 0.6630551815032959,
+    "margin": 0.007899105548858643,
+    "lap": 14.230632235683906,
+    "minside": 674.0,
+    "correct": false
+  },
+  {
+    "frame": 336,
+    "pred": "endless-traps",
+    "sim": 0.39918139576911926,
+    "margin": 0.01799646019935608,
+    "lap": 6.698527958783732,
+    "minside": 657.0,
+    "correct": false
+  },
+  {
+    "frame": 336,
+    "pred": "exchange",
+    "sim": 0.4369173049926758,
+    "margin": 0.004919379949569702,
+    "lap": 5.392659161033306,
+    "minside": 576.0,
+    "correct": false
+  },
+  {
+    "frame": 336,
+    "pred": "professor-of-alchemy",
+    "sim": 0.3602294921875,
+    "margin": 0.0014740228652954102,
+    "lap": 4.161559374569034,
+    "minside": 665.0,
+    "correct": false
+  },
+  {
+    "frame": 339,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.6791633367538452,
+    "margin": 0.006155550479888916,
+    "lap": 9.356534867280303,
+    "minside": 636.0,
+    "correct": false
+  },
+  {
+    "frame": 339,
+    "pred": "seventh-barians",
+    "sim": 0.6293429136276245,
+    "margin": 0.010074615478515625,
+    "lap": 12.04984815742928,
+    "minside": 546.0,
+    "correct": false
+  },
+  {
+    "frame": 342,
+    "pred": "endless-traps",
+    "sim": 0.6083387136459351,
+    "margin": 0.018273353576660156,
+    "lap": 8.009628718599805,
+    "minside": 801.0,
+    "correct": false
+  },
+  {
+    "frame": 342,
+    "pred": "atlantis-city-of-the-sea-dragon",
+    "sim": 0.5886068344116211,
+    "margin": 0.009556114673614502,
+    "lap": 10.196732903676988,
+    "minside": 326.0,
+    "correct": false
+  },
+  {
+    "frame": 345,
+    "pred": "hieratic-chant",
+    "sim": 0.6577006578445435,
+    "margin": 0.022713065147399902,
+    "lap": 8.24231937091235,
+    "minside": 662.0,
+    "correct": false
+  },
+  {
+    "frame": 345,
+    "pred": "endless-traps",
+    "sim": 0.3995446562767029,
+    "margin": 0.014760702848434448,
+    "lap": 13.176139392438353,
+    "minside": 98.0,
+    "correct": false
+  },
+  {
+    "frame": 348,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5171831846237183,
+    "margin": 0.023679494857788086,
+    "lap": 6.769683907262287,
+    "minside": 1079.0,
+    "correct": false
+  },
+  {
+    "frame": 348,
+    "pred": "spyral-gear-big-red",
+    "sim": 0.44663673639297485,
+    "margin": 0.04979488253593445,
+    "lap": 3.97932129357101,
+    "minside": 212.0,
+    "correct": false
+  },
+  {
+    "frame": 348,
+    "pred": "the-kaiju-files",
+    "sim": 0.40815550088882446,
+    "margin": 0.011995702981948853,
+    "lap": 8.148025797815293,
+    "minside": 978.0,
+    "correct": false
+  },
+  {
+    "frame": 351,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5772346258163452,
+    "margin": 0.016870498657226562,
+    "lap": 8.849776751002706,
+    "minside": 865.0,
+    "correct": false
+  },
+  {
+    "frame": 351,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5623724460601807,
+    "margin": 0.033034682273864746,
+    "lap": 10.388015021988721,
+    "minside": 217.0,
+    "correct": false
+  },
+  {
+    "frame": 351,
+    "pred": "power-bond-skill-card",
+    "sim": 0.44257307052612305,
+    "margin": 0.009456038475036621,
+    "lap": 11.274675973587707,
+    "minside": 986.0,
+    "correct": false
+  },
+  {
+    "frame": 354,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.5844279527664185,
+    "margin": 0.011479496955871582,
+    "lap": 47.44533088062732,
+    "minside": 359.0,
+    "correct": false
+  },
+  {
+    "frame": 354,
+    "pred": "professor-of-alchemy",
+    "sim": 0.64357590675354,
+    "margin": 0.00020319223403930664,
+    "lap": 13.115601657018788,
+    "minside": 698.0,
+    "correct": false
+  },
+  {
+    "frame": 354,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5866512060165405,
+    "margin": 0.00969630479812622,
+    "lap": 20.967280422097087,
+    "minside": 816.0,
+    "correct": false
+  },
+  {
+    "frame": 354,
+    "pred": "consumed-by-darkness",
+    "sim": 0.5679977536201477,
+    "margin": 0.03329402208328247,
+    "lap": 19.309522159569756,
+    "minside": 385.0,
+    "correct": false
+  },
+  {
+    "frame": 357,
+    "pred": "power-up",
+    "sim": 0.7323610782623291,
+    "margin": 0.00339430570602417,
+    "lap": 14.17683659370443,
+    "minside": 655.0,
+    "correct": false
+  },
+  {
+    "frame": 357,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.5732775330543518,
+    "margin": 0.01870816946029663,
+    "lap": 73.16281579546322,
+    "minside": 327.0,
+    "correct": false
+  },
+  {
+    "frame": 357,
+    "pred": "power-up",
+    "sim": 0.6715194582939148,
+    "margin": 0.011347413063049316,
+    "lap": 24.67609440951727,
+    "minside": 681.0,
+    "correct": false
+  },
+  {
+    "frame": 360,
+    "pred": "odin-father-of-the-aesir",
+    "sim": 0.7452395558357239,
+    "margin": 0.007935822010040283,
+    "lap": 17.29411593170984,
+    "minside": 624.0,
+    "correct": false
+  },
+  {
+    "frame": 360,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.5965697765350342,
+    "margin": 0.0018175840377807617,
+    "lap": 79.83782568894968,
+    "minside": 367.0,
+    "correct": false
+  },
+  {
+    "frame": 360,
+    "pred": "salamangreat-emerald-eagle",
+    "sim": 0.6792659759521484,
+    "margin": 0.0008388161659240723,
+    "lap": 21.187755385455016,
+    "minside": 645.0,
+    "correct": false
+  },
+  {
+    "frame": 363,
+    "pred": "odin-father-of-the-aesir",
+    "sim": 0.7549639940261841,
+    "margin": 0.006759941577911377,
+    "lap": 20.947859942548767,
+    "minside": 644.0,
+    "correct": false
+  },
+  {
+    "frame": 363,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.5833539366722107,
+    "margin": 0.01658165454864502,
+    "lap": 112.76838031603738,
+    "minside": 378.0,
+    "correct": false
+  },
+  {
+    "frame": 363,
+    "pred": "dyna-mondo",
+    "sim": 0.7051865458488464,
+    "margin": 0.001322627067565918,
+    "lap": 32.068156424504984,
+    "minside": 666.0,
+    "correct": false
+  },
+  {
+    "frame": 366,
+    "pred": "odin-father-of-the-aesir",
+    "sim": 0.7595050930976868,
+    "margin": 0.005394279956817627,
+    "lap": 19.04544096790029,
+    "minside": 649.0,
+    "correct": false
+  },
+  {
+    "frame": 366,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.5647901892662048,
+    "margin": 0.0043509602546691895,
+    "lap": 91.2377918676176,
+    "minside": 368.0,
+    "correct": false
+  },
+  {
+    "frame": 366,
+    "pred": "super-vehicroid-mobile-base",
+    "sim": 0.7272412776947021,
+    "margin": 0.00011968612670898438,
+    "lap": 31.03548809095846,
+    "minside": 668.0,
+    "correct": false
+  },
+  {
+    "frame": 369,
+    "pred": "general-grunard-of-the-ice-barrier",
+    "sim": 0.7607383728027344,
+    "margin": 0.004636049270629883,
+    "lap": 18.674056453406575,
+    "minside": 647.0,
+    "correct": false
+  },
+  {
+    "frame": 369,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.5527150630950928,
+    "margin": 0.0052689313888549805,
+    "lap": 105.94192928195048,
+    "minside": 384.0,
+    "correct": false
+  },
+  {
+    "frame": 372,
+    "pred": "odin-father-of-the-aesir",
+    "sim": 0.7489131093025208,
+    "margin": 0.004463613033294678,
+    "lap": 18.38330343304811,
+    "minside": 653.0,
+    "correct": false
+  },
+  {
+    "frame": 372,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.5735443234443665,
+    "margin": 0.023594558238983154,
+    "lap": 111.33654922071597,
+    "minside": 378.0,
+    "correct": false
+  },
+  {
+    "frame": 375,
+    "pred": "sky-striker-ace-zero",
+    "sim": 0.753542423248291,
+    "margin": 0.0011255741119384766,
+    "lap": 18.78458695418586,
+    "minside": 658.0,
+    "correct": false
+  },
+  {
+    "frame": 375,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.5827388167381287,
+    "margin": 0.0011650323867797852,
+    "lap": 110.59388979411919,
+    "minside": 370.0,
+    "correct": false
+  },
+  {
+    "frame": 375,
+    "pred": "power-up",
+    "sim": 0.7215705513954163,
+    "margin": 0.009787440299987793,
+    "lap": 29.31994692036241,
+    "minside": 657.0,
+    "correct": false
+  },
+  {
+    "frame": 378,
+    "pred": "odin-father-of-the-aesir",
+    "sim": 0.7558959126472473,
+    "margin": 0.0006768107414245605,
+    "lap": 19.032181798784844,
+    "minside": 655.0,
+    "correct": false
+  },
+  {
+    "frame": 378,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.5731654167175293,
+    "margin": 0.01905083656311035,
+    "lap": 109.46943655305824,
+    "minside": 368.0,
+    "correct": false
+  },
+  {
+    "frame": 378,
+    "pred": "dyna-mondo",
+    "sim": 0.7114496231079102,
+    "margin": 0.012062311172485352,
+    "lap": 33.22725272901841,
+    "minside": 631.0,
+    "correct": false
+  },
+  {
+    "frame": 381,
+    "pred": "odin-father-of-the-aesir",
+    "sim": 0.7536567449569702,
+    "margin": 0.0022699832916259766,
+    "lap": 16.72538278268109,
+    "minside": 644.0,
+    "correct": false
+  },
+  {
+    "frame": 381,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.6019335985183716,
+    "margin": 0.030384957790374756,
+    "lap": 88.26186305500035,
+    "minside": 356.0,
+    "correct": false
+  },
+  {
+    "frame": 381,
+    "pred": "power-up",
+    "sim": 0.6774811744689941,
+    "margin": 0.008735299110412598,
+    "lap": 26.745568015125105,
+    "minside": 654.0,
+    "correct": false
+  },
+  {
+    "frame": 384,
+    "pred": "sky-striker-ace-zero",
+    "sim": 0.73252272605896,
+    "margin": 0.00584256649017334,
+    "lap": 12.864142216250428,
+    "minside": 918.0,
+    "correct": false
+  },
+  {
+    "frame": 384,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.5950719714164734,
+    "margin": 0.02563619613647461,
+    "lap": 74.90471742332302,
+    "minside": 356.0,
+    "correct": false
+  },
+  {
+    "frame": 387,
+    "pred": "marincess-aqua-argonaut",
+    "sim": 0.7379350662231445,
+    "margin": 0.0027430057525634766,
+    "lap": 8.32666641952597,
+    "minside": 1045.0,
+    "correct": false
+  },
+  {
+    "frame": 387,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.5976957678794861,
+    "margin": 0.03345996141433716,
+    "lap": 102.57743315801973,
+    "minside": 365.0,
+    "correct": false
+  },
+  {
+    "frame": 390,
+    "pred": "dyna-mondo",
+    "sim": 0.7391390800476074,
+    "margin": 0.010430693626403809,
+    "lap": 8.334180755459066,
+    "minside": 1053.0,
+    "correct": false
+  },
+  {
+    "frame": 390,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.5484546422958374,
+    "margin": 0.016204476356506348,
+    "lap": 99.87940582602185,
+    "minside": 360.0,
+    "correct": false
+  },
+  {
+    "frame": 393,
+    "pred": "sky-striker-ace-zero",
+    "sim": 0.7314724922180176,
+    "margin": 0.013530850410461426,
+    "lap": 12.818610948750477,
+    "minside": 723.0,
+    "correct": false
+  },
+  {
+    "frame": 393,
+    "pred": "goldd-wulord-of-dark-world",
+    "sim": 0.5881325602531433,
+    "margin": 0.003907918930053711,
+    "lap": 70.21788221930008,
+    "minside": 372.0,
+    "correct": false
+  },
+  {
+    "frame": 396,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.6040139198303223,
+    "margin": 0.012837529182434082,
+    "lap": 47.9678980047042,
+    "minside": 342.0,
+    "correct": false
+  },
+  {
+    "frame": 396,
+    "pred": "hieratic-chant",
+    "sim": 0.7144683003425598,
+    "margin": 0.018313229084014893,
+    "lap": 18.482048821653844,
+    "minside": 524.0,
+    "correct": false
+  },
+  {
+    "frame": 396,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5823992490768433,
+    "margin": 0.020310521125793457,
+    "lap": 25.35128472937166,
+    "minside": 407.0,
+    "correct": false
+  },
+  {
+    "frame": 399,
+    "pred": "lunalight-sabre-dancer",
+    "sim": 0.7315015196800232,
+    "margin": 0.00134962797164917,
+    "lap": 50.913469803671234,
+    "minside": 443.0,
+    "correct": false
+  },
+  {
+    "frame": 399,
+    "pred": "vagnawa-the-mooneating-dragon",
+    "sim": 0.6377410888671875,
+    "margin": 0.010847747325897217,
+    "lap": 214.32166438891647,
+    "minside": 254.0,
+    "correct": false
+  },
+  {
+    "frame": 399,
+    "pred": "spell-of-mask",
+    "sim": 0.5268533229827881,
+    "margin": 0.006983339786529541,
+    "lap": 125.39134445326765,
+    "minside": 359.0,
+    "correct": false
+  },
+  {
+    "frame": 402,
+    "pred": "odin-father-of-the-aesir",
+    "sim": 0.7456946969032288,
+    "margin": 0.01485353708267212,
+    "lap": 57.850001503170425,
+    "minside": 447.0,
+    "correct": false
+  },
+  {
+    "frame": 402,
+    "pred": "megalith-phaleg",
+    "sim": 0.6073882579803467,
+    "margin": 0.006436467170715332,
+    "lap": 285.1751712728123,
+    "minside": 250.0,
+    "correct": false
+  },
+  {
+    "frame": 402,
+    "pred": "spell-of-mask",
+    "sim": 0.4953654408454895,
+    "margin": 0.01629781723022461,
+    "lap": 126.40279625295166,
+    "minside": 365.0,
+    "correct": false
+  },
+  {
+    "frame": 402,
+    "pred": "power-bond-skill-card",
+    "sim": 0.5516645908355713,
+    "margin": 0.012696027755737305,
+    "lap": 149.14810859279302,
+    "minside": 441.0,
+    "correct": false
+  },
+  {
+    "frame": 405,
+    "pred": "megalith-phaleg",
+    "sim": 0.6143773794174194,
+    "margin": 0.0008838176727294922,
+    "lap": 234.86505583692858,
+    "minside": 267.0,
+    "correct": false
+  },
+  {
+    "frame": 405,
+    "pred": "odin-father-of-the-aesir",
+    "sim": 0.7438513040542603,
+    "margin": 0.007844984531402588,
+    "lap": 62.24557491106748,
+    "minside": 456.0,
+    "correct": false
+  },
+  {
+    "frame": 405,
+    "pred": "forged-steel",
+    "sim": 0.5196970701217651,
+    "margin": 0.003174722194671631,
+    "lap": 134.33668190023843,
+    "minside": 361.0,
+    "correct": false
+  },
+  {
+    "frame": 408,
+    "pred": "hamon-lord-of-striking-thunder",
+    "sim": 0.6293628215789795,
+    "margin": 0.0008841753005981445,
+    "lap": 240.599236880912,
+    "minside": 273.0,
+    "correct": false
+  },
+  {
+    "frame": 408,
+    "pred": "odin-father-of-the-aesir",
+    "sim": 0.7287106513977051,
+    "margin": 0.002838134765625,
+    "lap": 50.8977288424106,
+    "minside": 460.0,
+    "correct": false
+  },
+  {
+    "frame": 408,
+    "pred": "lunalight-scarlet-tiger",
+    "sim": 0.5384013652801514,
+    "margin": 0.007236838340759277,
+    "lap": 126.92651468578009,
+    "minside": 361.0,
+    "correct": false
+  },
+  {
+    "frame": 411,
+    "pred": "odin-father-of-the-aesir",
+    "sim": 0.7305399179458618,
+    "margin": 0.0033506155014038086,
+    "lap": 60.31781670133485,
+    "minside": 460.0,
+    "correct": false
+  },
+  {
+    "frame": 411,
+    "pred": "megalith-phaleg",
+    "sim": 0.6125091910362244,
+    "margin": 0.006392836570739746,
+    "lap": 251.83360639746502,
+    "minside": 273.0,
+    "correct": false
+  },
+  {
+    "frame": 411,
+    "pred": "lunalight-scarlet-tiger",
+    "sim": 0.5270442366600037,
+    "margin": 0.0024802684783935547,
+    "lap": 127.91556911125954,
+    "minside": 368.0,
+    "correct": false
+  },
+  {
+    "frame": 414,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5679726004600525,
+    "margin": 0.02074378728866577,
+    "lap": 20.888063821970647,
+    "minside": 483.0,
+    "correct": false
+  },
+  {
+    "frame": 414,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.5958909392356873,
+    "margin": 0.021636903285980225,
+    "lap": 30.17516281124547,
+    "minside": 283.0,
+    "correct": false
+  },
+  {
+    "frame": 417,
+    "pred": "hieratic-chant",
+    "sim": 0.7076430320739746,
+    "margin": 0.0020946264266967773,
+    "lap": 28.679510393263055,
+    "minside": 425.0,
+    "correct": false
+  },
+  {
+    "frame": 417,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.5661570429801941,
+    "margin": 0.023825526237487793,
+    "lap": 39.78859100566326,
+    "minside": 351.0,
+    "correct": false
+  },
+  {
+    "frame": 417,
+    "pred": "wiretap",
+    "sim": 0.5410497188568115,
+    "margin": 0.07279160618782043,
+    "lap": 27.715283137390045,
+    "minside": 796.0,
+    "correct": false
+  },
+  {
+    "frame": 417,
+    "pred": "professor-of-alchemy",
+    "sim": 0.4735296666622162,
+    "margin": 0.004381716251373291,
+    "lap": 41.18308618428376,
+    "minside": 389.0,
+    "correct": false
+  },
+  {
+    "frame": 420,
+    "pred": "ceasefire",
+    "sim": 0.6126638650894165,
+    "margin": 0.0062064528465271,
+    "lap": 19.33094664857619,
+    "minside": 456.0,
+    "correct": false
+  },
+  {
+    "frame": 420,
+    "pred": "forged-steel",
+    "sim": 0.5217397809028625,
+    "margin": 0.011512577533721924,
+    "lap": 15.84373820438281,
+    "minside": 374.0,
+    "correct": false
+  },
+  {
+    "frame": 420,
+    "pred": "wiretap",
+    "sim": 0.4105173945426941,
+    "margin": 0.00438806414604187,
+    "lap": 7.776077004247817,
+    "minside": 465.0,
+    "correct": false
+  },
+  {
+    "frame": 423,
+    "pred": "general-of-atlantis",
+    "sim": 0.607053279876709,
+    "margin": 0.011958420276641846,
+    "lap": 30.422925157508182,
+    "minside": 386.0,
+    "correct": false
+  },
+  {
+    "frame": 423,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.5505713820457458,
+    "margin": 0.0011244416236877441,
+    "lap": 37.691866011931545,
+    "minside": 323.0,
+    "correct": false
+  },
+  {
+    "frame": 423,
+    "pred": "wiretap",
+    "sim": 0.5511214137077332,
+    "margin": 0.16876763105392456,
+    "lap": 19.57799394063479,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 423,
+    "pred": "wiretap",
+    "sim": 0.42945873737335205,
+    "margin": 0.0006736218929290771,
+    "lap": 16.443375531893157,
+    "minside": 460.0,
+    "correct": false
+  },
+  {
+    "frame": 426,
+    "pred": "hieratic-chant",
+    "sim": 0.5700057148933411,
+    "margin": 0.02152693271636963,
+    "lap": 36.32516356301109,
+    "minside": 350.0,
+    "correct": false
+  },
+  {
+    "frame": 426,
+    "pred": "azure-ocean-dragon-lord-neodaedalus-rage",
+    "sim": 0.5263726115226746,
+    "margin": 0.0028252005577087402,
+    "lap": 29.01891084506025,
+    "minside": 340.0,
+    "correct": false
+  },
+  {
+    "frame": 426,
+    "pred": "power-up",
+    "sim": 0.4699612557888031,
+    "margin": 0.009281724691390991,
+    "lap": 34.67265066929774,
+    "minside": 647.0,
+    "correct": false
+  },
+  {
+    "frame": 429,
+    "pred": "hieratic-chant",
+    "sim": 0.5819680094718933,
+    "margin": 0.0233231782913208,
+    "lap": 28.53225723913357,
+    "minside": 309.0,
+    "correct": false
+  },
+  {
+    "frame": 429,
+    "pred": "power-up",
+    "sim": 0.48970088362693787,
+    "margin": 0.0039806067943573,
+    "lap": 13.589287438409995,
+    "minside": 834.0,
+    "correct": false
+  },
+  {
+    "frame": 429,
+    "pred": "wiretap",
+    "sim": 0.5386651158332825,
+    "margin": 0.1787528693675995,
+    "lap": 12.972247771685069,
+    "minside": 1073.0,
+    "correct": false
+  },
+  {
+    "frame": 432,
+    "pred": "the-glitter-of-raise-moon",
+    "sim": 0.6048055291175842,
+    "margin": 0.004858255386352539,
+    "lap": 27.337339909848048,
+    "minside": 189.0,
+    "correct": false
+  },
+  {
+    "frame": 432,
+    "pred": "power-up",
+    "sim": 0.5673775672912598,
+    "margin": 0.011458754539489746,
+    "lap": 14.739995519388678,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 432,
+    "pred": "wiretap",
+    "sim": 0.5687581300735474,
+    "margin": 0.08470305800437927,
+    "lap": 14.422239085334057,
+    "minside": 1041.0,
+    "correct": false
+  },
+  {
+    "frame": 432,
+    "pred": "power-up",
+    "sim": 0.5404636263847351,
+    "margin": 0.05001425743103027,
+    "lap": 13.081561461152887,
+    "minside": 627.0,
+    "correct": false
+  },
+  {
+    "frame": 432,
+    "pred": "power-up",
+    "sim": 0.583662748336792,
+    "margin": 0.023945093154907227,
+    "lap": 16.2585289721373,
+    "minside": 681.0,
+    "correct": false
+  },
+  {
+    "frame": 435,
+    "pred": "hieratic-chant",
+    "sim": 0.5751828551292419,
+    "margin": 0.010507702827453613,
+    "lap": 17.506576909982424,
+    "minside": 412.0,
+    "correct": false
+  },
+  {
+    "frame": 435,
+    "pred": "power-up",
+    "sim": 0.5087952613830566,
+    "margin": 0.03011929988861084,
+    "lap": 8.472724943744133,
+    "minside": 948.0,
+    "correct": false
+  },
+  {
+    "frame": 435,
+    "pred": "power-up",
+    "sim": 0.5007984638214111,
+    "margin": 0.02252429723739624,
+    "lap": 8.880055226237529,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 435,
+    "pred": "power-up",
+    "sim": 0.468098521232605,
+    "margin": 0.04170483350753784,
+    "lap": 10.047132570631241,
+    "minside": 652.0,
+    "correct": false
+  },
+  {
+    "frame": 438,
+    "pred": "general-of-atlantis",
+    "sim": 0.6262708902359009,
+    "margin": 0.0024780631065368652,
+    "lap": 40.594331286923556,
+    "minside": 401.0,
+    "correct": false
+  },
+  {
+    "frame": 438,
+    "pred": "daigusto-phoenix",
+    "sim": 0.59381103515625,
+    "margin": 0.0008375644683837891,
+    "lap": 14.184363853786268,
+    "minside": 555.0,
+    "correct": false
+  },
+  {
+    "frame": 438,
+    "pred": "power-up",
+    "sim": 0.5109301209449768,
+    "margin": 0.026132285594940186,
+    "lap": 27.744050144947206,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 438,
+    "pred": "power-up",
+    "sim": 0.5626246929168701,
+    "margin": 0.04131436347961426,
+    "lap": 41.15528112747887,
+    "minside": 840.0,
+    "correct": false
+  },
+  {
+    "frame": 441,
+    "pred": "mekkknight-spectrum-supreme",
+    "sim": 0.6753513216972351,
+    "margin": 0.001820385456085205,
+    "lap": 79.63834164598482,
+    "minside": 444.0,
+    "correct": false
+  },
+  {
+    "frame": 441,
+    "pred": "cyber-end-dragon",
+    "sim": 0.6243036985397339,
+    "margin": 0.0035476088523864746,
+    "lap": 11.226547839555435,
+    "minside": 590.0,
+    "correct": false
+  },
+  {
+    "frame": 441,
+    "pred": "power-up",
+    "sim": 0.6310676336288452,
+    "margin": 0.07104402780532837,
+    "lap": 45.55744240228009,
+    "minside": 881.0,
+    "correct": false
+  },
+  {
+    "frame": 441,
+    "pred": "power-up",
+    "sim": 0.49829328060150146,
+    "margin": 0.006607413291931152,
+    "lap": 25.597231788473884,
+    "minside": 766.0,
+    "correct": false
+  },
+  {
+    "frame": 441,
+    "pred": "power-up",
+    "sim": 0.5329005718231201,
+    "margin": 0.04545530676841736,
+    "lap": 44.16457530849454,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 444,
+    "pred": "mekkknight-spectrum-supreme",
+    "sim": 0.6610891819000244,
+    "margin": 0.006281018257141113,
+    "lap": 60.334570581544924,
+    "minside": 432.0,
+    "correct": false
+  },
+  {
+    "frame": 444,
+    "pred": "daigusto-phoenix",
+    "sim": 0.6125372648239136,
+    "margin": 0.002291083335876465,
+    "lap": 11.435047198080863,
+    "minside": 606.0,
+    "correct": false
+  },
+  {
+    "frame": 444,
+    "pred": "power-up",
+    "sim": 0.5434038639068604,
+    "margin": 0.04525727033615112,
+    "lap": 37.654325572808304,
+    "minside": 843.0,
+    "correct": false
+  },
+  {
+    "frame": 444,
+    "pred": "power-up",
+    "sim": 0.48372727632522583,
+    "margin": 0.0012128651142120361,
+    "lap": 23.66861662253483,
+    "minside": 750.0,
+    "correct": false
+  },
+  {
+    "frame": 444,
+    "pred": "power-up",
+    "sim": 0.5423597097396851,
+    "margin": 0.039837658405303955,
+    "lap": 40.545809631642015,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 447,
+    "pred": "mekkknight-spectrum-supreme",
+    "sim": 0.65626060962677,
+    "margin": 0.004779338836669922,
+    "lap": 51.37591772807372,
+    "minside": 441.0,
+    "correct": false
+  },
+  {
+    "frame": 447,
+    "pred": "archfiends-conscription",
+    "sim": 0.5877947211265564,
+    "margin": 0.00037342309951782227,
+    "lap": 12.316275311569353,
+    "minside": 588.0,
+    "correct": false
+  },
+  {
+    "frame": 447,
+    "pred": "power-up",
+    "sim": 0.5611414909362793,
+    "margin": 0.04851919412612915,
+    "lap": 29.269370409865353,
+    "minside": 938.0,
+    "correct": false
+  },
+  {
+    "frame": 447,
+    "pred": "dark-unity",
+    "sim": 0.48576071858406067,
+    "margin": 0.007900774478912354,
+    "lap": 20.312883280416113,
+    "minside": 766.0,
+    "correct": false
+  },
+  {
+    "frame": 447,
+    "pred": "power-up",
+    "sim": 0.5385043621063232,
+    "margin": 0.04331022500991821,
+    "lap": 29.78991121255053,
+    "minside": 1077.0,
+    "correct": false
+  },
+  {
+    "frame": 450,
+    "pred": "mekkknight-spectrum-supreme",
+    "sim": 0.6781364679336548,
+    "margin": 0.013157129287719727,
+    "lap": 47.935503279488366,
+    "minside": 443.0,
+    "correct": false
+  },
+  {
+    "frame": 450,
+    "pred": "professor-of-alchemy",
+    "sim": 0.6507000923156738,
+    "margin": 0.004676699638366699,
+    "lap": 11.276552580124086,
+    "minside": 610.0,
+    "correct": false
+  },
+  {
+    "frame": 450,
+    "pred": "power-up",
+    "sim": 0.5974624156951904,
+    "margin": 0.03359299898147583,
+    "lap": 28.122409767778162,
+    "minside": 954.0,
+    "correct": false
+  },
+  {
+    "frame": 450,
+    "pred": "power-up",
+    "sim": 0.4908961057662964,
+    "margin": 0.0011227726936340332,
+    "lap": 17.699228494752866,
+    "minside": 794.0,
+    "correct": false
+  },
+  {
+    "frame": 453,
+    "pred": "mekkknight-spectrum-supreme",
+    "sim": 0.6730856895446777,
+    "margin": 0.009623169898986816,
+    "lap": 85.38045207627886,
+    "minside": 442.0,
+    "correct": false
+  },
+  {
+    "frame": 453,
+    "pred": "professor-of-alchemy",
+    "sim": 0.7125064134597778,
+    "margin": 0.014334917068481445,
+    "lap": 7.743576420413524,
+    "minside": 593.0,
+    "correct": false
+  },
+  {
+    "frame": 453,
+    "pred": "power-up",
+    "sim": 0.4858669638633728,
+    "margin": 0.002689272165298462,
+    "lap": 20.660948227926006,
+    "minside": 710.0,
+    "correct": false
+  },
+  {
+    "frame": 453,
+    "pred": "power-up",
+    "sim": 0.5941677689552307,
+    "margin": 0.04431617259979248,
+    "lap": 47.85372986024985,
+    "minside": 956.0,
+    "correct": false
+  },
+  {
+    "frame": 453,
+    "pred": "power-up",
+    "sim": 0.5152558088302612,
+    "margin": 0.036651432514190674,
+    "lap": 44.24873693545446,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 456,
+    "pred": "the-magical-king-of-dimension-zeta",
+    "sim": 0.5709763765335083,
+    "margin": 0.018063247203826904,
+    "lap": 11.771115281532389,
+    "minside": 437.0,
+    "correct": false
+  },
+  {
+    "frame": 456,
+    "pred": "consumed-by-darkness",
+    "sim": 0.6642022132873535,
+    "margin": 0.007336139678955078,
+    "lap": 13.887890282534444,
+    "minside": 613.0,
+    "correct": false
+  },
+  {
+    "frame": 456,
+    "pred": "power-up",
+    "sim": 0.6582395434379578,
+    "margin": 0.0555461049079895,
+    "lap": 8.996953617387566,
+    "minside": 974.0,
+    "correct": false
+  },
+  {
+    "frame": 456,
+    "pred": "power-up",
+    "sim": 0.5745799541473389,
+    "margin": 0.03676867485046387,
+    "lap": 16.826833971337358,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 459,
+    "pred": "the-magical-king-of-dimension-zeta",
+    "sim": 0.5810080170631409,
+    "margin": 0.0018370747566223145,
+    "lap": 12.363386567795978,
+    "minside": 439.0,
+    "correct": false
+  },
+  {
+    "frame": 459,
+    "pred": "twilight-specter-rayrage",
+    "sim": 0.6742230653762817,
+    "margin": 0.00997614860534668,
+    "lap": 47.686999653158196,
+    "minside": 603.0,
+    "correct": false
+  },
+  {
+    "frame": 459,
+    "pred": "power-up",
+    "sim": 0.6391335725784302,
+    "margin": 0.06223851442337036,
+    "lap": 19.511911161010705,
+    "minside": 871.0,
+    "correct": false
+  },
+  {
+    "frame": 462,
+    "pred": "the-glitter-of-raise-moon",
+    "sim": 0.5810741186141968,
+    "margin": 0.0023888349533081055,
+    "lap": 11.275299663646882,
+    "minside": 437.0,
+    "correct": false
+  },
+  {
+    "frame": 462,
+    "pred": "twilight-specter-rayrage",
+    "sim": 0.6330223083496094,
+    "margin": 0.003788471221923828,
+    "lap": 38.04073570465307,
+    "minside": 602.0,
+    "correct": false
+  },
+  {
+    "frame": 462,
+    "pred": "power-up",
+    "sim": 0.6107555627822876,
+    "margin": 0.037521421909332275,
+    "lap": 16.490757944763132,
+    "minside": 936.0,
+    "correct": false
+  },
+  {
+    "frame": 465,
+    "pred": "xenovader-of-blue-tuonela",
+    "sim": 0.5863140821456909,
+    "margin": 0.0019850730895996094,
+    "lap": 11.042211243062344,
+    "minside": 431.0,
+    "correct": false
+  },
+  {
+    "frame": 465,
+    "pred": "hyper-metamorphosis",
+    "sim": 0.6026535630226135,
+    "margin": 0.0019126534461975098,
+    "lap": 39.51630274010539,
+    "minside": 604.0,
+    "correct": false
+  },
+  {
+    "frame": 465,
+    "pred": "power-up",
+    "sim": 0.6241569519042969,
+    "margin": 0.045794010162353516,
+    "lap": 15.528189177072058,
+    "minside": 963.0,
+    "correct": false
+  },
+  {
+    "frame": 468,
+    "pred": "power-up",
+    "sim": 0.6654331684112549,
+    "margin": 0.01761496067047119,
+    "lap": 15.668374168521325,
+    "minside": 594.0,
+    "correct": false
+  },
+  {
+    "frame": 468,
+    "pred": "mekkknight-spectrum-supreme",
+    "sim": 0.7004811763763428,
+    "margin": 0.0006593465805053711,
+    "lap": 139.7898368491329,
+    "minside": 430.0,
+    "correct": false
+  },
+  {
+    "frame": 468,
+    "pred": "power-up",
+    "sim": 0.6090177893638611,
+    "margin": 0.06742334365844727,
+    "lap": 56.1611827147699,
+    "minside": 975.0,
+    "correct": false
+  },
+  {
+    "frame": 471,
+    "pred": "professor-of-alchemy",
+    "sim": 0.7111442685127258,
+    "margin": 0.015842795372009277,
+    "lap": 8.97945650827037,
+    "minside": 611.0,
+    "correct": false
+  },
+  {
+    "frame": 471,
+    "pred": "mekkknight-spectrum-supreme",
+    "sim": 0.6595588326454163,
+    "margin": 0.005810976028442383,
+    "lap": 82.54131947596152,
+    "minside": 425.0,
+    "correct": false
+  },
+  {
+    "frame": 471,
+    "pred": "power-up",
+    "sim": 0.5944305062294006,
+    "margin": 0.034058570861816406,
+    "lap": 42.36579350637702,
+    "minside": 870.0,
+    "correct": false
+  },
+  {
+    "frame": 474,
+    "pred": "mekkknight-spectrum-supreme",
+    "sim": 0.6527026891708374,
+    "margin": 0.015200138092041016,
+    "lap": 82.45497946886952,
+    "minside": 412.0,
+    "correct": false
+  },
+  {
+    "frame": 474,
+    "pred": "professor-of-alchemy",
+    "sim": 0.6768975257873535,
+    "margin": 0.002913236618041992,
+    "lap": 8.001194625123109,
+    "minside": 641.0,
+    "correct": false
+  },
+  {
+    "frame": 474,
+    "pred": "power-up",
+    "sim": 0.6272670030593872,
+    "margin": 0.045921385288238525,
+    "lap": 41.15012422437609,
+    "minside": 990.0,
+    "correct": false
+  },
+  {
+    "frame": 474,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5466257333755493,
+    "margin": 0.0005592703819274902,
+    "lap": 41.054611668416506,
+    "minside": 1024.0,
+    "correct": false
+  },
+  {
+    "frame": 477,
+    "pred": "dragonox-the-empowered-warrior",
+    "sim": 0.649374783039093,
+    "margin": 0.00011986494064331055,
+    "lap": 6.8430866982583405,
+    "minside": 640.0,
+    "correct": false
+  },
+  {
+    "frame": 477,
+    "pred": "mekkknight-spectrum-supreme",
+    "sim": 0.6347845792770386,
+    "margin": 0.012804925441741943,
+    "lap": 80.42417104540557,
+    "minside": 413.0,
+    "correct": false
+  },
+  {
+    "frame": 477,
+    "pred": "power-up",
+    "sim": 0.665615439414978,
+    "margin": 0.06571710109710693,
+    "lap": 38.907081624389875,
+    "minside": 996.0,
+    "correct": false
+  },
+  {
+    "frame": 480,
+    "pred": "mekkknight-spectrum-supreme",
+    "sim": 0.6653246879577637,
+    "margin": 0.009811162948608398,
+    "lap": 81.54071053503749,
+    "minside": 421.0,
+    "correct": false
+  },
+  {
+    "frame": 480,
+    "pred": "twilight-specter-rayrage",
+    "sim": 0.6684442162513733,
+    "margin": 0.003341495990753174,
+    "lap": 8.426338347115166,
+    "minside": 637.0,
+    "correct": false
+  },
+  {
+    "frame": 480,
+    "pred": "power-up",
+    "sim": 0.6449679136276245,
+    "margin": 0.06044274568557739,
+    "lap": 40.76926228746086,
+    "minside": 1014.0,
+    "correct": false
+  },
+  {
+    "frame": 480,
+    "pred": "power-up",
+    "sim": 0.5800410509109497,
+    "margin": 0.052378296852111816,
+    "lap": 42.077883179982805,
+    "minside": 961.0,
+    "correct": false
+  },
+  {
+    "frame": 483,
+    "pred": "twilight-specter-rayrage",
+    "sim": 0.6915891170501709,
+    "margin": 0.011661052703857422,
+    "lap": 8.485790979883353,
+    "minside": 659.0,
+    "correct": false
+  },
+  {
+    "frame": 483,
+    "pred": "mekkknight-spectrum-supreme",
+    "sim": 0.6713350415229797,
+    "margin": 0.009896934032440186,
+    "lap": 78.24065286138206,
+    "minside": 425.0,
+    "correct": false
+  },
+  {
+    "frame": 483,
+    "pred": "power-up",
+    "sim": 0.6210559010505676,
+    "margin": 0.018579840660095215,
+    "lap": 36.079214536342995,
+    "minside": 988.0,
+    "correct": false
+  },
+  {
+    "frame": 486,
+    "pred": "evil-eye-confrontation",
+    "sim": 0.6870566010475159,
+    "margin": 0.006178796291351318,
+    "lap": 34.10501231210406,
+    "minside": 669.0,
+    "correct": false
+  },
+  {
+    "frame": 486,
+    "pred": "general-of-atlantis",
+    "sim": 0.5848283767700195,
+    "margin": 0.0031905174255371094,
+    "lap": 26.300544868487027,
+    "minside": 425.0,
+    "correct": false
+  },
+  {
+    "frame": 486,
+    "pred": "power-up",
+    "sim": 0.672394871711731,
+    "margin": 0.03832662105560303,
+    "lap": 24.686439034330764,
+    "minside": 1038.0,
+    "correct": false
+  },
+  {
+    "frame": 486,
+    "pred": "power-up",
+    "sim": 0.5649773478507996,
+    "margin": 0.0071350932121276855,
+    "lap": 38.43254431583712,
+    "minside": 1038.0,
+    "correct": false
+  },
+  {
+    "frame": 489,
+    "pred": "hieratic-chant",
+    "sim": 0.6016215085983276,
+    "margin": 0.006697297096252441,
+    "lap": 15.906665900496858,
+    "minside": 414.0,
+    "correct": false
+  },
+  {
+    "frame": 489,
+    "pred": "evil-eye-confrontation",
+    "sim": 0.6969071626663208,
+    "margin": 0.0003051161766052246,
+    "lap": 25.984654111943406,
+    "minside": 667.0,
+    "correct": false
+  },
+  {
+    "frame": 492,
+    "pred": "the-glitter-of-raise-moon",
+    "sim": 0.589738667011261,
+    "margin": 0.004466593265533447,
+    "lap": 12.861889495817865,
+    "minside": 421.0,
+    "correct": false
+  },
+  {
+    "frame": 492,
+    "pred": "hyper-metamorphosis",
+    "sim": 0.6539593935012817,
+    "margin": 0.005201995372772217,
+    "lap": 52.44071258951193,
+    "minside": 661.0,
+    "correct": false
+  },
+  {
+    "frame": 495,
+    "pred": "twilight-specter-rayrage",
+    "sim": 0.7022577524185181,
+    "margin": 0.0026427507400512695,
+    "lap": 54.951332754784175,
+    "minside": 644.0,
+    "correct": false
+  },
+  {
+    "frame": 495,
+    "pred": "shining-umbral-horror",
+    "sim": 0.5872941613197327,
+    "margin": 0.005179345607757568,
+    "lap": 12.10183392598137,
+    "minside": 422.0,
+    "correct": false
+  },
+  {
+    "frame": 495,
+    "pred": "power-up",
+    "sim": 0.660618007183075,
+    "margin": 0.07645100355148315,
+    "lap": 20.417272460748634,
+    "minside": 997.0,
+    "correct": false
+  },
+  {
+    "frame": 495,
+    "pred": "power-up",
+    "sim": 0.5741919875144958,
+    "margin": 0.05672484636306763,
+    "lap": 38.63016627822398,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 498,
+    "pred": "general-of-atlantis",
+    "sim": 0.6012150049209595,
+    "margin": 0.0015436410903930664,
+    "lap": 12.010851054783322,
+    "minside": 411.0,
+    "correct": false
+  },
+  {
+    "frame": 498,
+    "pred": "twilight-specter-rayrage",
+    "sim": 0.696325421333313,
+    "margin": 0.0017061233520507812,
+    "lap": 56.67673336886943,
+    "minside": 646.0,
+    "correct": false
+  },
+  {
+    "frame": 498,
+    "pred": "power-up",
+    "sim": 0.6448806524276733,
+    "margin": 0.06096071004867554,
+    "lap": 17.05793785315917,
+    "minside": 945.0,
+    "correct": false
+  },
+  {
+    "frame": 501,
+    "pred": "twilight-specter-rayrage",
+    "sim": 0.6938545107841492,
+    "margin": 0.0067084431648254395,
+    "lap": 38.83659413504107,
+    "minside": 640.0,
+    "correct": false
+  },
+  {
+    "frame": 501,
+    "pred": "the-glitter-of-raise-moon",
+    "sim": 0.5922620296478271,
+    "margin": 0.000990748405456543,
+    "lap": 11.154629271241966,
+    "minside": 426.0,
+    "correct": false
+  },
+  {
+    "frame": 501,
+    "pred": "power-up",
+    "sim": 0.6735665798187256,
+    "margin": 0.07958459854125977,
+    "lap": 15.698996462330506,
+    "minside": 980.0,
+    "correct": false
+  },
+  {
+    "frame": 501,
+    "pred": "power-up",
+    "sim": 0.5682822465896606,
+    "margin": 0.03828310966491699,
+    "lap": 29.581781681289613,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 504,
+    "pred": "the-glitter-of-raise-moon",
+    "sim": 0.5840919017791748,
+    "margin": 0.0008902549743652344,
+    "lap": 10.951999611148677,
+    "minside": 431.0,
+    "correct": false
+  },
+  {
+    "frame": 504,
+    "pred": "consumed-by-darkness",
+    "sim": 0.6761919260025024,
+    "margin": 0.015681684017181396,
+    "lap": 47.06233569284109,
+    "minside": 642.0,
+    "correct": false
+  },
+  {
+    "frame": 504,
+    "pred": "power-up",
+    "sim": 0.5731896758079529,
+    "margin": 0.040287137031555176,
+    "lap": 36.196268125036156,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 504,
+    "pred": "professor-of-alchemy",
+    "sim": 0.6514996290206909,
+    "margin": 0.02454608678817749,
+    "lap": 19.400478016952544,
+    "minside": 999.0,
+    "correct": false
+  },
+  {
+    "frame": 507,
+    "pred": "shining-umbral-horror",
+    "sim": 0.5951291918754578,
+    "margin": 0.0014406442642211914,
+    "lap": 10.758043648804822,
+    "minside": 426.0,
+    "correct": false
+  },
+  {
+    "frame": 507,
+    "pred": "evil-eye-confrontation",
+    "sim": 0.6945949196815491,
+    "margin": 0.004761457443237305,
+    "lap": 25.220781089912663,
+    "minside": 637.0,
+    "correct": false
+  },
+  {
+    "frame": 507,
+    "pred": "power-up",
+    "sim": 0.6003341674804688,
+    "margin": 0.01077568531036377,
+    "lap": 11.047640385321362,
+    "minside": 974.0,
+    "correct": false
+  },
+  {
+    "frame": 507,
+    "pred": "power-up",
+    "sim": 0.5733612775802612,
+    "margin": 0.03563487529754639,
+    "lap": 20.950877128600617,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 510,
+    "pred": "evil-eye-confrontation",
+    "sim": 0.6769865155220032,
+    "margin": 0.003421783447265625,
+    "lap": 16.301737568541004,
+    "minside": 682.0,
+    "correct": false
+  },
+  {
+    "frame": 510,
+    "pred": "shining-umbral-horror",
+    "sim": 0.5963100790977478,
+    "margin": 0.0005205273628234863,
+    "lap": 12.617514629996563,
+    "minside": 396.0,
+    "correct": false
+  },
+  {
+    "frame": 510,
+    "pred": "wiretap",
+    "sim": 0.5013976693153381,
+    "margin": 0.065432608127594,
+    "lap": 7.201184691373468,
+    "minside": 929.0,
+    "correct": false
+  },
+  {
+    "frame": 510,
+    "pred": "dark-unity",
+    "sim": 0.6794385313987732,
+    "margin": 0.007320702075958252,
+    "lap": 15.288514685473379,
+    "minside": 832.0,
+    "correct": false
+  },
+  {
+    "frame": 513,
+    "pred": "dark-core",
+    "sim": 0.6517961025238037,
+    "margin": 0.00414276123046875,
+    "lap": 19.44703570712753,
+    "minside": 616.0,
+    "correct": false
+  },
+  {
+    "frame": 513,
+    "pred": "the-magical-king-of-dimension-zeta",
+    "sim": 0.5781056880950928,
+    "margin": 0.0011679530143737793,
+    "lap": 12.378181809762179,
+    "minside": 394.0,
+    "correct": false
+  },
+  {
+    "frame": 513,
+    "pred": "wiretap",
+    "sim": 0.4684176743030548,
+    "margin": 0.025387436151504517,
+    "lap": 6.474961777659114,
+    "minside": 866.0,
+    "correct": false
+  },
+  {
+    "frame": 513,
+    "pred": "power-up",
+    "sim": 0.599236249923706,
+    "margin": 0.010261774063110352,
+    "lap": 16.533381521698907,
+    "minside": 1042.0,
+    "correct": false
+  },
+  {
+    "frame": 513,
+    "pred": "consumed-by-darkness",
+    "sim": 0.6105760931968689,
+    "margin": 0.0036812424659729004,
+    "lap": 17.835854518285032,
+    "minside": 612.0,
+    "correct": false
+  },
+  {
+    "frame": 516,
+    "pred": "power-up",
+    "sim": 0.43558865785598755,
+    "margin": 0.0006032586097717285,
+    "lap": 6.138994679674624,
+    "minside": 869.0,
+    "correct": false
+  },
+  {
+    "frame": 516,
+    "pred": "hieratic-chant",
+    "sim": 0.5755470991134644,
+    "margin": 0.0022412538528442383,
+    "lap": 8.0020416755483,
+    "minside": 378.0,
+    "correct": false
+  },
+  {
+    "frame": 516,
+    "pred": "consumed-by-darkness",
+    "sim": 0.5888276100158691,
+    "margin": 0.002195894718170166,
+    "lap": 8.543012398530744,
+    "minside": 666.0,
+    "correct": false
+  },
+  {
+    "frame": 516,
+    "pred": "power-up",
+    "sim": 0.5646553039550781,
+    "margin": 0.03809499740600586,
+    "lap": 10.220107916153388,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 519,
+    "pred": "wiretap",
+    "sim": 0.42147159576416016,
+    "margin": 0.026073694229125977,
+    "lap": 6.145787282133518,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 519,
+    "pred": "power-bond-skill-card",
+    "sim": 0.37233585119247437,
+    "margin": 0.010057896375656128,
+    "lap": 15.01464510873865,
+    "minside": 823.0,
+    "correct": false
+  },
+  {
+    "frame": 519,
+    "pred": "rainbow-crystal-collection",
+    "sim": 0.43819373846054077,
+    "margin": 0.018713831901550293,
+    "lap": 6.299292818776668,
+    "minside": 211.0,
+    "correct": false
+  },
+  {
+    "frame": 522,
+    "pred": "endless-traps",
+    "sim": 0.5087500810623169,
+    "margin": 0.019322067499160767,
+    "lap": 5.631445182835602,
+    "minside": 493.0,
+    "correct": false
+  },
+  {
+    "frame": 522,
+    "pred": "the-kaiju-files",
+    "sim": 0.4176543354988098,
+    "margin": 0.009164690971374512,
+    "lap": 5.318602874363247,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 525,
+    "pred": "endless-traps",
+    "sim": 0.509848415851593,
+    "margin": 0.031247109174728394,
+    "lap": 4.520017896872046,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 531,
+    "pred": "wiretap",
+    "sim": 0.4386110007762909,
+    "margin": 0.08179298043251038,
+    "lap": 6.545662944457143,
+    "minside": 939.0,
+    "correct": false
+  },
+  {
+    "frame": 534,
+    "pred": "wiretap",
+    "sim": 0.4365140199661255,
+    "margin": 0.08642309904098511,
+    "lap": 8.756863551398267,
+    "minside": 965.0,
+    "correct": false
+  },
+  {
+    "frame": 546,
+    "pred": "wiretap",
+    "sim": 0.47587257623672485,
+    "margin": 0.11862063407897949,
+    "lap": 15.639656583903298,
+    "minside": 1056.0,
+    "correct": false
+  },
+  {
+    "frame": 549,
+    "pred": "wiretap",
+    "sim": 0.44762173295021057,
+    "margin": 0.08859431743621826,
+    "lap": 20.314937746431127,
+    "minside": 997.0,
+    "correct": false
+  },
+  {
+    "frame": 552,
+    "pred": "wiretap",
+    "sim": 0.447074830532074,
+    "margin": 0.08471733331680298,
+    "lap": 21.38322717058495,
+    "minside": 952.0,
+    "correct": false
+  },
+  {
+    "frame": 555,
+    "pred": "wiretap",
+    "sim": 0.4440784752368927,
+    "margin": 0.07984206080436707,
+    "lap": 20.873986334264615,
+    "minside": 959.0,
+    "correct": false
+  },
+  {
+    "frame": 561,
+    "pred": "wiretap",
+    "sim": 0.44124317169189453,
+    "margin": 0.08775341510772705,
+    "lap": 20.671675575927342,
+    "minside": 1010.0,
+    "correct": false
+  },
+  {
+    "frame": 564,
+    "pred": "wiretap",
+    "sim": 0.4403701424598694,
+    "margin": 0.0746505856513977,
+    "lap": 20.276869230752833,
+    "minside": 996.0,
+    "correct": false
+  },
+  {
+    "frame": 567,
+    "pred": "wiretap",
+    "sim": 0.43205496668815613,
+    "margin": 0.07011958956718445,
+    "lap": 21.39033770236454,
+    "minside": 936.0,
+    "correct": false
+  },
+  {
+    "frame": 570,
+    "pred": "wiretap",
+    "sim": 0.425382137298584,
+    "margin": 0.07283812761306763,
+    "lap": 18.53553340419658,
+    "minside": 935.0,
+    "correct": false
+  },
+  {
+    "frame": 576,
+    "pred": "wiretap",
+    "sim": 0.4618587791919708,
+    "margin": 0.0984015166759491,
+    "lap": 6.669616996760092,
+    "minside": 947.0,
+    "correct": false
+  },
+  {
+    "frame": 579,
+    "pred": "wiretap",
+    "sim": 0.46193504333496094,
+    "margin": 0.09927639365196228,
+    "lap": 6.319256312064275,
+    "minside": 1027.0,
+    "correct": false
+  },
+  {
+    "frame": 582,
+    "pred": "wiretap",
+    "sim": 0.4432835280895233,
+    "margin": 0.08720171451568604,
+    "lap": 6.441634474510294,
+    "minside": 1011.0,
+    "correct": false
+  },
+  {
+    "frame": 588,
+    "pred": "wiretap",
+    "sim": 0.4356018602848053,
+    "margin": 0.06862610578536987,
+    "lap": 6.392299297629885,
+    "minside": 1023.0,
+    "correct": false
+  },
+  {
+    "frame": 591,
+    "pred": "wiretap",
+    "sim": 0.4632717967033386,
+    "margin": 0.10308891534805298,
+    "lap": 6.481960116505894,
+    "minside": 1001.0,
+    "correct": false
+  },
+  {
+    "frame": 597,
+    "pred": "wiretap",
+    "sim": 0.4616422653198242,
+    "margin": 0.10294890403747559,
+    "lap": 6.483061210507572,
+    "minside": 1034.0,
+    "correct": false
+  },
+  {
+    "frame": 600,
+    "pred": "wiretap",
+    "sim": 0.48595917224884033,
+    "margin": 0.12280881404876709,
+    "lap": 6.664885301612533,
+    "minside": 995.0,
+    "correct": false
+  },
+  {
+    "frame": 603,
+    "pred": "wiretap",
+    "sim": 0.45138034224510193,
+    "margin": 0.08769094944000244,
+    "lap": 6.744093699668055,
+    "minside": 975.0,
+    "correct": false
+  },
+  {
+    "frame": 609,
+    "pred": "wiretap",
+    "sim": 0.4497814178466797,
+    "margin": 0.08616653084754944,
+    "lap": 6.53244670664175,
+    "minside": 1015.0,
+    "correct": false
+  },
+  {
+    "frame": 621,
+    "pred": "endless-traps",
+    "sim": 0.4495217204093933,
+    "margin": 0.03412705659866333,
+    "lap": 1.9713721221270764,
+    "minside": 1079.0,
+    "correct": false
+  },
+  {
+    "frame": 624,
+    "pred": "endless-traps",
+    "sim": 0.6023119688034058,
+    "margin": 0.041929423809051514,
+    "lap": 8.905161894688295,
+    "minside": 929.0,
+    "correct": false
+  },
+  {
+    "frame": 624,
+    "pred": "power-bond-skill-card",
+    "sim": 0.52329021692276,
+    "margin": 0.01974344253540039,
+    "lap": 13.532189996521465,
+    "minside": 1079.0,
+    "correct": false
+  },
+  {
+    "frame": 624,
+    "pred": "power-bond-skill-card",
+    "sim": 0.6252774596214294,
+    "margin": 0.01679515838623047,
+    "lap": 15.337001592344018,
+    "minside": 719.0,
+    "correct": false
+  },
+  {
+    "frame": 627,
+    "pred": "endless-traps",
+    "sim": 0.6255804300308228,
+    "margin": 0.007766127586364746,
+    "lap": 12.49443080772355,
+    "minside": 736.0,
+    "correct": false
+  },
+  {
+    "frame": 627,
+    "pred": "power-up",
+    "sim": 0.5542262196540833,
+    "margin": 0.00019031763076782227,
+    "lap": 18.34243635570252,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 627,
+    "pred": "hidden-parasite",
+    "sim": 0.6254816055297852,
+    "margin": 0.007833361625671387,
+    "lap": 12.962202151506963,
+    "minside": 624.0,
+    "correct": false
+  },
+  {
+    "frame": 627,
+    "pred": "forged-steel",
+    "sim": 0.6422076225280762,
+    "margin": 0.021885693073272705,
+    "lap": 20.420419122824242,
+    "minside": 767.0,
+    "correct": false
+  },
+  {
+    "frame": 630,
+    "pred": "forged-steel",
+    "sim": 0.6124798059463501,
+    "margin": 0.0033816099166870117,
+    "lap": 13.468989656616527,
+    "minside": 725.0,
+    "correct": false
+  },
+  {
+    "frame": 630,
+    "pred": "power-bond-skill-card",
+    "sim": 0.5591481924057007,
+    "margin": 0.005147099494934082,
+    "lap": 30.844082622198737,
+    "minside": 955.0,
+    "correct": false
+  },
+  {
+    "frame": 630,
+    "pred": "power-up",
+    "sim": 0.6141349077224731,
+    "margin": 0.022547006607055664,
+    "lap": 27.124659623603772,
+    "minside": 830.0,
+    "correct": false
+  },
+  {
+    "frame": 633,
+    "pred": "dark-unity",
+    "sim": 0.6791207790374756,
+    "margin": 0.0058876872062683105,
+    "lap": 16.02640214792062,
+    "minside": 733.0,
+    "correct": false
+  },
+  {
+    "frame": 633,
+    "pred": "power-up",
+    "sim": 0.5600532293319702,
+    "margin": 0.007188081741333008,
+    "lap": 25.895927367208582,
+    "minside": 1001.0,
+    "correct": false
+  },
+  {
+    "frame": 633,
+    "pred": "hidden-parasite",
+    "sim": 0.658101499080658,
+    "margin": 0.006834805011749268,
+    "lap": 22.285461357390446,
+    "minside": 902.0,
+    "correct": false
+  },
+  {
+    "frame": 636,
+    "pred": "power-up",
+    "sim": 0.6633673906326294,
+    "margin": 0.013003945350646973,
+    "lap": 19.593322098729704,
+    "minside": 743.0,
+    "correct": false
+  },
+  {
+    "frame": 636,
+    "pred": "hidden-parasite",
+    "sim": 0.6598153114318848,
+    "margin": 0.004614710807800293,
+    "lap": 29.718517136635956,
+    "minside": 928.0,
+    "correct": false
+  },
+  {
+    "frame": 636,
+    "pred": "power-bond-skill-card",
+    "sim": 0.5620261430740356,
+    "margin": 0.0029134750366210938,
+    "lap": 41.85670570889131,
+    "minside": 988.0,
+    "correct": false
+  },
+  {
+    "frame": 639,
+    "pred": "professor-of-alchemy",
+    "sim": 0.6301026344299316,
+    "margin": 0.012734174728393555,
+    "lap": 14.826200941171518,
+    "minside": 713.0,
+    "correct": false
+  },
+  {
+    "frame": 639,
+    "pred": "power-up",
+    "sim": 0.5567288994789124,
+    "margin": 0.015710651874542236,
+    "lap": 24.4527394821964,
+    "minside": 956.0,
+    "correct": false
+  },
+  {
+    "frame": 639,
+    "pred": "power-up",
+    "sim": 0.6532723903656006,
+    "margin": 0.011743485927581787,
+    "lap": 16.67400844073037,
+    "minside": 812.0,
+    "correct": false
+  },
+  {
+    "frame": 642,
+    "pred": "the-flute-of-summoning-dragon",
+    "sim": 0.7116729617118835,
+    "margin": 0.04318642616271973,
+    "lap": 61.63152809098381,
+    "minside": 725.0,
+    "correct": true
+  },
+  {
+    "frame": 642,
+    "pred": "power-up",
+    "sim": 0.564685046672821,
+    "margin": 0.020898103713989258,
+    "lap": 28.950376571262417,
+    "minside": 1035.0,
+    "correct": false
+  },
+  {
+    "frame": 642,
+    "pred": "hidden-parasite",
+    "sim": 0.5923673510551453,
+    "margin": 0.0069359540939331055,
+    "lap": 29.091636244361027,
+    "minside": 753.0,
+    "correct": false
+  },
+  {
+    "frame": 645,
+    "pred": "the-flute-of-summoning-dragon",
+    "sim": 0.7094317674636841,
+    "margin": 0.04355061054229736,
+    "lap": 27.862298250978082,
+    "minside": 734.0,
+    "correct": true
+  },
+  {
+    "frame": 645,
+    "pred": "power-up",
+    "sim": 0.5405524373054504,
+    "margin": 0.010882794857025146,
+    "lap": 16.231095358290744,
+    "minside": 954.0,
+    "correct": false
+  },
+  {
+    "frame": 645,
+    "pred": "hidden-parasite",
+    "sim": 0.4895634651184082,
+    "margin": 0.01597464084625244,
+    "lap": 4.856324524283178,
+    "minside": 302.0,
+    "correct": false
+  },
+  {
+    "frame": 648,
+    "pred": "the-flute-of-summoning-dragon",
+    "sim": 0.7033578157424927,
+    "margin": 0.03957474231719971,
+    "lap": 59.22717582980404,
+    "minside": 725.0,
+    "correct": true
+  },
+  {
+    "frame": 648,
+    "pred": "power-up",
+    "sim": 0.5875974893569946,
+    "margin": 0.005652010440826416,
+    "lap": 29.66561038505203,
+    "minside": 998.0,
+    "correct": false
+  },
+  {
+    "frame": 648,
+    "pred": "hidden-parasite",
+    "sim": 0.49176234006881714,
+    "margin": 0.009803414344787598,
+    "lap": 5.634327217610304,
+    "minside": 360.0,
+    "correct": false
+  },
+  {
+    "frame": 651,
+    "pred": "dark-unity",
+    "sim": 0.6218230128288269,
+    "margin": 0.00549548864364624,
+    "lap": 26.830317118398405,
+    "minside": 733.0,
+    "correct": false
+  },
+  {
+    "frame": 651,
+    "pred": "power-up",
+    "sim": 0.5099560618400574,
+    "margin": 0.019253551959991455,
+    "lap": 77.19619309431637,
+    "minside": 918.0,
+    "correct": false
+  },
+  {
+    "frame": 651,
+    "pred": "power-up",
+    "sim": 0.509300708770752,
+    "margin": 0.009881854057312012,
+    "lap": 29.779759100516877,
+    "minside": 336.0,
+    "correct": false
+  },
+  {
+    "frame": 654,
+    "pred": "the-flute-of-summoning-dragon",
+    "sim": 0.7328224182128906,
+    "margin": 0.03192418813705444,
+    "lap": 71.70072987821762,
+    "minside": 752.0,
+    "correct": true
+  },
+  {
+    "frame": 654,
+    "pred": "power-up",
+    "sim": 0.5139690637588501,
+    "margin": 0.022232770919799805,
+    "lap": 42.95653111401821,
+    "minside": 927.0,
+    "correct": false
+  },
+  {
+    "frame": 654,
+    "pred": "power-up",
+    "sim": 0.4811233580112457,
+    "margin": 0.02043810486793518,
+    "lap": 8.947409677598314,
+    "minside": 309.0,
+    "correct": false
+  },
+  {
+    "frame": 657,
+    "pred": "the-flute-of-summoning-dragon",
+    "sim": 0.758002519607544,
+    "margin": 0.05429142713546753,
+    "lap": 76.48578108838417,
+    "minside": 764.0,
+    "correct": true
+  },
+  {
+    "frame": 657,
+    "pred": "power-up",
+    "sim": 0.5407347679138184,
+    "margin": 0.03761136531829834,
+    "lap": 38.03713461884261,
+    "minside": 858.0,
+    "correct": false
+  },
+  {
+    "frame": 657,
+    "pred": "power-up",
+    "sim": 0.5079343914985657,
+    "margin": 0.02169060707092285,
+    "lap": 11.19170583319401,
+    "minside": 307.0,
+    "correct": false
+  },
+  {
+    "frame": 660,
+    "pred": "the-flute-of-summoning-dragon",
+    "sim": 0.7247266173362732,
+    "margin": 0.04091519117355347,
+    "lap": 105.1776953921736,
+    "minside": 777.0,
+    "correct": true
+  },
+  {
+    "frame": 660,
+    "pred": "power-up",
+    "sim": 0.5644704103469849,
+    "margin": 0.012060403823852539,
+    "lap": 59.17217518978542,
+    "minside": 970.0,
+    "correct": false
+  },
+  {
+    "frame": 660,
+    "pred": "power-up",
+    "sim": 0.49399369955062866,
+    "margin": 0.00942125916481018,
+    "lap": 11.302100011081285,
+    "minside": 331.0,
+    "correct": false
+  },
+  {
+    "frame": 663,
+    "pred": "the-flute-of-summoning-dragon",
+    "sim": 0.7403613328933716,
+    "margin": 0.05217540264129639,
+    "lap": 93.82759273902501,
+    "minside": 769.0,
+    "correct": true
+  },
+  {
+    "frame": 663,
+    "pred": "power-up",
+    "sim": 0.5534546971321106,
+    "margin": 0.018468260765075684,
+    "lap": 47.44742397483775,
+    "minside": 899.0,
+    "correct": false
+  },
+  {
+    "frame": 663,
+    "pred": "power-up",
+    "sim": 0.5134119987487793,
+    "margin": 0.014210671186447144,
+    "lap": 10.996437520970815,
+    "minside": 338.0,
+    "correct": false
+  },
+  {
+    "frame": 666,
+    "pred": "the-flute-of-summoning-dragon",
+    "sim": 0.7138029336929321,
+    "margin": 0.02028679847717285,
+    "lap": 102.77593657390615,
+    "minside": 775.0,
+    "correct": true
+  },
+  {
+    "frame": 666,
+    "pred": "power-up",
+    "sim": 0.5802286267280579,
+    "margin": 0.028168201446533203,
+    "lap": 58.048492767861724,
+    "minside": 951.0,
+    "correct": false
+  },
+  {
+    "frame": 666,
+    "pred": "power-up",
+    "sim": 0.4987878203392029,
+    "margin": 0.00466609001159668,
+    "lap": 11.864290141110772,
+    "minside": 356.0,
+    "correct": false
+  },
+  {
+    "frame": 669,
+    "pred": "the-flute-of-summoning-dragon",
+    "sim": 0.7241621017456055,
+    "margin": 0.034903764724731445,
+    "lap": 91.51428311168357,
+    "minside": 778.0,
+    "correct": true
+  },
+  {
+    "frame": 669,
+    "pred": "number-91-thunder-spark-dragon",
+    "sim": 0.5545666217803955,
+    "margin": 0.0012636184692382812,
+    "lap": 52.697829351604334,
+    "minside": 971.0,
+    "correct": false
+  },
+  {
+    "frame": 669,
+    "pred": "power-up",
+    "sim": 0.5127710103988647,
+    "margin": 0.02310428023338318,
+    "lap": 10.728509188202542,
+    "minside": 373.0,
+    "correct": false
+  },
+  {
+    "frame": 672,
+    "pred": "the-flute-of-summoning-dragon",
+    "sim": 0.7507299184799194,
+    "margin": 0.0437016487121582,
+    "lap": 100.2829341854569,
+    "minside": 780.0,
+    "correct": true
+  },
+  {
+    "frame": 672,
+    "pred": "power-up",
+    "sim": 0.6032731533050537,
+    "margin": 0.022106289863586426,
+    "lap": 60.26888226936029,
+    "minside": 995.0,
+    "correct": false
+  },
+  {
+    "frame": 672,
+    "pred": "power-up",
+    "sim": 0.4914318323135376,
+    "margin": 0.017460405826568604,
+    "lap": 11.054480941462181,
+    "minside": 362.0,
+    "correct": false
+  },
+  {
+    "frame": 675,
+    "pred": "the-flute-of-summoning-dragon",
+    "sim": 0.7177357077598572,
+    "margin": 0.0438995361328125,
+    "lap": 70.17880460185692,
+    "minside": 810.0,
+    "correct": true
+  },
+  {
+    "frame": 675,
+    "pred": "power-up",
+    "sim": 0.5755442380905151,
+    "margin": 0.008255302906036377,
+    "lap": 45.434904382817585,
+    "minside": 963.0,
+    "correct": false
+  },
+  {
+    "frame": 675,
+    "pred": "power-up",
+    "sim": 0.5023965239524841,
+    "margin": 0.013031363487243652,
+    "lap": 11.143636827054506,
+    "minside": 356.0,
+    "correct": false
+  },
+  {
+    "frame": 678,
+    "pred": "the-flute-of-summoning-dragon",
+    "sim": 0.678888201713562,
+    "margin": 0.0278511643409729,
+    "lap": 16.47374780762894,
+    "minside": 747.0,
+    "correct": true
+  },
+  {
+    "frame": 678,
+    "pred": "number-91-thunder-spark-dragon",
+    "sim": 0.5616196393966675,
+    "margin": 0.011657953262329102,
+    "lap": 46.26953339571554,
+    "minside": 901.0,
+    "correct": false
+  },
+  {
+    "frame": 678,
+    "pred": "power-up",
+    "sim": 0.5034511089324951,
+    "margin": 0.010696947574615479,
+    "lap": 14.085031592718048,
+    "minside": 411.0,
+    "correct": false
+  },
+  {
+    "frame": 681,
+    "pred": "endless-traps",
+    "sim": 0.4558838903903961,
+    "margin": 0.02392035722732544,
+    "lap": 11.239744850697178,
+    "minside": 576.0,
+    "correct": false
+  },
+  {
+    "frame": 681,
+    "pred": "power-up",
+    "sim": 0.46516209840774536,
+    "margin": 0.0026414990425109863,
+    "lap": 12.954706245627682,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 681,
+    "pred": "power-bond-skill-card",
+    "sim": 0.5034014582633972,
+    "margin": 0.016747325658798218,
+    "lap": 6.983576918701449,
+    "minside": 1078.0,
+    "correct": false
+  },
+  {
+    "frame": 684,
+    "pred": "hidden-parasite",
+    "sim": 0.4521442949771881,
+    "margin": 0.005645960569381714,
+    "lap": 3.295990712964232,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 684,
+    "pred": "spyral-gear-big-red",
+    "sim": 0.38540855050086975,
+    "margin": 0.026328235864639282,
+    "lap": 3.6049679549906863,
+    "minside": 705.0,
+    "correct": false
+  },
+  {
+    "frame": 687,
+    "pred": "wiretap",
+    "sim": 0.5029733777046204,
+    "margin": 0.15946760773658752,
+    "lap": 4.0991809954470595,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 699,
+    "pred": "wiretap",
+    "sim": 0.44080889225006104,
+    "margin": 0.10386636853218079,
+    "lap": 5.641303423609063,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 702,
+    "pred": "wiretap",
+    "sim": 0.4429733157157898,
+    "margin": 0.09859037399291992,
+    "lap": 5.50934309484259,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 711,
+    "pred": "wiretap",
+    "sim": 0.4442879557609558,
+    "margin": 0.07548254728317261,
+    "lap": 5.976046488143375,
+    "minside": 1077.0,
+    "correct": false
+  },
+  {
+    "frame": 735,
+    "pred": "wiretap",
+    "sim": 0.4684813916683197,
+    "margin": 0.1126333475112915,
+    "lap": 5.294084731190162,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 735,
+    "pred": "endless-traps",
+    "sim": 0.3088291883468628,
+    "margin": 0.02104395627975464,
+    "lap": 3.637921442453042,
+    "minside": 246.0,
+    "correct": false
+  },
+  {
+    "frame": 738,
+    "pred": "remove-trap",
+    "sim": 0.29643312096595764,
+    "margin": 0.010398626327514648,
+    "lap": 4.80579813952126,
+    "minside": 1003.0,
+    "correct": false
+  },
+  {
+    "frame": 744,
+    "pred": "endless-traps",
+    "sim": 0.429038405418396,
+    "margin": 0.004554390907287598,
+    "lap": 3.452990226647712,
+    "minside": 956.0,
+    "correct": false
+  },
+  {
+    "frame": 744,
+    "pred": "seventh-barians",
+    "sim": 0.42630621790885925,
+    "margin": 0.010860592126846313,
+    "lap": 4.032542012544304,
+    "minside": 705.0,
+    "correct": false
+  },
+  {
+    "frame": 747,
+    "pred": "missing-force",
+    "sim": 0.607453465461731,
+    "margin": 0.008710026741027832,
+    "lap": 6.0356871232469675,
+    "minside": 939.0,
+    "correct": false
+  },
+  {
+    "frame": 747,
+    "pred": "cardcar-d",
+    "sim": 0.5492296814918518,
+    "margin": 0.001961052417755127,
+    "lap": 11.111587768234397,
+    "minside": 1028.0,
+    "correct": false
+  },
+  {
+    "frame": 750,
+    "pred": "archfiends-promotion",
+    "sim": 0.7029767632484436,
+    "margin": 0.023926734924316406,
+    "lap": 7.48056202170123,
+    "minside": 826.0,
+    "correct": false
+  },
+  {
+    "frame": 750,
+    "pred": "cardcar-d",
+    "sim": 0.43885159492492676,
+    "margin": 0.0013396739959716797,
+    "lap": 16.934395840206026,
+    "minside": 852.0,
+    "correct": false
+  },
+  {
+    "frame": 753,
+    "pred": "hieratic-chant",
+    "sim": 0.6858301162719727,
+    "margin": 0.013123035430908203,
+    "lap": 6.694118216859047,
+    "minside": 807.0,
+    "correct": false
+  },
+  {
+    "frame": 753,
+    "pred": "power-up",
+    "sim": 0.5632337927818298,
+    "margin": 0.015167772769927979,
+    "lap": 20.52628312747009,
+    "minside": 1074.0,
+    "correct": false
+  },
+  {
+    "frame": 756,
+    "pred": "chanbar-the-flashy-sportsknight",
+    "sim": 0.7829339504241943,
+    "margin": 0.03609269857406616,
+    "lap": 8.09013352211053,
+    "minside": 680.0,
+    "correct": false
+  },
+  {
+    "frame": 756,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5659855604171753,
+    "margin": 0.006244957447052002,
+    "lap": 10.347376390884932,
+    "minside": 652.0,
+    "correct": false
+  },
+  {
+    "frame": 756,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5830516219139099,
+    "margin": 0.0004660487174987793,
+    "lap": 18.638585384281978,
+    "minside": 1035.0,
+    "correct": false
+  },
+  {
+    "frame": 756,
+    "pred": "the-undying-legion",
+    "sim": 0.6389788389205933,
+    "margin": 0.0037206411361694336,
+    "lap": 9.447902953369676,
+    "minside": 947.0,
+    "correct": false
+  },
+  {
+    "frame": 759,
+    "pred": "chanbar-the-flashy-sportsknight",
+    "sim": 0.7844667434692383,
+    "margin": 0.019534587860107422,
+    "lap": 8.459631486082879,
+    "minside": 671.0,
+    "correct": false
+  },
+  {
+    "frame": 759,
+    "pred": "professor-of-alchemy",
+    "sim": 0.580740749835968,
+    "margin": 0.018408358097076416,
+    "lap": 11.501461180446253,
+    "minside": 764.0,
+    "correct": false
+  },
+  {
+    "frame": 762,
+    "pred": "chanbar-the-flashy-sportsknight",
+    "sim": 0.7855783700942993,
+    "margin": 0.009416580200195312,
+    "lap": 19.442768590206818,
+    "minside": 665.0,
+    "correct": false
+  },
+  {
+    "frame": 762,
+    "pred": "power-up",
+    "sim": 0.452331006526947,
+    "margin": 0.021786749362945557,
+    "lap": 11.818047043358497,
+    "minside": 638.0,
+    "correct": false
+  },
+  {
+    "frame": 762,
+    "pred": "cards-of-consonance",
+    "sim": 0.4190458059310913,
+    "margin": 0.010902047157287598,
+    "lap": 10.363688929000073,
+    "minside": 579.0,
+    "correct": false
+  },
+  {
+    "frame": 765,
+    "pred": "vallon-the-super-psy-skyblaster",
+    "sim": 0.7477000951766968,
+    "margin": 0.0007402896881103516,
+    "lap": 20.394456579748898,
+    "minside": 698.0,
+    "correct": false
+  },
+  {
+    "frame": 765,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5729974508285522,
+    "margin": 0.003645658493041992,
+    "lap": 13.885573095681098,
+    "minside": 1036.0,
+    "correct": false
+  },
+  {
+    "frame": 765,
+    "pred": "power-up",
+    "sim": 0.4455157518386841,
+    "margin": 0.018912166357040405,
+    "lap": 6.93728476652557,
+    "minside": 493.0,
+    "correct": false
+  },
+  {
+    "frame": 768,
+    "pred": "chanbar-the-flashy-sportsknight",
+    "sim": 0.7636337280273438,
+    "margin": 0.005551040172576904,
+    "lap": 14.228999340238813,
+    "minside": 651.0,
+    "correct": false
+  },
+  {
+    "frame": 771,
+    "pred": "chanbar-the-flashy-sportsknight",
+    "sim": 0.7855843305587769,
+    "margin": 0.005257010459899902,
+    "lap": 18.719641716863414,
+    "minside": 698.0,
+    "correct": false
+  },
+  {
+    "frame": 774,
+    "pred": "vallon-the-super-psy-skyblaster",
+    "sim": 0.7943331599235535,
+    "margin": 0.0029930472373962402,
+    "lap": 17.625262748958917,
+    "minside": 705.0,
+    "correct": false
+  },
+  {
+    "frame": 774,
+    "pred": "audhumla-progenitor-of-the-frozen-expanse",
+    "sim": 0.5704569816589355,
+    "margin": 0.0015457868576049805,
+    "lap": 10.925146013281003,
+    "minside": 620.0,
+    "correct": false
+  },
+  {
+    "frame": 777,
+    "pred": "vallon-the-super-psy-skyblaster",
+    "sim": 0.7722715139389038,
+    "margin": 0.004511117935180664,
+    "lap": 22.224654566938028,
+    "minside": 692.0,
+    "correct": false
+  },
+  {
+    "frame": 780,
+    "pred": "vallon-the-super-psy-skyblaster",
+    "sim": 0.7729021310806274,
+    "margin": 0.0009899139404296875,
+    "lap": 18.823412337316647,
+    "minside": 690.0,
+    "correct": false
+  },
+  {
+    "frame": 780,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5860600471496582,
+    "margin": 0.008269071578979492,
+    "lap": 15.239477202944103,
+    "minside": 1063.0,
+    "correct": false
+  },
+  {
+    "frame": 783,
+    "pred": "chanbar-the-flashy-sportsknight",
+    "sim": 0.7662367820739746,
+    "margin": 0.00834578275680542,
+    "lap": 18.758675052500582,
+    "minside": 681.0,
+    "correct": false
+  },
+  {
+    "frame": 783,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5745018720626831,
+    "margin": 0.019930601119995117,
+    "lap": 14.402626164238146,
+    "minside": 1047.0,
+    "correct": false
+  },
+  {
+    "frame": 786,
+    "pred": "vallon-the-super-psy-skyblaster",
+    "sim": 0.7737264633178711,
+    "margin": 0.006676197052001953,
+    "lap": 16.71622519140051,
+    "minside": 706.0,
+    "correct": false
+  },
+  {
+    "frame": 786,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5825480222702026,
+    "margin": 0.012212932109832764,
+    "lap": 12.606344612635418,
+    "minside": 1049.0,
+    "correct": false
+  },
+  {
+    "frame": 789,
+    "pred": "professor-of-alchemy",
+    "sim": 0.3842419385910034,
+    "margin": 0.008784294128417969,
+    "lap": 8.170206069534252,
+    "minside": 1045.0,
+    "correct": false
+  },
+  {
+    "frame": 789,
+    "pred": "professor-of-alchemy",
+    "sim": 0.4268295168876648,
+    "margin": 0.01198694109916687,
+    "lap": 7.555284941505924,
+    "minside": 914.0,
+    "correct": false
+  },
+  {
+    "frame": 792,
+    "pred": "vallon-the-super-psy-skyblaster",
+    "sim": 0.7446155548095703,
+    "margin": 0.007697105407714844,
+    "lap": 15.0401854840673,
+    "minside": 754.0,
+    "correct": false
+  },
+  {
+    "frame": 792,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5119941234588623,
+    "margin": 0.014613807201385498,
+    "lap": 9.597756757281768,
+    "minside": 1077.0,
+    "correct": false
+  },
+  {
+    "frame": 795,
+    "pred": "vallon-the-super-psy-skyblaster",
+    "sim": 0.7706271409988403,
+    "margin": 0.0008002519607543945,
+    "lap": 13.279909995693275,
+    "minside": 681.0,
+    "correct": false
+  },
+  {
+    "frame": 795,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5774567127227783,
+    "margin": 0.005772888660430908,
+    "lap": 10.502952515532813,
+    "minside": 1040.0,
+    "correct": false
+  },
+  {
+    "frame": 798,
+    "pred": "dark-paladin",
+    "sim": 0.7088167071342468,
+    "margin": 0.0029979944229125977,
+    "lap": 13.076853443583566,
+    "minside": 658.0,
+    "correct": false
+  },
+  {
+    "frame": 798,
+    "pred": "vallon-the-super-psy-skyblaster",
+    "sim": 0.714392900466919,
+    "margin": 0.01886451244354248,
+    "lap": 14.250973278588454,
+    "minside": 912.0,
+    "correct": false
+  },
+  {
+    "frame": 798,
+    "pred": "arcana-reading",
+    "sim": 0.30776798725128174,
+    "margin": 0.0008449852466583252,
+    "lap": 18.121217709452853,
+    "minside": 504.0,
+    "correct": false
+  },
+  {
+    "frame": 798,
+    "pred": "theorealize",
+    "sim": 0.5359097123146057,
+    "margin": 0.003085196018218994,
+    "lap": 14.732208190689269,
+    "minside": 833.0,
+    "correct": false
+  },
+  {
+    "frame": 798,
+    "pred": "power-up",
+    "sim": 0.4414307475090027,
+    "margin": 0.007622957229614258,
+    "lap": 5.345962005832022,
+    "minside": 366.0,
+    "correct": false
+  },
+  {
+    "frame": 801,
+    "pred": "vallon-the-super-psy-skyblaster",
+    "sim": 0.7780823111534119,
+    "margin": 0.0007352232933044434,
+    "lap": 53.80341030576608,
+    "minside": 654.0,
+    "correct": false
+  },
+  {
+    "frame": 801,
+    "pred": "muko",
+    "sim": 0.2877940833568573,
+    "margin": 0.003863126039505005,
+    "lap": 29.092943977575878,
+    "minside": 506.0,
+    "correct": false
+  },
+  {
+    "frame": 801,
+    "pred": "otohime",
+    "sim": 0.6254854798316956,
+    "margin": 0.00255429744720459,
+    "lap": 31.64454269142807,
+    "minside": 725.0,
+    "correct": false
+  },
+  {
+    "frame": 801,
+    "pred": "power-up",
+    "sim": 0.43504998087882996,
+    "margin": 0.001715153455734253,
+    "lap": 9.102119697973595,
+    "minside": 382.0,
+    "correct": false
+  },
+  {
+    "frame": 801,
+    "pred": "consumed-by-darkness",
+    "sim": 0.3547118306159973,
+    "margin": 0.01793840527534485,
+    "lap": 21.913283895649222,
+    "minside": 606.0,
+    "correct": false
+  },
+  {
+    "frame": 804,
+    "pred": "consumed-by-darkness",
+    "sim": 0.7476025223731995,
+    "margin": 0.003791511058807373,
+    "lap": 10.584369008436486,
+    "minside": 634.0,
+    "correct": false
+  },
+  {
+    "frame": 804,
+    "pred": "power-up",
+    "sim": 0.4369860291481018,
+    "margin": 0.00619196891784668,
+    "lap": 34.56226536348108,
+    "minside": 392.0,
+    "correct": false
+  },
+  {
+    "frame": 804,
+    "pred": "professor-of-alchemy",
+    "sim": 0.56676185131073,
+    "margin": 0.01877981424331665,
+    "lap": 22.427817616494206,
+    "minside": 976.0,
+    "correct": false
+  },
+  {
+    "frame": 807,
+    "pred": "professor-of-alchemy",
+    "sim": 0.7003934383392334,
+    "margin": 0.0017470717430114746,
+    "lap": 10.285107523594675,
+    "minside": 635.0,
+    "correct": false
+  },
+  {
+    "frame": 807,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5811895132064819,
+    "margin": 0.038867950439453125,
+    "lap": 13.840561692442199,
+    "minside": 950.0,
+    "correct": false
+  },
+  {
+    "frame": 807,
+    "pred": "professor-of-alchemy",
+    "sim": 0.6301840543746948,
+    "margin": 0.013921856880187988,
+    "lap": 11.815098851416426,
+    "minside": 759.0,
+    "correct": false
+  },
+  {
+    "frame": 807,
+    "pred": "power-bond-skill-card",
+    "sim": 0.42704522609710693,
+    "margin": 0.002439349889755249,
+    "lap": 21.476835068443854,
+    "minside": 391.0,
+    "correct": false
+  },
+  {
+    "frame": 807,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5875258445739746,
+    "margin": 0.024668455123901367,
+    "lap": 14.999169826903769,
+    "minside": 946.0,
+    "correct": false
+  },
+  {
+    "frame": 810,
+    "pred": "professor-of-alchemy",
+    "sim": 0.7162045240402222,
+    "margin": 0.02400839328765869,
+    "lap": 9.482817775801777,
+    "minside": 650.0,
+    "correct": false
+  },
+  {
+    "frame": 810,
+    "pred": "power-bond-skill-card",
+    "sim": 0.4437633454799652,
+    "margin": 0.0004455149173736572,
+    "lap": 16.21015960484957,
+    "minside": 436.0,
+    "correct": false
+  },
+  {
+    "frame": 810,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5731741786003113,
+    "margin": 0.0010409355163574219,
+    "lap": 13.603077164782723,
+    "minside": 881.0,
+    "correct": false
+  },
+  {
+    "frame": 813,
+    "pred": "professor-of-alchemy",
+    "sim": 0.7687931060791016,
+    "margin": 0.024747133255004883,
+    "lap": 8.492054217431829,
+    "minside": 677.0,
+    "correct": false
+  },
+  {
+    "frame": 813,
+    "pred": "power-up",
+    "sim": 0.43704667687416077,
+    "margin": 0.007181942462921143,
+    "lap": 23.348288209771336,
+    "minside": 436.0,
+    "correct": false
+  },
+  {
+    "frame": 813,
+    "pred": "the-kaiju-files",
+    "sim": 0.5351927280426025,
+    "margin": 5.0902366638183594e-05,
+    "lap": 13.669800407052485,
+    "minside": 818.0,
+    "correct": false
+  },
+  {
+    "frame": 816,
+    "pred": "professor-of-alchemy",
+    "sim": 0.7410111427307129,
+    "margin": 0.028755009174346924,
+    "lap": 9.732053126993176,
+    "minside": 762.0,
+    "correct": false
+  },
+  {
+    "frame": 816,
+    "pred": "power-bond-skill-card",
+    "sim": 0.44001853466033936,
+    "margin": 0.013328999280929565,
+    "lap": 17.66105107186706,
+    "minside": 502.0,
+    "correct": false
+  },
+  {
+    "frame": 816,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5557886362075806,
+    "margin": 0.019597113132476807,
+    "lap": 10.564575192719078,
+    "minside": 766.0,
+    "correct": false
+  },
+  {
+    "frame": 819,
+    "pred": "professor-of-alchemy",
+    "sim": 0.7608265280723572,
+    "margin": 0.029351770877838135,
+    "lap": 8.28718850099869,
+    "minside": 782.0,
+    "correct": false
+  },
+  {
+    "frame": 819,
+    "pred": "power-up",
+    "sim": 0.4311226010322571,
+    "margin": 0.007772624492645264,
+    "lap": 25.508912470825102,
+    "minside": 518.0,
+    "correct": false
+  },
+  {
+    "frame": 819,
+    "pred": "fa-city-grand-prix",
+    "sim": 0.49025920033454895,
+    "margin": 0.0263996422290802,
+    "lap": 31.963674632356277,
+    "minside": 179.0,
+    "correct": false
+  },
+  {
+    "frame": 819,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5643613338470459,
+    "margin": 0.0066522955894470215,
+    "lap": 13.623415012683727,
+    "minside": 674.0,
+    "correct": false
+  },
+  {
+    "frame": 822,
+    "pred": "professor-of-alchemy",
+    "sim": 0.7590312361717224,
+    "margin": 0.03193026781082153,
+    "lap": 8.618951629147832,
+    "minside": 768.0,
+    "correct": false
+  },
+  {
+    "frame": 822,
+    "pred": "power-up",
+    "sim": 0.4534609317779541,
+    "margin": 0.0016073882579803467,
+    "lap": 14.329697687629134,
+    "minside": 571.0,
+    "correct": false
+  },
+  {
+    "frame": 822,
+    "pred": "professor-of-alchemy",
+    "sim": 0.4587028920650482,
+    "margin": 0.00010877847671508789,
+    "lap": 22.187099428314603,
+    "minside": 174.0,
+    "correct": false
+  },
+  {
+    "frame": 822,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5861415266990662,
+    "margin": 0.012167274951934814,
+    "lap": 10.059033711630716,
+    "minside": 754.0,
+    "correct": false
+  },
+  {
+    "frame": 825,
+    "pred": "professor-of-alchemy",
+    "sim": 0.6954857110977173,
+    "margin": 0.033873796463012695,
+    "lap": 9.321370531712976,
+    "minside": 777.0,
+    "correct": false
+  },
+  {
+    "frame": 825,
+    "pred": "power-up",
+    "sim": 0.4399999976158142,
+    "margin": 0.004935115575790405,
+    "lap": 27.70926048142436,
+    "minside": 554.0,
+    "correct": false
+  },
+  {
+    "frame": 825,
+    "pred": "professor-of-alchemy",
+    "sim": 0.582766592502594,
+    "margin": 0.051633238792419434,
+    "lap": 14.942597949337758,
+    "minside": 1077.0,
+    "correct": false
+  },
+  {
+    "frame": 825,
+    "pred": "fa-city-grand-prix",
+    "sim": 0.43381577730178833,
+    "margin": 0.005389809608459473,
+    "lap": 39.499369109757865,
+    "minside": 179.0,
+    "correct": false
+  },
+  {
+    "frame": 825,
+    "pred": "professor-of-alchemy",
+    "sim": 0.6163143515586853,
+    "margin": 0.03983652591705322,
+    "lap": 15.897435556932322,
+    "minside": 919.0,
+    "correct": false
+  },
+  {
+    "frame": 828,
+    "pred": "professor-of-alchemy",
+    "sim": 0.7445170879364014,
+    "margin": 0.00684511661529541,
+    "lap": 7.977949031026187,
+    "minside": 764.0,
+    "correct": false
+  },
+  {
+    "frame": 828,
+    "pred": "power-up",
+    "sim": 0.4432985782623291,
+    "margin": 0.003004729747772217,
+    "lap": 14.479656005623006,
+    "minside": 522.0,
+    "correct": false
+  },
+  {
+    "frame": 828,
+    "pred": "professor-of-alchemy",
+    "sim": 0.64408940076828,
+    "margin": 0.019574344158172607,
+    "lap": 10.283618825503378,
+    "minside": 883.0,
+    "correct": false
+  },
+  {
+    "frame": 831,
+    "pred": "exosisters-magnifica",
+    "sim": 0.7544609308242798,
+    "margin": 0.003889799118041992,
+    "lap": 7.088171385086308,
+    "minside": 755.0,
+    "correct": false
+  },
+  {
+    "frame": 831,
+    "pred": "power-up",
+    "sim": 0.438506156206131,
+    "margin": 0.0011539757251739502,
+    "lap": 25.62141179429889,
+    "minside": 516.0,
+    "correct": false
+  },
+  {
+    "frame": 831,
+    "pred": "professor-of-alchemy",
+    "sim": 0.6125542521476746,
+    "margin": 0.02092188596725464,
+    "lap": 11.709543357965021,
+    "minside": 858.0,
+    "correct": false
+  },
+  {
+    "frame": 834,
+    "pred": "vallon-the-super-psy-skyblaster",
+    "sim": 0.7492367029190063,
+    "margin": 0.010411083698272705,
+    "lap": 8.29090344622115,
+    "minside": 827.0,
+    "correct": false
+  },
+  {
+    "frame": 834,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5558929443359375,
+    "margin": 0.018773019313812256,
+    "lap": 12.363580884780484,
+    "minside": 702.0,
+    "correct": false
+  },
+  {
+    "frame": 834,
+    "pred": "power-up",
+    "sim": 0.44845426082611084,
+    "margin": 0.001807570457458496,
+    "lap": 23.214381588076826,
+    "minside": 559.0,
+    "correct": false
+  },
+  {
+    "frame": 837,
+    "pred": "exosisters-magnifica",
+    "sim": 0.7508521676063538,
+    "margin": 0.0052258968353271484,
+    "lap": 6.56078340047029,
+    "minside": 800.0,
+    "correct": false
+  },
+  {
+    "frame": 837,
+    "pred": "power-bond-skill-card",
+    "sim": 0.4466104805469513,
+    "margin": 0.0006171762943267822,
+    "lap": 22.314551551368975,
+    "minside": 570.0,
+    "correct": false
+  },
+  {
+    "frame": 837,
+    "pred": "professor-of-alchemy",
+    "sim": 0.5746141672134399,
+    "margin": 0.010119020938873291,
+    "lap": 13.130572378075875,
+    "minside": 792.0,
+    "correct": false
+  },
+  {
+    "frame": 837,
+    "pred": "speedroid-scratch",
+    "sim": 0.48612451553344727,
+    "margin": 0.018302321434020996,
+    "lap": 16.142187238247562,
+    "minside": 554.0,
+    "correct": false
+  },
+  {
+    "frame": 840,
+    "pred": "seventh-barians",
+    "sim": 0.4673824906349182,
+    "margin": 0.012530863285064697,
+    "lap": 7.118907174769445,
+    "minside": 492.0,
+    "correct": false
+  },
+  {
+    "frame": 840,
+    "pred": "seventh-barians",
+    "sim": 0.5704622864723206,
+    "margin": 0.027479588985443115,
+    "lap": 12.176625849263925,
+    "minside": 461.0,
+    "correct": false
+  },
+  {
+    "frame": 840,
+    "pred": "the-kaiju-files",
+    "sim": 0.48365288972854614,
+    "margin": 0.008603274822235107,
+    "lap": 10.049835588573739,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 843,
+    "pred": "ancient-ruler-rises",
+    "sim": 0.4562184810638428,
+    "margin": 0.005412667989730835,
+    "lap": 22.644251621245616,
+    "minside": 264.0,
+    "correct": false
+  },
+  {
+    "frame": 843,
+    "pred": "professor-of-alchemy",
+    "sim": 0.487528920173645,
+    "margin": 0.0061750710010528564,
+    "lap": 27.163225947156732,
+    "minside": 557.0,
+    "correct": false
+  },
+  {
+    "frame": 843,
+    "pred": "power-bond-skill-card",
+    "sim": 0.4323643445968628,
+    "margin": 0.0009485483169555664,
+    "lap": 48.9604028291397,
+    "minside": 1037.0,
+    "correct": false
+  },
+  {
+    "frame": 846,
+    "pred": "hieratic-chant",
+    "sim": 0.520391583442688,
+    "margin": 0.012965261936187744,
+    "lap": 10.817978668397098,
+    "minside": 449.0,
+    "correct": false
+  },
+  {
+    "frame": 846,
+    "pred": "wiretap",
+    "sim": 0.5042343139648438,
+    "margin": 0.17136675119400024,
+    "lap": 11.406067894431725,
+    "minside": 374.0,
+    "correct": false
+  },
+  {
+    "frame": 846,
+    "pred": "power-up",
+    "sim": 0.5267320275306702,
+    "margin": 0.014404237270355225,
+    "lap": 11.569290166488726,
+    "minside": 574.0,
+    "correct": false
+  },
+  {
+    "frame": 846,
+    "pred": "wiretap",
+    "sim": 0.5103540420532227,
+    "margin": 0.07919856905937195,
+    "lap": 10.340240670987619,
+    "minside": 1078.0,
+    "correct": false
+  },
+  {
+    "frame": 849,
+    "pred": "lunalight-scarlet-tiger",
+    "sim": 0.5340650677680969,
+    "margin": 0.0035100579261779785,
+    "lap": 10.042048133115854,
+    "minside": 396.0,
+    "correct": false
+  },
+  {
+    "frame": 849,
+    "pred": "power-up",
+    "sim": 0.5116664171218872,
+    "margin": 0.012977182865142822,
+    "lap": 13.838108752647386,
+    "minside": 659.0,
+    "correct": false
+  },
+  {
+    "frame": 852,
+    "pred": "power-bond-skill-card",
+    "sim": 0.5400471687316895,
+    "margin": 0.009333789348602295,
+    "lap": 19.744606556128847,
+    "minside": 606.0,
+    "correct": false
+  },
+  {
+    "frame": 855,
+    "pred": "the-kaiju-files",
+    "sim": 0.5741604566574097,
+    "margin": 0.017839908599853516,
+    "lap": 26.633946600071514,
+    "minside": 410.0,
+    "correct": false
+  },
+  {
+    "frame": 855,
+    "pred": "doll-hammer",
+    "sim": 0.6102098226547241,
+    "margin": 0.0005217790603637695,
+    "lap": 30.299606050835965,
+    "minside": 153.0,
+    "correct": false
+  },
+  {
+    "frame": 858,
+    "pred": "hieratic-chant",
+    "sim": 0.6494097113609314,
+    "margin": 0.01904231309890747,
+    "lap": 48.75350499595393,
+    "minside": 423.0,
+    "correct": false
+  },
+  {
+    "frame": 858,
+    "pred": "seventh-barians",
+    "sim": 0.6122571229934692,
+    "margin": 0.0015784502029418945,
+    "lap": 32.6798193684181,
+    "minside": 246.0,
+    "correct": false
+  },
+  {
+    "frame": 858,
+    "pred": "power-bond-skill-card",
+    "sim": 0.40877753496170044,
+    "margin": 0.0045372843742370605,
+    "lap": 45.163062120332505,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 861,
+    "pred": "endless-traps",
+    "sim": 0.39517733454704285,
+    "margin": 0.07370015978813171,
+    "lap": 6.221516316887528,
+    "minside": 677.0,
+    "correct": false
+  },
+  {
+    "frame": 864,
+    "pred": "molten-conduction-field",
+    "sim": 0.3832659125328064,
+    "margin": 0.0005827248096466064,
+    "lap": 10.542377992843646,
+    "minside": 517.0,
+    "correct": false
+  },
+  {
+    "frame": 867,
+    "pred": "power-bond-skill-card",
+    "sim": 0.34914833307266235,
+    "margin": 0.021109044551849365,
+    "lap": 28.654561839087396,
+    "minside": 891.0,
+    "correct": false
+  },
+  {
+    "frame": 867,
+    "pred": "power-bond-skill-card",
+    "sim": 0.339482843875885,
+    "margin": 0.02433428168296814,
+    "lap": 8.892744506732825,
+    "minside": 1079.0,
+    "correct": false
+  },
+  {
+    "frame": 870,
+    "pred": "wiretap",
+    "sim": 0.3707145154476166,
+    "margin": 0.04319736361503601,
+    "lap": 22.717089960807282,
+    "minside": 1070.0,
+    "correct": false
+  },
+  {
+    "frame": 870,
+    "pred": "wiretap",
+    "sim": 0.34730857610702515,
+    "margin": 0.004728853702545166,
+    "lap": 16.545140929768554,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 870,
+    "pred": "wiretap",
+    "sim": 0.3436598479747772,
+    "margin": 0.01119619607925415,
+    "lap": 5.949243644788073,
+    "minside": 582.0,
+    "correct": false
+  },
+  {
+    "frame": 873,
+    "pred": "power-bond-skill-card",
+    "sim": 0.2873634696006775,
+    "margin": 0.02428022027015686,
+    "lap": 5.619578877307818,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 876,
+    "pred": "the-kaiju-files",
+    "sim": 0.29649680852890015,
+    "margin": 0.0012939274311065674,
+    "lap": 9.039290978625345,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 879,
+    "pred": "the-kaiju-files",
+    "sim": 0.30103281140327454,
+    "margin": 0.00822862982749939,
+    "lap": 7.371089560971498,
+    "minside": 1080.0,
+    "correct": false
+  },
+  {
+    "frame": 888,
+    "pred": "wiretap",
+    "sim": 0.3600289225578308,
+    "margin": 0.060566455125808716,
+    "lap": 14.54309038796525,
+    "minside": 862.0,
+    "correct": false
+  },
+  {
+    "frame": 888,
+    "pred": "wiretap",
+    "sim": 0.3550702631473541,
+    "margin": 0.03545001149177551,
+    "lap": 9.933729261276794,
+    "minside": 1080.0,
+    "correct": false
+  }
+]

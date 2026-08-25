@@ -14,6 +14,7 @@ Usage:
 """
 
 import argparse
+import os
 import time
 import cv2
 
@@ -39,6 +40,10 @@ def main():
                     help="Run inference every N+1 frames, reuse last result in between (default: 2)")
     ap.add_argument("--min-score",  type=float, default=0.70,
                     help="Min DINOv2 similarity score to display a detection (default: 0.70)")
+    ap.add_argument("--tta-copies",  type=int, default=0,
+                    help="Augmented copies to average per embedding (0=off, the measured best)")
+    ap.add_argument("--rerank-k",    type=int, default=10,
+                    help="k for reciprocal re-ranking (0=off, default 10)")
     ap.add_argument("--save",            default="recognize_output.mp4", help="Save annotated video to this path")
     ap.add_argument("--lora-checkpoint", default=None,         help="Optional LoRA checkpoint path")
     args = ap.parse_args()
@@ -50,6 +55,8 @@ def main():
         lora_checkpoint = args.lora_checkpoint,
         top_k           = args.top_k,
         yolo_conf       = args.yolo_conf,
+        tta_copies      = args.tta_copies,
+        rerank_k        = args.rerank_k,
     )
 
     source = parse_source(args.source)
@@ -61,10 +68,14 @@ def main():
     w       = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     h       = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
-    writer = None
+    writer       = None
+    writer_clean = None
     if args.save:
         fourcc = cv2.VideoWriter_fourcc(*"mp4v")
         writer = cv2.VideoWriter(args.save, fourcc, fps_in, (w, h))
+        base, ext = os.path.splitext(args.save)
+        clean_path = base + "_clean" + ext
+        writer_clean = cv2.VideoWriter(clean_path, fourcc, fps_in, (w, h))
 
     detections   = []
     frame_idx    = 0
@@ -81,9 +92,14 @@ def main():
 
         # Run inference on every (skip_frames+1)-th frame
         if frame_idx % (args.skip_frames + 1) == 0:
-            raw = recognizer.recognize(frame)
-            detections = [d for d in raw
-                          if d["predictions"] and d["predictions"][0]["score"] >= args.min_score]
+            # The recognizer's own gate (similarity AND margin, plus the OCR
+            # rescue arm) decides what is displayable; annotate() draws gated
+            # detections as a "hold steady" hint. --min-score only tightens the
+            # similarity floor further, so keep it as an extra filter.
+            detections = [d for d in recognizer.recognize(frame)
+                          if not d.get("show", True)
+                          or (d["predictions"]
+                              and d["predictions"][0]["score"] >= args.min_score)]
 
         annotated = recognizer.annotate(frame, detections, show_score=True)
 
@@ -97,11 +113,16 @@ def main():
 
         cv2.putText(annotated, f"FPS: {fps_display:.1f}", (10, 28),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 80), 2, cv2.LINE_AA)
-        cv2.putText(annotated, f"Cards: {len(detections)}", (10, 56),
+        n_shown = sum(1 for d in detections if d.get("show", True))
+        n_gated = len(detections) - n_shown
+        cv2.putText(annotated, f"Cards: {n_shown}" +
+                    (f"  (+{n_gated} unclear)" if n_gated else ""), (10, 56),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 80), 2, cv2.LINE_AA)
 
         if writer:
             writer.write(annotated)
+        if writer_clean:
+            writer_clean.write(frame)
 
         cv2.imshow("YuGiOh Recognizer", annotated)
         if cv2.waitKey(1) & 0xFF == ord("q"):
@@ -112,7 +133,10 @@ def main():
     cap.release()
     if writer:
         writer.release()
-        print(f"Saved to {args.save}")
+        print(f"Saved annotated video to {args.save}")
+    if writer_clean:
+        writer_clean.release()
+        print(f"Saved clean video to {clean_path}")
     cv2.destroyAllWindows()
 
 

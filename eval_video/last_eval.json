@@ -1,0 +1,173 @@
+[
+  {
+    "file": "f00160_d0.png",
+    "truth": "Stardust-Dragon",
+    "in_index": false,
+    "pred": "Lancea-Ancestral-Dragon-of-the-Ice-Mountain-0-96402918",
+    "score": 0.662,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00170_d1.png",
+    "truth": "Stardust-Dragon",
+    "in_index": false,
+    "pred": "Atlantis-Call-0-65785782",
+    "score": 0.663,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00180_d0.png",
+    "truth": "Stardust-Dragon",
+    "in_index": false,
+    "pred": "Atlantis-Call-0-65785782",
+    "score": 0.651,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00190_d0.png",
+    "truth": "Stardust-Dragon",
+    "in_index": false,
+    "pred": "Lancea-Ancestral-Dragon-of-the-Ice-Mountain-0-96402918",
+    "score": 0.673,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00190_d1.png",
+    "truth": "Arcana-Knight-Joker",
+    "in_index": true,
+    "pred": "Atlantis-Call-0-65785782",
+    "score": 0.744,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00360_d1.png",
+    "truth": "Stardust-Dragon",
+    "in_index": false,
+    "pred": "Number-C1000-Numerounius-0-89477759",
+    "score": 0.612,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00370_d1.png",
+    "truth": "Stardust-Dragon",
+    "in_index": false,
+    "pred": "Number-C1000-Numerounius-0-89477759",
+    "score": 0.572,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00380_d1.png",
+    "truth": "Stardust-Dragon",
+    "in_index": false,
+    "pred": "Number-C1000-Numerounius-0-89477759",
+    "score": 0.593,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00390_d1.png",
+    "truth": "Stardust-Dragon",
+    "in_index": false,
+    "pred": "Number-C1000-Numerounius-0-89477759",
+    "score": 0.589,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00400_d0.png",
+    "truth": "Arcana-Knight-Joker",
+    "in_index": true,
+    "pred": "MekkKnight-Spectrum-Supreme-0-38502358",
+    "score": 0.788,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00400_d1.png",
+    "truth": "Stardust-Dragon",
+    "in_index": false,
+    "pred": "Athena-0-48964966",
+    "score": 0.592,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00410_d0.png",
+    "truth": "Stardust-Dragon",
+    "in_index": false,
+    "pred": "Cyber-Falcon-0-30655537",
+    "score": 0.537,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00440_d0.png",
+    "truth": "Arcana-Knight-Joker",
+    "in_index": true,
+    "pred": "Fiendsmiths-Requiem-0-2463794",
+    "score": 0.68,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00470_d1.png",
+    "truth": "Arcana-Knight-Joker",
+    "in_index": true,
+    "pred": "Fiendsmiths-Requiem-0-2463794",
+    "score": 0.69,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00480_d0.png",
+    "truth": "Arcana-Knight-Joker",
+    "in_index": true,
+    "pred": "Fiendsmiths-Requiem-0-2463794",
+    "score": 0.695,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00640_d0.png",
+    "truth": "The-Flute-of-Summoning-Dragon",
+    "in_index": false,
+    "pred": "Malefic-Territory-0-75223115",
+    "score": 0.683,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00660_d0.png",
+    "truth": "The-Flute-of-Summoning-Dragon",
+    "in_index": false,
+    "pred": "Interrupted-Kaiju-Slumber-0-99330325",
+    "score": 0.76,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00670_d0.png",
+    "truth": "The-Flute-of-Summoning-Dragon",
+    "in_index": false,
+    "pred": "Double-Dragon-Descent-0-13166648",
+    "score": 0.714,
+    "top1": false,
+    "top5": false
+  },
+  {
+    "file": "f00800_d0.png",
+    "truth": "Y-Dragon-Head",
+    "in_index": false,
+    "pred": "Malefic-Stardust-Dragon-0-36521459",
+    "score": 0.804,
+    "top1": false,
+    "top5": false
+  }
+]

@@ -16,12 +16,15 @@ def expand_img_dim(img, numOfExp):
 
 
 def imgArtCropper(img):
+    # Crop includes card name, attribute icon, level stars, full artwork, and
+    # type line — all of which survive blur better than artwork alone.
+    # Excludes the effect text box and ATK/DEF numbers (low discriminative value).
     if type(img) is np.ndarray:
         width, height = img.shape
-        img = img[int(0.2*height):int(0.7*height), int(0.2*width):int(0.8*width)]
+        img = img[int(0.05*height):int(0.72*height), int(0.05*width):int(0.95*width)]
     else:
         width, height = img.size
-        img = img.crop((int(0.2*width), int(0.2*height), int(0.8*width), int(0.7*height)))
+        img = img.crop((int(0.05*width), int(0.05*height), int(0.95*width), int(0.72*height)))
     return img
 
 
@@ -130,18 +133,28 @@ _dino_transform = T.Compose([
 ])
 
 
+# DINOv2 sees the WHOLE card, not just the art box.
+# Art-cropping was measured to hurt badly (diag_matched_sweep.py): it discards
+# the card name, border colour, attribute icon and type line, which are the most
+# blur-robust identity cues.  Mean rank of the true card improved ~20x
+# (168 -> 8 in a 2k-card index) by dropping the crop.
+DINO_USE_ART_CROP = False
+
+
+def _dino_prep(img_pil):
+    if DINO_USE_ART_CROP:
+        img_pil = imgArtCropper(img_pil)
+    return _dino_transform(img_pil).unsqueeze(0)
+
+
 def imgPathToRGBTensor(absPath):
-    """Load image, crop card art, return (1,3,224,224) float tensor for DINOv2."""
-    img = Image.open(absPath).convert("RGB")
-    img = imgArtCropper(img)
-    return _dino_transform(img).unsqueeze(0)
+    """Load image, return (1,3,224,224) float tensor for DINOv2."""
+    return _dino_prep(Image.open(absPath).convert("RGB"))
 
 
 def imgArrayToRGBTensor(bgr_np):
     """Convert a BGR numpy crop (from cv2/YOLO) to a (1,3,224,224) DINOv2 tensor."""
-    img = Image.fromarray(cv2.cvtColor(bgr_np, cv2.COLOR_BGR2RGB))
-    img = imgArtCropper(img)
-    return _dino_transform(img).unsqueeze(0)
+    return _dino_prep(Image.fromarray(cv2.cvtColor(bgr_np, cv2.COLOR_BGR2RGB)))
 
 
 class DINOv2Extractor:
@@ -152,12 +165,13 @@ class DINOv2Extractor:
     by finetune_arcface.py instead of using the frozen base model.
     """
 
-    def __init__(self, device=None, lora_checkpoint=None):
+    def __init__(self, device=None, lora_checkpoint=None, pooling="cls+patch"):
         from transformers import AutoModel
         if device is None:
             device = "cuda" if torch.cuda.is_available() else "mps" \
                 if torch.backends.mps.is_available() else "cpu"
         self.device = device
+        self.pooling = pooling
 
         backbone = AutoModel.from_pretrained("facebook/dinov2-base")
 
@@ -174,29 +188,41 @@ class DINOv2Extractor:
 
         self.model = backbone.eval().to(device)
 
+    def _pool(self, last_hidden_state):
+        """
+        Pool a (B, 1+P, 768) hidden state to (B, 768), L2-normalised.
+
+        'cls+patch' sums the normalised CLS token and the mean patch token.
+        Patch tokens carry localised detail (card name, attribute icon) that
+        survives blur better than the global CLS summary alone, and measurably
+        beat CLS-only retrieval (see diag_matched_sweep.py).
+        """
+        cls = last_hidden_state[:, 0, :]
+        if self.pooling == "cls":
+            v = cls
+        elif self.pooling == "patch":
+            v = last_hidden_state[:, 1:, :].mean(dim=1)
+        else:  # cls+patch
+            patch = last_hidden_state[:, 1:, :].mean(dim=1)
+            v = F.normalize(cls, p=2, dim=1) + F.normalize(patch, p=2, dim=1)
+        return F.normalize(v, p=2, dim=1)
+
     @torch.no_grad()
     def extract(self, tensor):
         """tensor: (B,3,224,224) float — returns (B, 768) numpy float32, L2-normalised."""
-        tensor = tensor.to(self.device)
-        outputs = self.model(pixel_values=tensor)
-        cls = outputs.last_hidden_state[:, 0, :]
-        cls = F.normalize(cls, p=2, dim=1)
-        return cls.cpu().numpy()
+        outputs = self.model(pixel_values=tensor.to(self.device))
+        return self._pool(outputs.last_hidden_state).cpu().numpy()
 
     @torch.no_grad()
     def extract_path(self, absPath):
         """Load one image from disk, return (768,) numpy array."""
         tensor = imgPathToRGBTensor(absPath).to(self.device)
         outputs = self.model(pixel_values=tensor)
-        cls = outputs.last_hidden_state[:, 0, :]
-        cls = F.normalize(cls, p=2, dim=1)
-        return cls.squeeze(0).cpu().numpy()
+        return self._pool(outputs.last_hidden_state).squeeze(0).cpu().numpy()
 
     @torch.no_grad()
     def extract_array(self, bgr_np):
         """Extract from a BGR numpy array (e.g. YOLO crop). Returns (768,) numpy array."""
         tensor = imgArrayToRGBTensor(bgr_np).to(self.device)
         outputs = self.model(pixel_values=tensor)
-        cls = outputs.last_hidden_state[:, 0, :]
-        cls = F.normalize(cls, p=2, dim=1)
-        return cls.squeeze(0).cpu().numpy()
+        return self._pool(outputs.last_hidden_state).squeeze(0).cpu().numpy()

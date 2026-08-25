@@ -30,7 +30,8 @@ import torchvision.transforms as T
 from PIL import Image
 from time import time
 
-from yugioh_utils import imgArtCropper, _IMAGENET_MEAN, _IMAGENET_STD
+from yugioh_utils import (imgArtCropper, DINO_USE_ART_CROP,
+                          _IMAGENET_MEAN, _IMAGENET_STD)
 
 # ---------------------------------------------------------------------------
 # Config
@@ -48,6 +49,7 @@ LORA_ALPHA        = 32
 ARCFACE_MARGIN    = 0.5
 ARCFACE_SCALE     = 64
 EMBEDDING_DIM     = 768
+POOLING           = 'cls+patch'   # must match DINOv2Extractor.pooling
 
 assert os.path.exists(TARGET_DIR)
 os.makedirs('./savedModels', exist_ok=True)
@@ -188,8 +190,9 @@ class CardDataset(Dataset):
 
     def __getitem__(self, idx):
         path, label = self.imgs[idx]
-        img    = Image.open(path).convert("RGB")
-        img    = imgArtCropper(img)           # crop card art region first
+        img = Image.open(path).convert("RGB")
+        if DINO_USE_ART_CROP:                 # off: whole card beats art-only
+            img = imgArtCropper(img)
         tensor = self.transform(img)          # (3, 224, 224)
         return tensor, label
 
@@ -229,13 +232,31 @@ def build_model(num_classes, device):
 # Training
 # ---------------------------------------------------------------------------
 def extract_cls(backbone, pixel_values):
+    """
+    Pool to a (B, 768) L2-normalised embedding.
+
+    Must match DINOv2Extractor._pool at inference time, otherwise the fine-tuned
+    weights are optimised for a different readout than the index uses.
+    """
     outputs = backbone(pixel_values=pixel_values)
-    cls = outputs.last_hidden_state[:, 0, :]
-    return F.normalize(cls, p=2, dim=1)
+    h = outputs.last_hidden_state
+    cls = h[:, 0, :]
+    if POOLING == "cls":
+        v = cls
+    elif POOLING == "patch":
+        v = h[:, 1:, :].mean(dim=1)
+    else:  # cls+patch
+        v = F.normalize(cls, p=2, dim=1) + F.normalize(h[:, 1:, :].mean(dim=1), p=2, dim=1)
+    return F.normalize(v, p=2, dim=1)
 
 
 def train():
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    if torch.cuda.is_available():
+        device = "cuda"
+    elif torch.backends.mps.is_available():
+        device = "mps"          # Apple Silicon GPU — ~6x faster than CPU here
+    else:
+        device = "cpu"
     print(f'Training on {device}')
 
     dataset    = CardDataset(TARGET_DIR)

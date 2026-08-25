@@ -52,7 +52,7 @@ DEFOCUS_PROB     = 0.45
 NOISE_PROB       = 0.30
 JPEG_PROB        = 0.50
 VIGNETTE_PROB    = 0.35
-HAND_OCCLUDE_PROB = 0.25
+HAND_OCCLUDE_PROB = 0.50
 COLOR_TEMP_PROB  = 0.40
 CARD_BACK_PROB   = 0.30  # fraction of placed cards that use a card back (class 1)
 MIN_VISIBLE_FRAC = 0.25    # skip label if < 25% of card is visible
@@ -198,23 +198,95 @@ def _add_jpeg_artifacts(img_np: np.ndarray) -> np.ndarray:
     return cv2.imdecode(buf, cv2.IMREAD_COLOR)
 
 
+def _skin_tone():
+    """Return a random (R, G, B) skin tone from pale to dark brown."""
+    r = random.randint(120, 230)
+    g = int(r * random.uniform(0.55, 0.80))
+    b = int(r * random.uniform(0.30, 0.55))
+    return (r, g, b)
+
+
 def _add_hand_occluder(bg_pil: Image.Image, card_box) -> Image.Image:
-    """Draw a skin-toned hand/finger strip along one edge of the card."""
+    """
+    Simulate a hand holding a card.  Three styles are chosen randomly:
+
+      'fingers'  — 3-5 finger strips entering from one edge (bottom/left/right)
+      'grip'     — thumb strip on one side + finger strips on opposite side,
+                   as if pinching the card between thumb and fingers
+      'palm'     — wide palm block covering 25-45% of one edge, with optional
+                   finger tips extending further
+
+    All styles use the same skin-tone for a given call.
+    """
     x1, y1, x2, y2 = card_box
-    card_w, card_h = x2 - x1, y2 - y1
-    draw = ImageDraw.Draw(bg_pil)
-    # Skin tones: range from pale to darker brown
-    r = random.randint(150, 220)
-    g = random.randint(100, 170)
-    b = random.randint(70, 130)
-    edge = random.choice(['bottom', 'left', 'right'])
-    thickness = int(card_h * random.uniform(0.08, 0.22))
-    if edge == 'bottom':
-        draw.rectangle([x1, y2 - thickness, x2, y2], fill=(r, g, b))
-    elif edge == 'left':
-        draw.rectangle([x1, y1, x1 + thickness, y2], fill=(r, g, b))
-    else:
-        draw.rectangle([x2 - thickness, y1, x2, y2], fill=(r, g, b))
+    card_w = x2 - x1
+    card_h = y2 - y1
+    draw   = ImageDraw.Draw(bg_pil)
+    tone   = _skin_tone()
+    style  = random.choice(['fingers', 'fingers', 'grip', 'palm'])
+
+    def _finger_strips(edge, n_fingers, depth_frac_range):
+        """Draw n_fingers finger-width strips entering from edge."""
+        depth = int(card_h * random.uniform(*depth_frac_range))
+        # Distribute fingers evenly with small gaps
+        seg = card_w // n_fingers
+        for i in range(n_fingers):
+            fw = int(seg * random.uniform(0.45, 0.80))
+            fx = x1 + i * seg + random.randint(0, max(1, seg - fw))
+            if edge == 'bottom':
+                draw.rectangle([fx, y2 - depth, fx + fw, y2], fill=tone)
+            elif edge == 'top':
+                draw.rectangle([fx, y1, fx + fw, y1 + depth], fill=tone)
+            elif edge == 'left':
+                fh = int(card_h / n_fingers * random.uniform(0.45, 0.80))
+                fy = y1 + i * (card_h // n_fingers) + random.randint(0, max(1, card_h // n_fingers - fh))
+                draw.rectangle([x1, fy, x1 + depth, fy + fh], fill=tone)
+            else:  # right
+                fh = int(card_h / n_fingers * random.uniform(0.45, 0.80))
+                fy = y1 + i * (card_h // n_fingers) + random.randint(0, max(1, card_h // n_fingers - fh))
+                draw.rectangle([x2 - depth, fy, x2, fy + fh], fill=tone)
+
+    if style == 'fingers':
+        edge = random.choice(['bottom', 'left', 'right'])
+        n    = random.randint(3, 5)
+        _finger_strips(edge, n, (0.10, 0.35))
+
+    elif style == 'grip':
+        # Thumb on one side, fingers on the opposite
+        side_pair = random.choice([('left', 'right'), ('bottom', 'top')])
+        thumb_depth = random.uniform(0.08, 0.18)
+        finger_depth = random.uniform(0.12, 0.30)
+        # Thumb: single wide strip
+        td = int(card_h * thumb_depth) if side_pair[0] in ('left', 'right') else int(card_w * thumb_depth)
+        tw = int(card_w * random.uniform(0.20, 0.45)) if side_pair[0] == 'bottom' else int(card_h * random.uniform(0.20, 0.45))
+        if side_pair[0] == 'left':
+            ty = y1 + random.randint(0, max(1, card_h - tw))
+            draw.rectangle([x1, ty, x1 + td, ty + tw], fill=tone)
+        elif side_pair[0] == 'right':
+            ty = y1 + random.randint(0, max(1, card_h - tw))
+            draw.rectangle([x2 - td, ty, x2, ty + tw], fill=tone)
+        elif side_pair[0] == 'bottom':
+            tx = x1 + random.randint(0, max(1, card_w - tw))
+            draw.rectangle([tx, y2 - td, tx + tw, y2], fill=tone)
+        else:  # top
+            tx = x1 + random.randint(0, max(1, card_w - tw))
+            draw.rectangle([tx, y1, tx + tw, y1 + td], fill=tone)
+        # Fingers on opposite side
+        _finger_strips(side_pair[1], random.randint(3, 4), (finger_depth, finger_depth + 0.10))
+
+    else:  # palm — wide block with optional fingertips
+        edge  = random.choice(['bottom', 'left', 'right'])
+        depth = int((card_h if edge in ('bottom', 'top') else card_w) * random.uniform(0.25, 0.45))
+        if edge == 'bottom':
+            draw.rectangle([x1, y2 - depth, x2, y2], fill=tone)
+            # Optional fingertips extending further
+            if random.random() < 0.5:
+                _finger_strips('bottom', random.randint(3, 5), (0.35, 0.55))
+        elif edge == 'left':
+            draw.rectangle([x1, y1, x1 + depth, y2], fill=tone)
+        else:
+            draw.rectangle([x2 - depth, y1, x2, y2], fill=tone)
+
     return bg_pil
 
 
@@ -234,11 +306,13 @@ def _add_color_temp(img_np: np.ndarray) -> np.ndarray:
 # Core image generator
 # ---------------------------------------------------------------------------
 
-def _generate_one(card_paths, img_w, img_h, bg_paths=None, card_back_paths=None):
+def _generate_one(card_paths, img_w, img_h, bg_paths=None, card_back_paths=None,
+                  forced_card=None):
     """
     Build one synthetic image.
     Returns (bgr_np: ndarray, labels: list[str]).
     Class 0 = card front, class 1 = card back.
+    forced_card: optional path placed as the first card (guarantees coverage).
     """
     # ---- Background ----
     if bg_paths and random.random() < 0.5:
@@ -256,13 +330,21 @@ def _generate_one(card_paths, img_w, img_h, bg_paths=None, card_back_paths=None)
     labels  = []
     placed  = []   # (x1,y1,x2,y2) of each placed card for occluder logic
 
-    for _ in range(n_cards):
-        use_back = (card_back_paths and random.random() < CARD_BACK_PROB)
-        pool = card_back_paths if use_back else card_paths
-        card_class = 1 if use_back else 0
+    for card_idx in range(n_cards):
+        # First slot uses forced card if provided (coverage guarantee)
+        if card_idx == 0 and forced_card is not None:
+            card_class = 0
+            card_path  = forced_card
+        else:
+            use_back = (card_back_paths and random.random() < CARD_BACK_PROB)
+            pool = card_back_paths if use_back else card_paths
+            card_class = 1 if use_back else 0
+            card_path  = random.choice(pool)
         try:
-            card_pil = Image.open(random.choice(pool)).convert("RGB")
+            card_pil = Image.open(card_path).convert("RGB")
         except Exception:
+            if card_idx == 0 and forced_card is not None:
+                forced_card = None  # skip the forced slot, treat as random
             continue
 
         # Scale
@@ -401,15 +483,30 @@ def _load_card_paths(card_db):
 
 
 def generate_split(split, n, card_paths, out_dir, img_size, bg_paths, workers,
-                   card_back_paths=None):
+                   card_back_paths=None, min_appearances=0):
     img_dir = os.path.join(out_dir, "images", split)
     lbl_dir = os.path.join(out_dir, "labels", split)
     os.makedirs(img_dir, exist_ok=True)
     os.makedirs(lbl_dir, exist_ok=True)
 
+    # Build coverage queue: each front card appears min_appearances times.
+    # Pre-shuffle so each image gets a different card rather than alphabetical runs.
+    guaranteed = []
+    if min_appearances > 0:
+        guaranteed = card_paths * min_appearances
+        random.shuffle(guaranteed)
+        if len(guaranteed) > n:
+            n = len(guaranteed)
+            print(f"  [{split}] expanded to {n} images to cover all cards "
+                  f"×{min_appearances}", flush=True)
+
+    # Pad with None so every image index has a slot (None = pure random)
+    guaranteed += [None] * max(0, n - len(guaranteed))
+
     def _worker(idx):
         img_np, labels = _generate_one(card_paths, img_size, img_size,
-                                       bg_paths, card_back_paths)
+                                       bg_paths, card_back_paths,
+                                       forced_card=guaranteed[idx])
         stem = f"{split}_{idx:05d}"
         cv2.imwrite(os.path.join(img_dir, stem + ".jpg"), img_np,
                     [cv2.IMWRITE_JPEG_QUALITY, 92])
@@ -422,7 +519,7 @@ def generate_split(split, n, card_paths, out_dir, img_size, bg_paths, workers,
         for fut in futures:
             fut.result()
             done += 1
-            if done % 200 == 0 or done == n:
+            if done % 500 == 0 or done == n:
                 print(f"  [{split}] {done}/{n}", flush=True)
 
 
@@ -441,8 +538,11 @@ def main():
                     help="Optional folder of real background photos")
     ap.add_argument("--card-back-dir", type=str, default=None,
                     help="Folder of card back images (adds card_back class 1)")
-    ap.add_argument("--img-size", type=int, default=IMG_SIZE)
-    ap.add_argument("--workers",  type=int, default=WORKERS)
+    ap.add_argument("--img-size",         type=int, default=IMG_SIZE)
+    ap.add_argument("--workers",          type=int, default=WORKERS)
+    ap.add_argument("--min-appearances",  type=int, default=3,
+                    help="Guarantee every card appears at least this many times "
+                         "in train (auto-expands --n-train if needed). 0 = off.")
     args = ap.parse_args()
 
     if not os.path.exists(args.card_db):
@@ -484,13 +584,22 @@ def main():
 
     os.makedirs(args.out, exist_ok=True)
 
-    print(f"\nGenerating {args.n_train} train + {args.n_val} val images "
-          f"at {args.img_size}x{args.img_size}...")
+    if args.min_appearances > 0:
+        min_train = len(card_paths) * args.min_appearances
+        print(f"\nCoverage mode: each card ≥{args.min_appearances}× in train")
+        print(f"  {len(card_paths)} cards × {args.min_appearances} = "
+              f"{min_train} guaranteed slots → "
+              f"{'auto-expanding' if min_train > args.n_train else 'fits in'} "
+              f"n_train={max(args.n_train, min_train)}")
+
+    print(f"\nGenerating train + val images at {args.img_size}x{args.img_size}...")
 
     generate_split("train", args.n_train, card_paths, args.out,
-                   args.img_size, bg_paths, args.workers, card_back_paths)
+                   args.img_size, bg_paths, args.workers, card_back_paths,
+                   min_appearances=args.min_appearances)
     generate_split("val",   args.n_val,   card_paths, args.out,
-                   args.img_size, bg_paths, args.workers, card_back_paths)
+                   args.img_size, bg_paths, args.workers, card_back_paths,
+                   min_appearances=0)  # val stays at fixed size, random sampling
 
     yaml_path = _write_yaml(args.out, has_card_backs=bool(card_back_paths))
 

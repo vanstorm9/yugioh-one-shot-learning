@@ -1,0 +1,249 @@
+[
+  {
+    "file": "f00160_d0.png",
+    "frame": 160,
+    "box": [
+      1016,
+      270,
+      1517,
+      948
+    ],
+    "yolo_conf": 0.8950376510620117,
+    "blur": 67.01157558884714,
+    "label": "Stardust-Dragon"
+  },
+  {
+    "file": "f00170_d1.png",
+    "frame": 170,
+    "box": [
+      995,
+      271,
+      1532,
+      976
+    ],
+    "yolo_conf": 0.8867839574813843,
+    "blur": 67.41004265030116,
+    "label": "Stardust-Dragon"
+  },
+  {
+    "file": "f00180_d0.png",
+    "frame": 180,
+    "box": [
+      1029,
+      278,
+      1537,
+      965
+    ],
+    "yolo_conf": 0.9043834805488586,
+    "blur": 70.02432690746657,
+    "label": "Stardust-Dragon"
+  },
+  {
+    "file": "f00190_d0.png",
+    "frame": 190,
+    "box": [
+      1027,
+      271,
+      1534,
+      959
+    ],
+    "yolo_conf": 0.9056936502456665,
+    "blur": 94.7867242169218,
+    "label": "Stardust-Dragon"
+  },
+  {
+    "file": "f00190_d1.png",
+    "frame": 190,
+    "box": [
+      519,
+      318,
+      952,
+      936
+    ],
+    "yolo_conf": 0.9002442955970764,
+    "blur": 62.21778888297936,
+    "label": "Arcana-Knight-Joker"
+  },
+  {
+    "file": "f00360_d1.png",
+    "frame": 360,
+    "box": [
+      1435,
+      712,
+      1908,
+      1079
+    ],
+    "yolo_conf": 0.8800225257873535,
+    "blur": 79.83782568894968,
+    "label": "Stardust-Dragon"
+  },
+  {
+    "file": "f00370_d1.png",
+    "frame": 370,
+    "box": [
+      1436,
+      702,
+      1903,
+      1080
+    ],
+    "yolo_conf": 0.8885986804962158,
+    "blur": 107.17854414923809,
+    "label": "Stardust-Dragon"
+  },
+  {
+    "file": "f00380_d1.png",
+    "frame": 380,
+    "box": [
+      1445,
+      729,
+      1912,
+      1079
+    ],
+    "yolo_conf": 0.8849506974220276,
+    "blur": 106.8136002061319,
+    "label": "Stardust-Dragon"
+  },
+  {
+    "file": "f00390_d1.png",
+    "frame": 390,
+    "box": [
+      1436,
+      719,
+      1912,
+      1079
+    ],
+    "yolo_conf": 0.8882550001144409,
+    "blur": 99.87940582602185,
+    "label": "Stardust-Dragon"
+  },
+  {
+    "file": "f00400_d0.png",
+    "frame": 400,
+    "box": [
+      661,
+      334,
+      1110,
+      984
+    ],
+    "yolo_conf": 0.8996796607971191,
+    "blur": 74.58525939856183,
+    "label": "Arcana-Knight-Joker"
+  },
+  {
+    "file": "f00400_d1.png",
+    "frame": 400,
+    "box": [
+      1578,
+      833,
+      1920,
+      1079
+    ],
+    "yolo_conf": 0.8860911130905151,
+    "blur": 267.49480125467113,
+    "label": "Stardust-Dragon"
+  },
+  {
+    "file": "f00410_d0.png",
+    "frame": 410,
+    "box": [
+      1547,
+      806,
+      1917,
+      1080
+    ],
+    "yolo_conf": 0.9056411385536194,
+    "blur": 244.5391316598547,
+    "label": "Stardust-Dragon"
+  },
+  {
+    "file": "f00440_d0.png",
+    "frame": 440,
+    "box": [
+      1422,
+      624,
+      1871,
+      1079
+    ],
+    "yolo_conf": 0.9077707529067993,
+    "blur": 89.63677033205727,
+    "label": "Arcana-Knight-Joker"
+  },
+  {
+    "file": "f00470_d1.png",
+    "frame": 470,
+    "box": [
+      1448,
+      653,
+      1890,
+      1078
+    ],
+    "yolo_conf": 0.9062745571136475,
+    "blur": 83.30048442498499,
+    "label": "Arcana-Knight-Joker"
+  },
+  {
+    "file": "f00480_d0.png",
+    "frame": 480,
+    "box": [
+      1448,
+      658,
+      1889,
+      1079
+    ],
+    "yolo_conf": 0.9096974730491638,
+    "blur": 81.54071053503749,
+    "label": "Arcana-Knight-Joker"
+  },
+  {
+    "file": "f00640_d0.png",
+    "frame": 640,
+    "box": [
+      613,
+      113,
+      1320,
+      1080
+    ],
+    "yolo_conf": 0.9344620704650879,
+    "blur": 74.34755016088134,
+    "label": "The-Flute-of-Summoning-Dragon"
+  },
+  {
+    "file": "f00660_d0.png",
+    "frame": 660,
+    "box": [
+      555,
+      27,
+      1332,
+      1080
+    ],
+    "yolo_conf": 0.924885630607605,
+    "blur": 105.1776953921736,
+    "label": "The-Flute-of-Summoning-Dragon"
+  },
+  {
+    "file": "f00670_d0.png",
+    "frame": 670,
+    "box": [
+      526,
+      42,
+      1311,
+      1077
+    ],
+    "yolo_conf": 0.9229657053947449,
+    "blur": 92.2321283045662,
+    "label": "The-Flute-of-Summoning-Dragon"
+  },
+  {
+    "file": "f00800_d0.png",
+    "frame": 800,
+    "box": [
+      582,
+      130,
+      1241,
+      1047
+    ],
+    "yolo_conf": 0.894271969795227,
+    "blur": 62.43496930311636,
+    "label": "YDragon-Head"
+  }
+]

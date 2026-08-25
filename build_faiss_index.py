@@ -21,7 +21,7 @@ import torch
 from time import time
 from PIL import Image, ImageEnhance
 
-from yugioh_utils import DINOv2Extractor, imgPathToRGBTensor, imgArtCropper, _dino_transform
+from yugioh_utils import DINOv2Extractor, imgPathToRGBTensor, _dino_prep
 import faiss
 
 # ---------------------------------------------------------------------------
@@ -55,6 +55,30 @@ os.makedirs('./savedModels', exist_ok=True)
 
 def _webcam_augment(img_pil: Image.Image) -> Image.Image:
     img = np.array(img_pil)  # RGB uint8
+    h, w = img.shape[:2]
+
+    # Rotation — cards are rarely held perfectly level
+    if random.random() < 0.60:
+        angle = random.uniform(-15, 15)
+        M = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 1.0)
+        img = cv2.warpAffine(img, M, (w, h),
+                             flags=cv2.INTER_LINEAR,
+                             borderMode=cv2.BORDER_REFLECT_101)
+
+    # Perspective warp — slight viewing angle tilt
+    if random.random() < 0.50:
+        margin = random.uniform(0.02, 0.08)
+        src = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
+        dst = np.float32([
+            [w * random.uniform(0, margin),       h * random.uniform(0, margin)],
+            [w * random.uniform(1 - margin, 1),   h * random.uniform(0, margin)],
+            [w * random.uniform(1 - margin, 1),   h * random.uniform(1 - margin, 1)],
+            [w * random.uniform(0, margin),       h * random.uniform(1 - margin, 1)],
+        ])
+        M_p = cv2.getPerspectiveTransform(src, dst)
+        img = cv2.warpPerspective(img, M_p, (w, h),
+                                  flags=cv2.INTER_LINEAR,
+                                  borderMode=cv2.BORDER_REFLECT_101)
 
     # Defocus blur — most visible issue in real webcam captures
     if random.random() < 0.55:
@@ -101,9 +125,8 @@ def _webcam_augment(img_pil: Image.Image) -> Image.Image:
 
 
 def _pil_to_tensor(img_pil: Image.Image):
-    """Art-crop + DINOv2 normalise → (1, 3, 224, 224) tensor."""
-    img_pil = imgArtCropper(img_pil.convert("RGB"))
-    return _dino_transform(img_pil).unsqueeze(0)
+    """DINOv2 normalise → (1, 3, 224, 224) tensor. Must match imgPathToRGBTensor."""
+    return _dino_prep(img_pil.convert("RGB"))
 
 
 # ---------------------------------------------------------------------------

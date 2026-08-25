@@ -151,19 +151,27 @@ def _contrast_variants(strip):
     sat = hsv[:, :, 1].astype(np.int16)
     vs = cv2.normalize(v - sat, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
 
-    # Each variant costs a Tesseract invocation (~200ms), so only the three that
-    # earned their place are kept: greyscale for ordinary printing, and V-S both
-    # equalised and adaptively thresholded for low-contrast foil.
+    # POLARITY MATTERS. The database scan of Arcana Knight Joker is the common
+    # print: black serif on light purple. The physical card in real footage was a
+    # foil print: silver text on dark purple. Tesseract expects dark-on-light, so
+    # a foil name has to be inverted before it reads at all — adding the inverted
+    # Otsu path took that card from ratio 0.519 to 0.710, which is the difference
+    # between rank 24 and rank 1 against the whole database.
     grey = cv2.cvtColor(strip, cv2.COLOR_BGR2GRAY)
 
     def prep(src):
         u = cv2.resize(src, None, fx=4.0, fy=4.0, interpolation=cv2.INTER_CUBIC)
         return cv2.createCLAHE(clipLimit=4.0, tileGridSize=(16, 4)).apply(u)
 
-    vs_eq = prep(vs)
-    return [prep(grey), vs_eq,
-            cv2.adaptiveThreshold(vs_eq, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
-                                  cv2.THRESH_BINARY, 61, -8)]
+    grey_eq, vs_eq = prep(grey), prep(vs)
+    return [
+        grey_eq,                                              # dark-on-light print
+        vs_eq,                                                # foil, equalised
+        cv2.adaptiveThreshold(vs_eq, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+                              cv2.THRESH_BINARY, 61, -8),     # foil, local threshold
+        255 - cv2.threshold(vs_eq, 0, 255,
+                            cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1],  # inverted
+    ]
 
 
 def read_title_candidates(strip):
@@ -180,7 +188,9 @@ def read_title_candidates(strip):
         return []
     seen, out = set(), []
     for img in _contrast_variants(strip):
-        for psm in ("7", "13"):
+        # psm 13 (raw line) is not redundant: dropping it cost 3 of 33
+        # eval_real identifications. 6 (block) is what reads foil names.
+        for psm in ("7", "13", "6"):
             try:
                 txt = _TESS.image_to_string(img, config=f"--psm {psm}").strip()
             except Exception:
@@ -276,15 +286,18 @@ def match_database(ocr_text, all_names, min_ratio=0.80, min_margin=0.06):
     # have rated highly: a ratio of `min_ratio` needs at least that fraction of
     # characters in common, which bounds both the length difference and the
     # character-set overlap.
+    # The prefilters are derived from min_ratio, so a caller asking for an
+    # unfiltered ranking (min_ratio=0) must not divide by it.
+    prefilter = max(0.30, min_ratio)
     qset = set(q)
-    lo = len(q) * min_ratio / 2.0
-    hi = len(q) * 2.0 / min_ratio
+    lo = len(q) * prefilter / 2.0
+    hi = len(q) * 2.0 / prefilter
     pool = []
     for n in all_names:
         k = n if n.isupper() and "-" not in n else card_name_key(n)
         if len(k) < 5 or not (lo <= len(k) <= hi):
             continue
-        if len(qset & set(k)) < min_ratio * min(len(qset), len(set(k))):
+        if len(qset & set(k)) < prefilter * min(len(qset), len(set(k))):
             continue
         pool.append(k)
     if not pool:
@@ -296,7 +309,8 @@ def match_database(ocr_text, all_names, min_ratio=0.80, min_margin=0.06):
     scored = []
     for k in pool:
         sm.set_seq1(k)
-        if sm.real_quick_ratio() < min_ratio - 0.15 or sm.quick_ratio() < min_ratio - 0.15:
+        bound = prefilter - 0.15
+        if sm.real_quick_ratio() < bound or sm.quick_ratio() < bound:
             continue
         scored.append((sm.ratio(), k))
     if not scored:

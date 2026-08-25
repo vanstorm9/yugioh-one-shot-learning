@@ -180,9 +180,38 @@ class CardDataset(Dataset):
     real-world corruptions a phone camera introduces.
     """
 
-    def __init__(self, root, augment=USE_ROBUST_AUGMENTATION):
-        self.folder    = dset.ImageFolder(root=root)
-        self.imgs      = self.folder.imgs
+    def __init__(self, root, augment=USE_ROBUST_AUGMENTATION,
+                 holdout_frac=0.0, holdout_seed=0):
+        self.folder = dset.ImageFolder(root=root)
+        self.imgs   = self.folder.imgs
+
+        # Holding out whole CARDS (not images) is what makes a generalisation
+        # measurement possible.  ArcFace learns one prototype per training
+        # class, so evaluating on cards it trained on measures memorisation:
+        # degraded copies of the training scans scored +61pp while real photos
+        # of the same cards scored -3pp.  Held-out cards have no prototype, but
+        # retrieval uses the embedding, not the classifier head, so they can
+        # still be embedded and ranked — which is the one-shot question.
+        self.held_out_classes = set()
+        if holdout_frac > 0:
+            rng = random.Random(holdout_seed)
+            classes = sorted(range(len(self.folder.classes)))
+            n_hold = int(len(classes) * holdout_frac)
+            self.held_out_classes = set(rng.sample(classes, n_hold))
+            self.imgs = [(p, c) for p, c in self.imgs
+                         if c not in self.held_out_classes]
+            # Relabel the surviving classes to a contiguous 0..K-1 range so the
+            # ArcFace weight matrix has no dead rows.
+            kept = sorted({c for _, c in self.imgs})
+            remap = {c: i for i, c in enumerate(kept)}
+            self.imgs = [(p, remap[c]) for p, c in self.imgs]
+            self._num_classes = len(kept)
+            self.held_out_names = sorted(self.folder.classes[c]
+                                         for c in self.held_out_classes)
+        else:
+            self._num_classes = len(self.folder.classes)
+            self.held_out_names = []
+
         self.transform = ROBUST_TRANSFORM if augment else CLEAN_TRANSFORM
 
     def __len__(self):
@@ -198,7 +227,7 @@ class CardDataset(Dataset):
 
     @property
     def num_classes(self):
-        return len(self.folder.classes)
+        return self._num_classes
 
 
 # ---------------------------------------------------------------------------
@@ -250,7 +279,7 @@ def extract_cls(backbone, pixel_values):
     return F.normalize(v, p=2, dim=1)
 
 
-def train():
+def train(holdout_frac=0.0, holdout_seed=0, save_path=SAVE_PATH):
     if torch.cuda.is_available():
         device = "cuda"
     elif torch.backends.mps.is_available():
@@ -259,7 +288,8 @@ def train():
         device = "cpu"
     print(f'Training on {device}')
 
-    dataset    = CardDataset(TARGET_DIR)
+    dataset    = CardDataset(TARGET_DIR, holdout_frac=holdout_frac,
+                             holdout_seed=holdout_seed)
     dataloader = DataLoader(dataset, batch_size=BATCH_SIZE, shuffle=True,
                             num_workers=4, pin_memory=True)
 
@@ -270,6 +300,8 @@ def train():
     scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=EPOCHS)
 
     print(f'Training {EPOCHS} epochs, {len(dataset)} images, {dataset.num_classes} classes')
+    if dataset.held_out_names:
+        print(f'Holding out {len(dataset.held_out_names)} cards for evaluation')
 
     for epoch in range(EPOCHS):
         backbone.train()
@@ -301,10 +333,22 @@ def train():
             'backbone':     backbone.state_dict(),
             'arcface':      arcface.state_dict(),
             'num_classes':  dataset.num_classes,
-        }, SAVE_PATH)
+            'held_out_names': dataset.held_out_names,
+            'holdout_frac':   holdout_frac,
+            'holdout_seed':   holdout_seed,
+        }, save_path)
 
-    print(f'Saved to {SAVE_PATH}')
+    print(f'Saved to {save_path}')
 
 
 if __name__ == '__main__':
-    train()
+    import argparse
+    ap = argparse.ArgumentParser(description="DINOv2 + LoRA + ArcFace fine-tuning")
+    ap.add_argument('--holdout-frac', type=float, default=0.0,
+                    help='Fraction of CARDS withheld from training so that '
+                         'generalisation can be measured (e.g. 0.2)')
+    ap.add_argument('--holdout-seed', type=int, default=0)
+    ap.add_argument('--save-path',    default=SAVE_PATH)
+    a = ap.parse_args()
+    train(holdout_frac=a.holdout_frac, holdout_seed=a.holdout_seed,
+          save_path=a.save_path)

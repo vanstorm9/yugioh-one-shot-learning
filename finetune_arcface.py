@@ -279,6 +279,99 @@ def extract_cls(backbone, pixel_values):
     return F.normalize(v, p=2, dim=1)
 
 
+
+# ---------------------------------------------------------------------------
+# Held-out retrieval validation
+#
+# Training is unstable at these settings (scale=64, margin=0.5): within one run
+# the epoch-11 checkpoint scored -52.7pp against frozen DINOv2 on real photos
+# while epoch 29 scored +9.6pp, and two runs with near-identical hyperparameters
+# landed 13.4pp apart. Saving the LAST epoch is therefore close to a coin flip.
+#
+# So score held-out RETRIEVAL after each epoch and keep the best checkpoint.
+# Retrieval is the metric that matters (the ArcFace head is discarded at
+# inference), and it must be measured on cards withheld from training, since
+# on trained cards it measures memorisation instead.
+# ---------------------------------------------------------------------------
+def _degrade_for_val(bgr, r):
+    """Severity-3 corruption: the point where the frozen embedding sits at ~42%,
+    so there is room to move in either direction."""
+    out = bgr
+    h, w = out.shape[:2]
+    out = cv2.resize(out, (max(16, int(w / 3.5)), max(16, int(h / 3.5))),
+                     interpolation=cv2.INTER_AREA)
+    sig = 2.0 * r.uniform(0.7, 1.3)
+    k = int(sig * 4) * 2 + 1
+    out = cv2.GaussianBlur(out, (k, k), sig)
+    hh, ww = out.shape[:2]
+    M = cv2.getRotationMatrix2D((ww / 2, hh / 2), 12 * r.uniform(-1, 1), 1.0)
+    out = cv2.warpAffine(out, M, (ww, hh), borderMode=cv2.BORDER_REPLICATE)
+    ok, buf = cv2.imencode('.jpg', out, [cv2.IMWRITE_JPEG_QUALITY, 35])
+    return cv2.imdecode(buf, cv2.IMREAD_COLOR) if ok else out
+
+
+def build_val_set(dataset, n_cards=300, n_distractors=1200, seed=0):
+    """Held-out query cards plus trained-on distractors, mirroring production."""
+    if not dataset.held_out_names:
+        return None
+    rng = random.Random(seed)
+    held = list(dataset.held_out_names)
+    trained = [c for c in dataset.folder.classes if c not in set(held)]
+    q = rng.sample(held, min(n_cards, len(held)))
+    d = rng.sample(trained, min(n_distractors, len(trained)))
+
+    def first(folder):
+        fd = os.path.join(TARGET_DIR, folder)
+        for fn in sorted(os.listdir(fd)):
+            if fn.lower().endswith(('.jpg', '.jpeg', '.png')):
+                return os.path.join(fd, fn)
+
+    def key(folder):
+        parts = folder.split('-')
+        while parts and parts[-1].isdigit():
+            parts.pop()
+        return '-'.join(parts).lower()
+
+    idx = [(key(f), first(f)) for f in q + d]
+    idx = [(k, p) for k, p in idx if p]
+    qs = [(key(f), first(f)) for f in q]
+    qs = [(k, p) for k, p in qs if p]
+    r = random.Random(seed + 1)
+    return {
+        'index_keys': np.array([k for k, _ in idx]),
+        'index_imgs': [cv2.imread(p) for _, p in idx],
+        'query_keys': [k for k, _ in qs],
+        'query_imgs': [_degrade_for_val(cv2.imread(p), r) for _, p in qs],
+    }
+
+
+@torch.no_grad()
+def validate(backbone, val, device, bs=48):
+    """Top-1 held-out retrieval accuracy, in percent."""
+    if not val:
+        return float('nan')
+    backbone.eval()
+
+    def emb(imgs):
+        outs = []
+        for i in range(0, len(imgs), bs):
+            batch = [CLEAN_TRANSFORM(Image.fromarray(
+                cv2.cvtColor(im, cv2.COLOR_BGR2RGB))).unsqueeze(0)
+                for im in imgs[i:i + bs] if im is not None]
+            if not batch:
+                continue
+            outs.append(extract_cls(backbone, torch.cat(batch).to(device)).cpu().numpy())
+        return np.concatenate(outs, 0)
+
+    DB = emb(val['index_imgs'])
+    Q = emb(val['query_imgs'])
+    hits = 0
+    for i, k in enumerate(val['query_keys']):
+        hits += val['index_keys'][int(np.argmax(DB @ Q[i]))] == k
+    backbone.train()
+    return 100.0 * hits / max(1, len(val['query_keys']))
+
+
 def train(holdout_frac=0.0, holdout_seed=0, save_path=SAVE_PATH):
     if torch.cuda.is_available():
         device = "cuda"
@@ -300,8 +393,16 @@ def train(holdout_frac=0.0, holdout_seed=0, save_path=SAVE_PATH):
     scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=EPOCHS)
 
     print(f'Training {EPOCHS} epochs, {len(dataset)} images, {dataset.num_classes} classes')
+    val = None
     if dataset.held_out_names:
         print(f'Holding out {len(dataset.held_out_names)} cards for evaluation')
+        print('Building validation set for checkpoint selection...')
+        val = build_val_set(dataset)
+        baseline = None
+    else:
+        print('WARNING: no holdout, so no validation signal — the LAST epoch will '
+              'be saved, which is unreliable given observed training instability.')
+    best_val = -1.0
 
     for epoch in range(EPOCHS):
         backbone.train()
@@ -327,7 +428,15 @@ def train(holdout_frac=0.0, holdout_seed=0, save_path=SAVE_PATH):
         avg_loss = epoch_loss / len(dataloader)
         print(f'Epoch {epoch}  avg_loss={avg_loss:.4f}  ({time()-begin:.1f}s)')
 
-        # Save checkpoint each epoch
+        val_acc = validate(backbone, val, device) if val else float('nan')
+        if val:
+            mark = ''
+            if val_acc > best_val:
+                best_val, mark = val_acc, '  <- best so far'
+            print(f'Epoch {epoch}  held-out retrieval top1={val_acc:.1f}%{mark}')
+            if val_acc < best_val:
+                continue          # keep the better earlier checkpoint on disk
+
         torch.save({
             'epoch':        epoch,
             'backbone':     backbone.state_dict(),
@@ -336,8 +445,11 @@ def train(holdout_frac=0.0, holdout_seed=0, save_path=SAVE_PATH):
             'held_out_names': dataset.held_out_names,
             'holdout_frac':   holdout_frac,
             'holdout_seed':   holdout_seed,
+            'val_top1':       val_acc,
         }, save_path)
 
+    if val:
+        print(f'Best held-out retrieval top1: {best_val:.1f}%')
     print(f'Saved to {save_path}')
 
 

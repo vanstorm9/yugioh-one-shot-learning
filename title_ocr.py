@@ -235,6 +235,15 @@ def match_candidates(ocr_text, candidate_names):
 # decodes measured were 'RAIGEKLA' (8) and 'URANAWJORK' (10).
 MIN_DECODE_CHARS = 7
 
+# Below this title-strip Laplacian variance there is no legible text, so the
+# ~1s of Tesseract work is certain to be wasted.  Measured over 181 detections
+# (labelled crops plus real video): every trusted identification came from a
+# strip of sharpness >= 9.7, while unusable strips had median 4.2.  Cutting at
+# 5.0 keeps headroom under that observed minimum and still skips ~46% of calls;
+# the sweep in test/ocr-cost/ shows 8 would skip 59% but leaves only 1.7 of
+# margin on 31 positive samples, which is not worth trading accuracy for.
+MIN_STRIP_SHARPNESS = 5.0
+
 
 def match_database(ocr_text, all_names, min_ratio=0.80, min_margin=0.06):
     """
@@ -323,9 +332,18 @@ def identify(crop_bgr, candidate_names, all_names=None):
     """
     card, method = rectify_card(crop_bgr)
     strip = title_strip(card)
+    sharp = strip_sharpness(strip)
 
-    # Decode once: this is 6 contrast variants x 3 segmentation modes, so
-    # re-deriving it per matching pass would triple the Tesseract calls.
+    # A Laplacian variance is essentially free; Tesseract is not. If there is no
+    # text detail in the strip, skip the ~1s of decoding that cannot succeed.
+    if sharp < MIN_STRIP_SHARPNESS:
+        return {"text": "", "ratio": 0.0, "index": -1, "trusted": False,
+                "rect": method, "sharpness": sharp, "skipped": True,
+                "db_name": None, "db_ratio": 0.0, "db_margin": 0.0,
+                "db_trusted": False}
+
+    # Decode once: this is 3 contrast variants x 2 segmentation modes, so
+    # re-deriving it per matching pass would multiply the Tesseract calls.
     decodes = read_title_candidates(strip)
 
     best = {"text": decodes[0] if decodes else "", "ratio": 0.0, "index": -1}
@@ -335,7 +353,7 @@ def identify(crop_bgr, candidate_names, all_names=None):
             best = {"text": text, "ratio": ratio, "index": idx}
 
     out = {**best, "trusted": best["ratio"] >= OCR_TRUST_RATIO,
-           "rect": method, "sharpness": strip_sharpness(strip),
+           "rect": method, "sharpness": sharp, "skipped": False,
            "db_name": None, "db_ratio": 0.0, "db_margin": 0.0,
            "db_trusted": False}
 

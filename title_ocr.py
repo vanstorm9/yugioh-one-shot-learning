@@ -92,7 +92,13 @@ def rectify_card(bgr, out_w=CARD_W, out_h=CARD_H):
             src = _order_corners(approx.reshape(4, 2).astype(np.float32))
             wid = (np.linalg.norm(src[1] - src[0]) + np.linalg.norm(src[2] - src[3])) / 2
             hei = (np.linalg.norm(src[3] - src[0]) + np.linalg.norm(src[2] - src[1])) / 2
-            if hei > 1 and 0.55 < wid / hei < 0.90:      # reject desk edges
+            # Must be card-shaped AND cover most of the crop.  Without the area
+            # test the strongest rectangle is often the INNER ARTWORK FRAME, and
+            # warping that to fill the canvas crops the title off entirely — the
+            # measured cause of OCR reading nothing on cards whose name is
+            # plainly legible in the crop.
+            if (hei > 1 and 0.55 < wid / hei < 0.90
+                    and wid * hei >= 0.55 * frame_area):
                 M = cv2.getPerspectiveTransform(
                     src, np.float32([[0, 0], [out_w, 0], [out_w, out_h], [0, out_h]]))
                 return cv2.warpPerspective(bgr, M, (out_w, out_h)), "quad"
@@ -105,7 +111,8 @@ def rectify_card(bgr, out_w=CARD_W, out_h=CARD_H):
             src = _order_corners(cv2.boxPoints(cv2.minAreaRect(c)).astype(np.float32))
             wid = np.linalg.norm(src[1] - src[0])
             hei = np.linalg.norm(src[3] - src[0])
-            if wid > 1 and hei > 1 and 0.45 < wid / hei < 1.0:
+            if (wid > 1 and hei > 1 and 0.45 < wid / hei < 1.0
+                    and wid * hei >= 0.55 * frame_area):
                 M = cv2.getPerspectiveTransform(
                     src, np.float32([[0, 0], [out_w, 0], [out_w, out_h], [0, out_h]]))
                 return cv2.warpPerspective(bgr, M, (out_w, out_h)), "rotrect"
@@ -126,26 +133,69 @@ def strip_sharpness(strip):
                                cv2.CV_64F).var())
 
 
-def read_title(strip):
+def _contrast_variants(strip):
     """
-    OCR a title strip. Returns '' if Tesseract is unavailable or reads nothing.
+    Contrast paths to try on a title strip.
 
-    Upscaled 2x because Tesseract wants roughly 30px glyph height, and contrast
-    equalised so gold-foil names read like flat black ones.
+    Card names are silver or gold foil on a coloured band, so the text differs
+    from its background as much in SATURATION as in luminance.  Plain greyscale
+    throws that away: on a real blurry Arcana Knight Joker crop, greyscale+CLAHE
+    read nothing at all while V-S with an adaptive threshold read 'URANAWJORK' —
+    garbled, but recognisably the right card.
+
+    V-S is value minus saturation, i.e. "bright but washed out", which is what
+    foil lettering looks like against a saturated border.
+    """
+    hsv = cv2.cvtColor(strip, cv2.COLOR_BGR2HSV)
+    v = hsv[:, :, 2].astype(np.int16)
+    sat = hsv[:, :, 1].astype(np.int16)
+    vs = cv2.normalize(v - sat, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+
+    # Each variant costs a Tesseract invocation (~200ms), so only the three that
+    # earned their place are kept: greyscale for ordinary printing, and V-S both
+    # equalised and adaptively thresholded for low-contrast foil.
+    grey = cv2.cvtColor(strip, cv2.COLOR_BGR2GRAY)
+
+    def prep(src):
+        u = cv2.resize(src, None, fx=4.0, fy=4.0, interpolation=cv2.INTER_CUBIC)
+        return cv2.createCLAHE(clipLimit=4.0, tileGridSize=(16, 4)).apply(u)
+
+    vs_eq = prep(vs)
+    return [prep(grey), vs_eq,
+            cv2.adaptiveThreshold(vs_eq, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+                                  cv2.THRESH_BINARY, 61, -8)]
+
+
+def read_title_candidates(strip):
+    """
+    Every distinct decode of the strip, cheapest-first.
+
+    No winner is chosen here.  Which contrast path works depends on the foil
+    colour and how defocused the frame is, and picking by decode LENGTH was
+    measurably wrong — it preferred long multi-line noise over short correct
+    reads and took trusted identifications from 30/33 to 0/33.  Only the caller,
+    which has the name list, can judge which decode looks like a real card name.
     """
     if not available():
-        return ""
-    g = cv2.cvtColor(strip, cv2.COLOR_BGR2GRAY)
-    g = cv2.resize(g, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
-    g = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(g)
-    for psm in ("7", "6"):                  # single line, then block
-        try:
-            txt = _TESS.image_to_string(g, config=f"--psm {psm}").strip()
-        except Exception:
-            txt = ""
-        if normalise(txt):
-            return txt
-    return ""
+        return []
+    seen, out = set(), []
+    for img in _contrast_variants(strip):
+        for psm in ("7", "13"):
+            try:
+                txt = _TESS.image_to_string(img, config=f"--psm {psm}").strip()
+            except Exception:
+                continue
+            n = normalise(txt)
+            if n and n not in seen:
+                seen.add(n)
+                out.append(txt)
+    return out
+
+
+def read_title(strip):
+    """One best-effort decode, for callers that just want some text."""
+    c = read_title_candidates(strip)
+    return c[0] if c else ""
 
 
 def normalise(s):
@@ -178,22 +228,128 @@ def match_candidates(ocr_text, candidate_names):
     return bi, float(ratios[bi]), ratios
 
 
-def identify(crop_bgr, candidate_names):
+# A decode shorter than this cannot identify a card.  SequenceMatcher's ratio is
+# length-normalised, so a 3-character decode like 'ree' scores 0.857 against the
+# 4-character name 'REEX' with a healthy margin — two such false positives showed
+# up on blurry video before this floor existed.  The shortest genuinely useful
+# decodes measured were 'RAIGEKLA' (8) and 'URANAWJORK' (10).
+MIN_DECODE_CHARS = 7
+
+
+def match_database(ocr_text, all_names, min_ratio=0.80, min_margin=0.06):
+    """
+    Match OCR text against EVERY card name, not just the retrieval candidates.
+
+    Top-K matching caps stage 2 at stage-1 recall: Arcana Knight Joker sits past
+    rank 1000 on blurry crops, so even a perfect read had nothing to match
+    against.  Searching all names removes that ceiling, and string comparison
+    over ~14.5k names costs milliseconds.
+
+    Accepting needs BOTH a decent absolute ratio and a clear win over the runner
+    up, because a garbled read is not identifying information even though it
+    scores something:
+
+        read                    truth rank   ratio   margin   usable
+        MONSTERREBORNREBOF          1        0.919   +0.080   yes
+        RAIGEKLA                    1        0.800   +0.100   yes
+        URANAWJORK                 24        0.519   +0.048   no
+
+    Returns (best_name_key, ratio, margin, trusted).
+    """
+    from difflib import SequenceMatcher
+    q = normalise(ocr_text)
+    if len(q) < MIN_DECODE_CHARS or not all_names:
+        return None, 0.0, 0.0, False
+
+    # Scoring all ~14.5k names with SequenceMatcher costs ~0.4s per decode, which
+    # is far too slow to run per detection. Two cheap prefilters cut the field to
+    # a few hundred first, and neither can discard a name SequenceMatcher would
+    # have rated highly: a ratio of `min_ratio` needs at least that fraction of
+    # characters in common, which bounds both the length difference and the
+    # character-set overlap.
+    qset = set(q)
+    lo = len(q) * min_ratio / 2.0
+    hi = len(q) * 2.0 / min_ratio
+    pool = []
+    for n in all_names:
+        k = n if n.isupper() and "-" not in n else card_name_key(n)
+        if len(k) < 5 or not (lo <= len(k) <= hi):
+            continue
+        if len(qset & set(k)) < min_ratio * min(len(qset), len(set(k))):
+            continue
+        pool.append(k)
+    if not pool:
+        return None, 0.0, 0.0, False
+
+    # Cheap upper bound on the ratio, so full scoring only runs on plausible names
+    sm = SequenceMatcher()
+    sm.set_seq2(q)
+    scored = []
+    for k in pool:
+        sm.set_seq1(k)
+        if sm.real_quick_ratio() < min_ratio - 0.15 or sm.quick_ratio() < min_ratio - 0.15:
+            continue
+        scored.append((sm.ratio(), k))
+    if not scored:
+        return None, 0.0, 0.0, False
+    scored.sort(reverse=True)
+    best_r, best_n = scored[0]
+    second = scored[1][0] if len(scored) > 1 else 0.0
+    margin = best_r - second
+    return best_n, best_r, margin, (best_r >= min_ratio and margin >= min_margin)
+
+
+def identify(crop_bgr, candidate_names, all_names=None):
     """
     Full stage 2 on one crop.
 
+    Several decodes are produced and the one that best matches a real card name
+    wins — the name list acts as a language model over noisy OCR output.
+
+    With `all_names`, the decode is additionally matched against the WHOLE
+    database, which removes the stage-1 recall ceiling.
+
     Returns a dict:
-      text        raw OCR output ('' if unreadable / unavailable)
-      ratio       best name-match ratio over the candidates
+      text        winning decode ('' if unreadable / unavailable)
+      ratio       name-match ratio within candidate_names
       index       index into candidate_names of the best match (-1 if none)
-      trusted     ratio >= OCR_TRUST_RATIO
+      trusted     ratio >= OCR_TRUST_RATIO (safe to reorder candidates)
+      db_name     best match over all_names, if supplied
+      db_ratio    its ratio
+      db_margin   its lead over the runner up
+      db_trusted  ratio and margin both clear their thresholds
       rect        rectification method used
       sharpness   title-strip Laplacian variance
     """
     card, method = rectify_card(crop_bgr)
     strip = title_strip(card)
-    text = read_title(strip)
-    idx, ratio, _ = match_candidates(text, candidate_names)
-    return {"text": text, "ratio": ratio, "index": idx,
-            "trusted": ratio >= OCR_TRUST_RATIO,
-            "rect": method, "sharpness": strip_sharpness(strip)}
+
+    # Decode once: this is 6 contrast variants x 3 segmentation modes, so
+    # re-deriving it per matching pass would triple the Tesseract calls.
+    decodes = read_title_candidates(strip)
+
+    best = {"text": decodes[0] if decodes else "", "ratio": 0.0, "index": -1}
+    for text in decodes:
+        idx, ratio, _ = match_candidates(text, candidate_names)
+        if ratio > best["ratio"]:
+            best = {"text": text, "ratio": ratio, "index": idx}
+
+    out = {**best, "trusted": best["ratio"] >= OCR_TRUST_RATIO,
+           "rect": method, "sharpness": strip_sharpness(strip),
+           "db_name": None, "db_ratio": 0.0, "db_margin": 0.0,
+           "db_trusted": False}
+
+    # The whole-database pass only earns its cost when the candidate list did not
+    # already settle it, and only for decodes long enough to identify anything.
+    if all_names and not out["trusted"]:
+        # Every qualifying decode is scored, NOT just the longest few: preferring
+        # length is the same mistake that once zeroed out identification, because
+        # long multi-line noise outranks the short correct read.
+        for text in {d for d in decodes if len(normalise(d)) >= MIN_DECODE_CHARS}:
+            nm, r, mg, tr = match_database(text, all_names)
+            if r > out["db_ratio"]:
+                out.update(db_name=nm, db_ratio=r, db_margin=mg, db_trusted=tr)
+                if tr:
+                    out["text"] = text
+                    break
+    return out

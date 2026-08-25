@@ -178,6 +178,11 @@ class CardRecognizer:
         with open(meta_path) as f:
             self.meta = json.load(f)
         print(f"  Index ready: {self.index.ntotal} vectors")
+        # Distinct card names, so OCR can search the whole database rather than
+        # only the retrieval candidates. Top-K matching capped stage 2 at stage-1
+        # recall, and cards like Arcana Knight Joker sit past rank 1000 on blurry
+        # crops — unreachable no matter how well the name is read.
+        self.all_card_names = sorted({m["card_name"] for m in self.meta})
 
         print("Loading DINOv2 extractor...")
         self.extractor = DINOv2Extractor(device=device, lora_checkpoint=lora_checkpoint)
@@ -390,7 +395,8 @@ class CardRecognizer:
             ocr_info = None
             if self.use_title_ocr and rank_list:
                 cands = rank_list[:self.ocr_candidates]
-                ocr_info = title_ocr.identify(card_crop_bgr, [c[0] for c in cands])
+                ocr_info = title_ocr.identify(card_crop_bgr, [c[0] for c in cands],
+                                              all_names=self.all_card_names)
                 if ocr_info["index"] >= 0:
                     _, _, ratios = title_ocr.match_candidates(
                         ocr_info["text"], [c[0] for c in cands])
@@ -417,11 +423,27 @@ class CardRecognizer:
             stage1_ok = all(conf.get(c["signal"], 0.0) >= c["threshold"]
                             for c in self.gate_conditions)
             ocr_ok = bool(ocr_info and ocr_info["trusted"])
+
+            # A decisive whole-database name match identifies the card outright,
+            # even when retrieval never surfaced it as a candidate. Promote it to
+            # the front so the displayed answer matches what was read.
+            if ocr_info and ocr_info.get("db_trusted") and ocr_info.get("db_name"):
+                want = ocr_info["db_name"]
+                hit = next((i for i, r in enumerate(rank_list)
+                            if _card_key(r[0]) == want), None)
+                if hit is not None and hit != 0:
+                    rank_list.insert(0, rank_list.pop(hit))
+                elif hit is None:
+                    for j, mrow in enumerate(self.meta):
+                        if _card_key(mrow["card_name"]) == want:
+                            rank_list.insert(0, (mrow["card_name"], float(sim),
+                                                 mrow["abs_path"]))
+                            break
             if not self.gate_enabled:
                 show, gate = True, "gate-disabled"
             elif stage1_ok:
                 show, gate = True, "stage1"
-            elif ocr_ok:
+            elif ocr_ok or (ocr_info and ocr_info.get("db_trusted")):
                 show, gate = True, "ocr-rescue"
             else:
                 show, gate = False, "abstain"

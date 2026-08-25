@@ -1,0 +1,427 @@
+{
+  "clusters": {
+    "0.86": {
+      "n_clusters": 4965,
+      "n_multi": 164,
+      "cards_in_multi": 9682,
+      "max_size": 9280,
+      "mean_multi": 59.03658536585366
+    },
+    "0.88": {
+      "n_clusters": 7017,
+      "n_multi": 183,
+      "cards_in_multi": 7649,
+      "max_size": 7223,
+      "mean_multi": 41.797814207650276
+    },
+    "0.9": {
+      "n_clusters": 9531,
+      "n_multi": 184,
+      "cards_in_multi": 5136,
+      "max_size": 4696,
+      "mean_multi": 27.91304347826087
+    },
+    "0.92": {
+      "n_clusters": 12465,
+      "n_multi": 198,
+      "cards_in_multi": 2216,
+      "max_size": 1743,
+      "mean_multi": 11.191919191919192
+    },
+    "0.94": {
+      "n_clusters": 14277,
+      "n_multi": 137,
+      "cards_in_multi": 343,
+      "max_size": 18,
+      "mean_multi": 2.5036496350364965
+    }
+  },
+  "routing": {
+    "0.86": {
+      "eval_real": 100.0,
+      "eval_video": 68.42105263157895
+    },
+    "0.88": {
+      "eval_real": 96.96969696969697,
+      "eval_video": 68.42105263157895
+    },
+    "0.9": {
+      "eval_real": 96.96969696969697,
+      "eval_video": 57.89473684210526
+    },
+    "0.92": {
+      "eval_real": 96.96969696969697,
+      "eval_video": 15.789473684210526
+    },
+    "0.94": {
+      "eval_real": 96.96969696969697,
+      "eval_video": 15.789473684210526
+    }
+  },
+  "queries": [
+    {
+      "set": "eval_video",
+      "file": "f00160_d0.png",
+      "truth": "stardust-dragon",
+      "top1": "lightstorm-dragon",
+      "top1_correct": false
+    },
+    {
+      "set": "eval_video",
+      "file": "f00170_d1.png",
+      "truth": "stardust-dragon",
+      "top1": "xenovader-of-blue-tuonela",
+      "top1_correct": false
+    },
+    {
+      "set": "eval_video",
+      "file": "f00180_d0.png",
+      "truth": "stardust-dragon",
+      "top1": "goldd-wulord-of-dark-world",
+      "top1_correct": false
+    },
+    {
+      "set": "eval_video",
+      "file": "f00190_d0.png",
+      "truth": "stardust-dragon",
+      "top1": "goldd-wulord-of-dark-world",
+      "top1_correct": false
+    },
+    {
+      "set": "eval_video",
+      "file": "f00190_d1.png",
+      "truth": "arcana-knight-joker",
+      "top1": "brotherhood-of-the-fire-fist-dragon",
+      "top1_correct": false
+    },
+    {
+      "set": "eval_video",
+      "file": "f00360_d1.png",
+      "truth": "stardust-dragon",
+      "top1": "vagnawa-the-mooneating-dragon",
+      "top1_correct": false
+    },
+    {
+      "set": "eval_video",
+      "file": "f00370_d1.png",
+      "truth": "stardust-dragon",
+      "top1": "vagnawa-the-mooneating-dragon",
+      "top1_correct": false
+    },
+    {
+      "set": "eval_video",
+      "file": "f00380_d1.png",
+      "truth": "stardust-dragon",
+      "top1": "vagnawa-the-mooneating-dragon",
+      "top1_correct": false
+    },
+    {
+      "set": "eval_video",
+      "file": "f00390_d1.png",
+      "truth": "stardust-dragon",
+      "top1": "vagnawa-the-mooneating-dragon",
+      "top1_correct": false
+    },
+    {
+      "set": "eval_video",
+      "file": "f00400_d0.png",
+      "truth": "arcana-knight-joker",
+      "top1": "odin-father-of-the-aesir",
+      "top1_correct": false
+    },
+    {
+      "set": "eval_video",
+      "file": "f00400_d1.png",
+      "truth": "stardust-dragon",
+      "top1": "vagnawa-the-mooneating-dragon",
+      "top1_correct": false
+    },
+    {
+      "set": "eval_video",
+      "file": "f00410_d0.png",
+      "truth": "stardust-dragon",
+      "top1": "hamon-lord-of-striking-thunder",
+      "top1_correct": false
+    },
+    {
+      "set": "eval_video",
+      "file": "f00440_d0.png",
+      "truth": "arcana-knight-joker",
+      "top1": "hieratic-chant",
+      "top1_correct": false
+    },
+    {
+      "set": "eval_video",
+      "file": "f00470_d1.png",
+      "truth": "arcana-knight-joker",
+      "top1": "mekkknight-spectrum-supreme",
+      "top1_correct": false
+    },
+    {
+      "set": "eval_video",
+      "file": "f00480_d0.png",
+      "truth": "arcana-knight-joker",
+      "top1": "mekkknight-spectrum-supreme",
+      "top1_correct": false
+    },
+    {
+      "set": "eval_video",
+      "file": "f00640_d0.png",
+      "truth": "the-flute-of-summoning-dragon",
+      "top1": "the-flute-of-summoning-dragon",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_video",
+      "file": "f00660_d0.png",
+      "truth": "the-flute-of-summoning-dragon",
+      "top1": "the-flute-of-summoning-dragon",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_video",
+      "file": "f00670_d0.png",
+      "truth": "the-flute-of-summoning-dragon",
+      "top1": "the-flute-of-summoning-dragon",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_video",
+      "file": "f00800_d0.png",
+      "truth": "ydragon-head",
+      "top1": "vallon-the-super-psy-skyblaster",
+      "top1_correct": false
+    },
+    {
+      "set": "eval_real",
+      "file": "dark_magician_040.png",
+      "truth": "dark-magician",
+      "top1": "dark-magician",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "dark_magician_041.png",
+      "truth": "dark-magician-the-magician-of-black-magic",
+      "top1": "dark-magician-the-magician-of-black-magic",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "dark_magician_042.png",
+      "truth": "dark-magician",
+      "top1": "dark-magician",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "dark_magician_043.png",
+      "truth": "dark-magician",
+      "top1": "dark-magician",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "dark_magician_044.png",
+      "truth": "dark-magician",
+      "top1": "dark-magician",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "dark_magician_045.png",
+      "truth": "dark-magician",
+      "top1": "dark-magician",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "dark_magician_046.png",
+      "truth": "dark-magician",
+      "top1": "dark-magician",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "dark_magician_girl_074.png",
+      "truth": "dark-magician-girl",
+      "top1": "dark-magician-girl",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "dark_magician_girl_075.png",
+      "truth": "dark-magician-girl",
+      "top1": "dark-magician-girl",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "dark_magician_girl_076.png",
+      "truth": "dark-magician-girl",
+      "top1": "dark-magician-girl",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "dark_magician_girl_077.png",
+      "truth": "dark-magician-girl",
+      "top1": "dark-magician-girl",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "kuriboh_051.png",
+      "truth": "kuriboh",
+      "top1": "kuriboh",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "kuriboh_052.png",
+      "truth": "kuriboh",
+      "top1": "kuriboh",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "kuriboh_053.png",
+      "truth": "magikuriboh",
+      "top1": "magikuriboh",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "kuriboh_054.png",
+      "truth": "detonating-kuriboh",
+      "top1": "detonating-kuriboh",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "monster_reborn_078.png",
+      "truth": "monster-reborn",
+      "top1": "monster-reborn",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "monster_reborn_079.png",
+      "truth": "monster-reborn",
+      "top1": "monster-reborn",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "monster_reborn_080.png",
+      "truth": "monster-reborn-reborn",
+      "top1": "monster-reborn-reborn",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "monster_reborn_081.png",
+      "truth": "monster-reborn",
+      "top1": "monster-reborn",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "monster_reborn_082.png",
+      "truth": "monster-reborn",
+      "top1": "monster-reborn",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "monster_reborn_083.png",
+      "truth": "monster-reborn-reborn",
+      "top1": "monster-reborn-reborn",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "monster_reborn_085.png",
+      "truth": "monster-reborn",
+      "top1": "monster-reborn",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "pot_of_greed_063.png",
+      "truth": "pot-of-greed",
+      "top1": "pot-of-greed",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "pot_of_greed_064.png",
+      "truth": "pot-of-greed",
+      "top1": "pot-of-greed",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "pot_of_greed_065.png",
+      "truth": "pot-of-greed",
+      "top1": "pot-of-greed",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "pot_of_greed_066.png",
+      "truth": "pot-of-greed",
+      "top1": "pot-of-greed",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "pot_of_greed_067.png",
+      "truth": "pot-of-greed",
+      "top1": "pot-of-greed",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "pot_of_greed_068.png",
+      "truth": "pot-of-greed",
+      "top1": "pot-of-greed",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "pot_of_greed_069.png",
+      "truth": "pot-of-greed",
+      "top1": "pot-of-greed",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "raigeki_059.png",
+      "truth": "raigeki",
+      "top1": "electric-virus",
+      "top1_correct": false
+    },
+    {
+      "set": "eval_real",
+      "file": "raigeki_060.png",
+      "truth": "raigeki",
+      "top1": "raigeki",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "raigeki_061.png",
+      "truth": "raigeki",
+      "top1": "raigeki",
+      "top1_correct": true
+    },
+    {
+      "set": "eval_real",
+      "file": "raigeki_062.png",
+      "truth": "raigeki",
+      "top1": "raigeki",
+      "top1_correct": true
+    }
+  ]
+}

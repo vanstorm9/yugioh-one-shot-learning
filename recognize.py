@@ -165,6 +165,7 @@ class CardRecognizer:
         use_title_ocr   = True,
         title_alpha     = None,
         ocr_candidates  = 20,
+        ocr_skip_gap_ratio = 0.60,   # skip OCR when retrieval is this decisive
         gate_enabled    = True,
         gate_conditions = None,   # None -> take from the index's calibration
     ):
@@ -204,6 +205,7 @@ class CardRecognizer:
         self.use_title_ocr  = use_title_ocr and title_ocr.available()
         self.title_alpha    = calib["alpha"] if title_alpha is None else title_alpha
         self.ocr_candidates = ocr_candidates
+        self.ocr_skip_gap_ratio = ocr_skip_gap_ratio
         if use_title_ocr and not self.use_title_ocr:
             print("  Title OCR unavailable (no Tesseract) — stage 1 only")
         elif self.use_title_ocr:
@@ -392,8 +394,21 @@ class CardRecognizer:
             margin = conf.get("margin", 0.0)
 
             # ---- Stage 2: read the card name and re-rank ------------------
+            # OCR costs ~1s per detection, so it only runs where it can actually
+            # change the answer: when retrieval is not already decisive.  That
+            # loses nothing, because every case OCR has been measured to fix was
+            # an ambiguous one — the eval_real card it rescued had margin 0.0103,
+            # and family confusions (Kuriboh/Magikuriboh) are near-ties by
+            # definition.  gap_ratio is used rather than raw margin because it is
+            # scale-free and so survives an embedding change.
+            stage1_decisive = (
+                rank_list
+                and all(conf.get(c["signal"], 0.0) >= c["threshold"]
+                        for c in self.gate_conditions)
+                and conf.get("gap_ratio", 0.0) >= self.ocr_skip_gap_ratio
+            )
             ocr_info = None
-            if self.use_title_ocr and rank_list:
+            if self.use_title_ocr and rank_list and not stage1_decisive:
                 cands = rank_list[:self.ocr_candidates]
                 ocr_info = title_ocr.identify(card_crop_bgr, [c[0] for c in cands],
                                               all_names=self.all_card_names)

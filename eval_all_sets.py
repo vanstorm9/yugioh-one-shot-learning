@@ -22,11 +22,13 @@ import numpy as np
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--sets",       nargs="+", default=["eval_video", "eval_real"])
-ap.add_argument("--index",      default="savedModels/dino_index.faiss")
-ap.add_argument("--meta",       default="savedModels/dino_meta.json")
+ap.add_argument("--index",      default="savedModels/dino_index_lora.faiss")
+ap.add_argument("--meta",       default="savedModels/dino_meta_lora.json")
 ap.add_argument("--tta-copies", type=int, default=0)
 ap.add_argument("--top-k",      type=int, default=5)
-ap.add_argument("--lora-checkpoint", default=None)
+ap.add_argument("--lora-checkpoint", default="savedModels/dino_lora_holdout.pth",
+                help="Must match --index: the index and the query encoder "
+                     "have to be the same embedding.")
 ap.add_argument("--pooling",    default=None, help="Override DINOv2Extractor pooling")
 ap.add_argument("--tag",        default="")
 ap.add_argument("--verbose",    action="store_true", help="Print per-crop rows")

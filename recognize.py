@@ -24,6 +24,85 @@ import title_ocr
 import faiss
 
 
+def _conf_signals(sims):
+    """
+    Confidence signals from a descending list of per-card similarities.
+
+    `sim` and `margin` are absolute and therefore embedding-specific: ArcFace
+    crushes similarities toward 1.0, so a correct answer sits at sim 0.996 /
+    margin 0.0074 where the frozen backbone gives 0.908 / 0.0779.  The rest are
+    scale-free, normalised by the spread of the candidate list.
+
+    Which one to gate on is a property of the embedding, not a universal choice.
+    Measured AUC for predicting a correct top-1:
+
+        signal       frozen   arcface
+        sim           0.966     0.974
+        margin        0.995     0.895
+        gap_ratio     0.965     0.872
+        softmax_p     0.976     0.911
+
+    ArcFace compresses the neighbourhood, which destroys every margin-based
+    signal but leaves `sim` usable — hence the per-index calibration sidecar.
+    """
+    s = np.asarray(sims, dtype=float)
+    s1 = float(s[0])
+    s2 = float(s[1]) if len(s) > 1 else 0.0
+    sK = float(s[-1])
+    spread = max(1e-9, s1 - sK)
+    tail = s[1:] if len(s) > 1 else np.array([0.0])
+    sd = max(1e-9, float(tail.std()))
+    z = (s - s1) / sd
+    p = np.exp(z - z.max())
+    p = p / p.sum()
+    return {
+        "sim":       s1,
+        "margin":    s1 - s2,
+        "gap_ratio": (s1 - s2) / spread,
+        "margin_z":  (s1 - s2) / sd,
+        "softmax_p": float(p[0]),
+    }
+
+
+# Used when an index has no calibration sidecar. These are the frozen-DINOv2
+# values; they are wrong for a fine-tuned embedding, which is the whole reason
+# calibration is stored per index.
+#
+# `conditions` is a conjunction: every entry must pass. A conjunction matters for
+# the frozen embedding, where `sim` rejects "nothing looks like this" and
+# `margin` rejects "many things look equally like this" — together they gave
+# 52.6% precision on real video where either alone gave under 10%.
+DEFAULT_CALIB = {
+    "conditions": [{"signal": "sim", "threshold": 0.70},
+                   {"signal": "margin", "threshold": 0.027}],
+    "alpha": 0.6,
+}
+
+
+def load_calibration(index_path):
+    """
+    Read `<index_path>.calib.json` if present.
+
+    Calibration belongs to the index because it depends on the embedding that
+    built it. Cross-validated precision for the shipped values is ~97%, not the
+    100% that fitting in-sample suggests.
+    """
+    side = str(index_path) + ".calib.json"
+    calib = dict(DEFAULT_CALIB)
+    if os.path.exists(side):
+        try:
+            with open(side) as f:
+                c = json.load(f)
+            # Accept the single-signal shorthand as well as an explicit conjunction
+            if "conditions" not in c and "signal" in c:
+                c = {**c, "conditions": [{"signal": c["signal"],
+                                          "threshold": c["threshold"]}]}
+            calib.update(c)
+        except Exception as e:
+            print(f"  Warning: unreadable calibration {side}: {e}")
+    return calib
+
+
 def _card_key(card_folder):
     """'Arcana-Knight-Joker-0-6150044' -> 'arcana-knight-joker' (variant-agnostic)"""
     parts = card_folder.split("-")
@@ -35,8 +114,13 @@ def _card_key(card_folder):
 # Defaults — override via CLI or CardRecognizer constructor
 # ---------------------------------------------------------------------------
 YOLO_WEIGHTS = "/opt/homebrew/runs/detect/card_yolov8n_v2/weights/best.pt"
-INDEX_PATH   = "./savedModels/dino_index.faiss"
-META_PATH    = "./savedModels/dino_meta.json"
+# The LoRA/ArcFace index measured strictly better once calibrated: identical
+# coverage (37/52 shown) but 37 correct versus 35, and 5/5 rather than 3/5 on the
+# blurry video crops. Frozen-base equivalents are kept alongside for A/B:
+#   savedModels/dino_index_base.faiss  +  dino_meta_base.json
+INDEX_PATH   = "./savedModels/dino_index_lora.faiss"
+META_PATH    = "./savedModels/dino_meta_lora.json"
+LORA_CKPT    = "./savedModels/dino_lora_holdout.pth"
 # 0.15 over-detected badly on real footage: 3.4 card-fronts/frame and >2 boxes
 # in 64% of frames on a 1-2 card scene.  0.50 keeps partially-occluded cards
 # while cutting spurious boxes (measured sweep in the notes below):
@@ -73,17 +157,16 @@ class CardRecognizer:
         index_path      = INDEX_PATH,
         meta_path       = META_PATH,
         device          = None,
-        lora_checkpoint = None,
+        lora_checkpoint = LORA_CKPT,
         top_k           = TOP_K,
         yolo_conf       = YOLO_CONF,
         tta_copies      = 0,
         rerank_k        = 10,
         use_title_ocr   = True,
-        title_alpha     = 0.8,
+        title_alpha     = None,
         ocr_candidates  = 20,
         gate_enabled    = True,
-        gate_min_sim    = 0.70,
-        gate_min_margin = 0.027,
+        gate_conditions = None,   # None -> take from the index's calibration
     ):
         from ultralytics import YOLO
 
@@ -105,20 +188,31 @@ class CardRecognizer:
         self.tta_copies = tta_copies   # 0 = disabled (measured best)
         self.rerank_k   = rerank_k     # 0 = disabled
 
+        # Calibration is a property of the INDEX, because which confidence signal
+        # works depends on the embedding that built it. ArcFace compresses the
+        # neighbourhood, which makes every margin-based signal unusable while
+        # leaving `sim` fine, so signal, threshold and blend weight all move
+        # together with the index.
+        calib = load_calibration(index_path)
+
         # Stage 2 — read the card name. Silently disabled without Tesseract.
         self.use_title_ocr  = use_title_ocr and title_ocr.available()
-        self.title_alpha    = title_alpha
+        self.title_alpha    = calib["alpha"] if title_alpha is None else title_alpha
         self.ocr_candidates = ocr_candidates
         if use_title_ocr and not self.use_title_ocr:
             print("  Title OCR unavailable (no Tesseract) — stage 1 only")
         elif self.use_title_ocr:
-            print(f"  Title OCR enabled (alpha={title_alpha}, "
+            print(f"  Title OCR enabled (alpha={self.title_alpha:g}, "
                   f"candidates={ocr_candidates})")
 
-        # Stage 3 — abstain rather than emit a confident wrong label
+        # Stage 3 — abstain rather than emit a confident wrong label.
         self.gate_enabled    = gate_enabled
-        self.gate_min_sim    = gate_min_sim
-        self.gate_min_margin = gate_min_margin
+        self.gate_conditions = (gate_conditions if gate_conditions is not None
+                                else calib["conditions"])
+        desc = " AND ".join(f"{c['signal']}>={c['threshold']:g}"
+                            for c in self.gate_conditions)
+        print(f"  Gate: {desc}"
+              f"  (OCR rescue at ratio >= {title_ocr.OCR_TRUST_RATIO})")
 
     # ------------------------------------------------------------------
 
@@ -287,10 +381,10 @@ class CardRecognizer:
                 seen.add(key)
                 rank_list.append((name, float(scores[j]), self.meta[i]["abs_path"]))
 
-            # Stage-1 gate signals. `margin` is the decisive one: a low margin
-            # means many cards score alike, which is how wrong answers look.
-            sim = rank_list[0][1] if rank_list else 0.0
-            margin = sim - (rank_list[1][1] if len(rank_list) > 1 else 0.0)
+            # Stage-1 confidence signals, computed over distinct cards.
+            conf = _conf_signals([r[1] for r in rank_list]) if rank_list else {}
+            sim = conf.get("sim", 0.0)
+            margin = conf.get("margin", 0.0)
 
             # ---- Stage 2: read the card name and re-rank ------------------
             ocr_info = None
@@ -300,10 +394,19 @@ class CardRecognizer:
                 if ocr_info["index"] >= 0:
                     _, _, ratios = title_ocr.match_candidates(
                         ocr_info["text"], [c[0] for c in cands])
-                    blended = sorted(
-                        range(len(cands)),
-                        key=lambda t: -(self.title_alpha * cands[t][1]
-                                        + (1 - self.title_alpha) * ratios[t]))
+                    # Blend against similarities normalised WITHIN the candidate
+                    # list. Blending raw similarity made alpha embedding-specific:
+                    # under ArcFace every candidate sits near 0.99, so the raw
+                    # term went nearly constant, the OCR term dominated, and
+                    # accuracy DROPPED 75.0% -> 71.2%. Normalised, alpha=0.6
+                    # helps both embeddings (69.2% and 76.9%).
+                    cs = np.array([c[1] for c in cands], dtype=float)
+                    lo, hi = cs[-1], cs[0]
+                    snorm = (cs - lo) / max(1e-9, hi - lo)
+                    a = self.title_alpha
+                    blended = sorted(range(len(cands)),
+                                     key=lambda t: -(a * snorm[t]
+                                                     + (1 - a) * ratios[t]))
                     rank_list = [cands[t] for t in blended] + rank_list[len(cands):]
 
             # ---- Stage 3: gate -------------------------------------------
@@ -311,7 +414,8 @@ class CardRecognizer:
             # enough to be trusted. The OCR arm rescues cards the stage-1 gate
             # would otherwise discard (measured: abstention 38.5% -> 32.7% with
             # no loss of precision).
-            stage1_ok = sim >= self.gate_min_sim and margin >= self.gate_min_margin
+            stage1_ok = all(conf.get(c["signal"], 0.0) >= c["threshold"]
+                            for c in self.gate_conditions)
             ocr_ok = bool(ocr_info and ocr_info["trusted"])
             if not self.gate_enabled:
                 show, gate = True, "gate-disabled"
@@ -338,6 +442,7 @@ class CardRecognizer:
                 "predictions": predictions,
                 "sim":         float(sim),
                 "margin":      float(margin),
+                "conf":        {k: float(v) for k, v in conf.items()},
                 "ocr":         ocr_info,
                 "show":        show,
                 "gate":        gate,
@@ -425,15 +530,17 @@ def main():
     ap.add_argument("--rerank-k",    type=int, default=10,
                     help="k for reciprocal re-ranking (0=off, default 10)")
     ap.add_argument("--save",             default=None,         help="Save annotated image here")
-    ap.add_argument("--lora-checkpoint",  default=None,
-                    help="LoRA fine-tune checkpoint (savedModels/dino_lora_arcface.pth)")
+    ap.add_argument("--lora-checkpoint",  default=LORA_CKPT,
+                    help="LoRA checkpoint matching --index. Pass '' for the frozen "
+                         "base model, and then also point --index/--meta at the "
+                         "base index, or query and index spaces will not match.")
     args = ap.parse_args()
 
     recognizer = CardRecognizer(
         yolo_path       = args.yolo,
         index_path      = args.index,
         meta_path       = args.meta,
-        lora_checkpoint = args.lora_checkpoint,
+        lora_checkpoint = args.lora_checkpoint or None,
         top_k           = args.top_k,
         tta_copies      = args.tta_copies,
         rerank_k        = args.rerank_k,

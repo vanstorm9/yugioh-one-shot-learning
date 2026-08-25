@@ -1,0 +1,11 @@
+{
+  "conditions": [
+    {
+      "signal": "sim",
+      "threshold": 0.9896
+    }
+  ],
+  "alpha": 0.6,
+  "embedding": "dinov2-base + LoRA/ArcFace (dino_lora_holdout.pth)",
+  "note": "ArcFace compresses the neighbourhood so margin is unusable (AUC 0.895 vs 0.974 for sim); sim alone gives 63.3% precision on real video, 19 correct of 30 shown"
+}

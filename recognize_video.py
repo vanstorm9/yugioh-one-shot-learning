@@ -18,7 +18,8 @@ import os
 import time
 import cv2
 
-from recognize import CardRecognizer, YOLO_WEIGHTS, INDEX_PATH, META_PATH, TOP_K, YOLO_CONF
+from recognize import (CardRecognizer, YOLO_WEIGHTS, INDEX_PATH, META_PATH,
+                       TOP_K, YOLO_CONF, LORA_CKPT)
 
 
 def parse_source(source_str):
@@ -38,21 +39,26 @@ def main():
     ap.add_argument("--yolo-conf", type=float, default=YOLO_CONF, help="YOLO confidence threshold")
     ap.add_argument("--skip-frames", type=int, default=2,
                     help="Run inference every N+1 frames, reuse last result in between (default: 2)")
-    ap.add_argument("--min-score",  type=float, default=0.70,
-                    help="Min DINOv2 similarity score to display a detection (default: 0.70)")
+    ap.add_argument("--min-score",  type=float, default=0.0,
+                    help="Extra absolute-similarity floor on top of the calibrated "
+                         "gate. Off by default: absolute similarity is "
+                         "embedding-specific (ArcFace puts everything near 0.99), "
+                         "which is what the per-index calibration exists to avoid.")
     ap.add_argument("--tta-copies",  type=int, default=0,
                     help="Augmented copies to average per embedding (0=off, the measured best)")
     ap.add_argument("--rerank-k",    type=int, default=10,
                     help="k for reciprocal re-ranking (0=off, default 10)")
     ap.add_argument("--save",            default="recognize_output.mp4", help="Save annotated video to this path")
-    ap.add_argument("--lora-checkpoint", default=None,         help="Optional LoRA checkpoint path")
+    ap.add_argument("--lora-checkpoint", default=LORA_CKPT,
+                    help="LoRA checkpoint matching --index. Pass '' for the frozen "
+                         "base model, and point --index/--meta at the base index too.")
     args = ap.parse_args()
 
     recognizer = CardRecognizer(
         yolo_path       = args.yolo,
         index_path      = args.index,
         meta_path       = args.meta,
-        lora_checkpoint = args.lora_checkpoint,
+        lora_checkpoint = args.lora_checkpoint or None,
         top_k           = args.top_k,
         yolo_conf       = args.yolo_conf,
         tta_copies      = args.tta_copies,
@@ -92,10 +98,9 @@ def main():
 
         # Run inference on every (skip_frames+1)-th frame
         if frame_idx % (args.skip_frames + 1) == 0:
-            # The recognizer's own gate (similarity AND margin, plus the OCR
-            # rescue arm) decides what is displayable; annotate() draws gated
-            # detections as a "hold steady" hint. --min-score only tightens the
-            # similarity floor further, so keep it as an extra filter.
+            # The recognizer's calibrated gate (per-index signal + threshold,
+            # plus the OCR rescue arm) decides what is displayable; annotate()
+            # draws gated detections as a "hold steady" hint.
             detections = [d for d in recognizer.recognize(frame)
                           if not d.get("show", True)
                           or (d["predictions"]

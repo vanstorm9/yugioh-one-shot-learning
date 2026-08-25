@@ -1,0 +1,9 @@
+{
+  "signal": "gap_ratio",
+  "threshold": 0.5089271218149731,
+  "alpha": 0.6,
+  "coverage": {
+    "base": 33,
+    "lora": 33
+  }
+}

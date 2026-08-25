@@ -1,0 +1,15 @@
+{
+  "conditions": [
+    {
+      "signal": "sim",
+      "threshold": 0.7
+    },
+    {
+      "signal": "margin",
+      "threshold": 0.027
+    }
+  ],
+  "alpha": 0.6,
+  "embedding": "frozen dinov2-base, cls+patch",
+  "note": "conjunction needed here: sim or margin alone gave <10% precision on real video, together 52.6%"
+}

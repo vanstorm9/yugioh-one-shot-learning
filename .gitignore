@@ -1,6 +1,7 @@
 cardDatabase/
 cardDatabaseFull/
-savedModels/
+savedModels/*
+!savedModels/*.calib.json
 runs/
 detection_dataset/
 yolov8n.pt

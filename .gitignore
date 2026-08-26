@@ -157,3 +157,7 @@ test/**/output/*.png
 
 # faiss -> numpy export cache (derived from the index)
 *.faiss.npy
+
+# Strip-recogniser training cache and checkpoints (regenerable / large)
+test/strip-recognizer/strip_cache.npz
+test/strip-recognizer/*.pth

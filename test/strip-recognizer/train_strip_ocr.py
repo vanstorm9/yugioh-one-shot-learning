@@ -39,6 +39,8 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, REPO)
 
 import strip_data as SD
+import title_ocr as TITLE_OCR
+ALL_NAME_KEYS = None   # filled after the cache loads
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--build-cache", action="store_true")
@@ -101,6 +103,7 @@ rng.shuffle(idx)
 n_hold = int(len(idx) * args.holdout)
 hold_idx, train_idx = set(idx[:n_hold]), idx[n_hold:]
 print(f"{len(train_idx)} training cards, {len(hold_idx)} held out\n")
+ALL_NAME_KEYS = sorted(set(LABELS))
 
 
 # ---------------------------------------------------------------------------
@@ -177,6 +180,18 @@ def sample(i, r, train=True):
     g = cv2.resize(g, (SD.IMG_W, SD.IMG_H), interpolation=cv2.INTER_AREA)
     g = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 4)).apply(g)
     return (g.astype(np.float32) / 255.0)[None], SD.encode(LABELS[i])
+
+
+def sample_at(i, sev, r):
+    """Like sample() but at a fixed severity, for comparable scoring."""
+    global CUR_SEV_MAX
+    keep = CUR_SEV_MAX
+    CUR_SEV_MAX = max(1e-6, sev)
+    try:
+        x, _ = sample(i, r, train=sev > 0)
+    finally:
+        CUR_SEV_MAX = keep
+    return x
 
 
 # ---------------------------------------------------------------------------
@@ -266,26 +281,52 @@ def edit_distance(a, b):
     return prev[-1]
 
 
-def eval_holdout(model, device, pool, n=300, seed=7, train_aug=True):
-    """CER and exact-match over held-out cards, labels tracked explicitly."""
+# Selection metric. Full-severity CER is the WRONG thing to select on: it
+# averages in samples so degraded that no model can read them (CER ~0.9 at
+# severity >= 0.6), so improving it rewards behaviour on noise. Training 600
+# epochs against it improved full-severity CER 0.567 -> 0.546 while making the
+# model materially worse where it matters:
+#
+#                       epoch 105   epoch 593
+#   severity 0.0 db-id      96.4%       90.8%
+#   severity 0.2 db-id      94.0%       83.6%
+#   real eval_real          31/33       23/33
+#
+# What matters is whether the decoded string identifies the card, in the regime
+# where identification is possible at all. So selection now uses whole-database
+# identification rate averaged over the readable severities.
+SELECT_SEVERITIES = (0.0, 0.2, 0.4)
+
+
+def eval_holdout(model, device, pool, n=180, seed=7):
+    """
+    Returns (score, cer) where score is mean whole-database identification rate
+    over SELECT_SEVERITIES -- higher is better -- and cer is reported for
+    continuity with earlier logs.
+    """
     model.eval()
-    r = random.Random(seed)
-    picks = [pool[r.randrange(len(pool))] for _ in range(n)]
-    tot_ed = tot_len = exact = 0
+    ids, eds, lens = [], 0, 0
     with torch.no_grad():
-        for s in range(0, len(picks), 64):
-            chunk = picks[s:s + 64]
-            batch = [sample(i, r, train_aug) for i in chunk]
-            xs = torch.from_numpy(np.stack([a for a, _ in batch])).to(device)
-            logits = model(xs).cpu().numpy()
-            for k, i in enumerate(chunk):
-                gt = LABELS[i]
-                pred = SD.decode_greedy(logits[k])
-                tot_ed += edit_distance(pred, gt)
-                tot_len += max(1, len(gt))
-                exact += pred == gt
+        for sev in SELECT_SEVERITIES:
+            r = random.Random(seed)
+            picks = [pool[r.randrange(len(pool))] for _ in range(n)]
+            hit = 0
+            for s in range(0, len(picks), 64):
+                chunk = picks[s:s + 64]
+                batch = [sample_at(i, sev, r) for i in chunk]
+                xs = torch.from_numpy(np.stack(batch)).to(device)
+                logits = model(xs).cpu().numpy()
+                for k, i in enumerate(chunk):
+                    pred = SD.decode_greedy(logits[k])
+                    gt = LABELS[i]
+                    eds += edit_distance(pred, gt)
+                    lens += max(1, len(gt))
+                    nm, _, _, _ = TITLE_OCR.match_database(
+                        pred, ALL_NAME_KEYS, min_ratio=0.30, min_margin=0.0)
+                    hit += (nm == gt)
+            ids.append(hit / len(picks))
     model.train()
-    return tot_ed / tot_len, exact / len(picks)
+    return float(np.mean(ids)), eds / max(1, lens)
 
 
 def main():
@@ -305,7 +346,7 @@ def main():
 
     tr = list(train_idx)
     ho = sorted(hold_idx)
-    best = (9e9, None)
+    best = (-1.0, None)
     r = random.Random(args.seed)
 
     global CUR_SEV_MAX
@@ -335,24 +376,24 @@ def main():
         # Held-out scoring always uses FULL severity, so the number is
         # comparable across epochs and is not flattered by the curriculum.
         saved_sev = CUR_SEV_MAX
-        CUR_SEV_MAX = 1.0
-        cer, exact = eval_holdout(model, device, ho)
+        score, cer = eval_holdout(model, device, ho)
         CUR_SEV_MAX = saved_sev
         msg = ""
-        if cer < best[0]:
-            best = (cer, ep)
+        if score > best[0]:
+            best = (score, ep)
             torch.save({"model": model.state_dict(), "epoch": ep, "cer": cer,
-                        "exact": exact, "holdout_folders": [FOLDERS[i] for i in ho],
+                        "exact": score, "select_score": score,
+                        "holdout_folders": [FOLDERS[i] for i in ho],
                         "chars": SD.CHARS, "img_h": SD.IMG_H, "img_w": SD.IMG_W},
                        args.out)
             msg = "  <- best, saved"
         if ep % 5 == 0 or msg:
             print(f"epoch {ep:>3}  sev<={saved_sev:>4.2f}  "
                   f"loss {tot/steps_per_epoch:>7.3f}  "
-                  f"holdout CER {cer:>6.3f}  exact {100*exact:>5.1f}%  "
+                  f"holdout db-id {100*score:>5.1f}%  CER {cer:>6.3f}  "
                   f"({time.perf_counter()-t0:>4.0f}s){msg}", flush=True)
 
-    print(f"\nbest holdout CER {best[0]:.3f} at epoch {best[1]}")
+    print(f"\nbest holdout db-id {100*best[0]:.1f}% at epoch {best[1]}")
     print(f"saved {args.out}")
 
 

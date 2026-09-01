@@ -1,0 +1,15 @@
+{
+  "n": 52,
+  "heldout": {
+    "DINO only": 22,
+    "fixed alpha": 26,
+    "switch on card@500x730": 25,
+    "switch on card@224": 25,
+    "switch on title strip": 25
+  },
+  "auc": {
+    "card@500x730": 0.7151515151515152,
+    "card@224": 0.6954545454545454,
+    "title strip": 0.7310606060606061
+  }
+}

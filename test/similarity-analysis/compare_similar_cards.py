@@ -58,6 +58,12 @@ ap.add_argument("--lora",       default="savedModels/dino_lora_holdout.pth")
 ap.add_argument("--no-show",    action="store_true")
 ap.add_argument("--aggregate",  type=int, default=0,
                 help="Skip the viewer; tabulate over N random cards instead")
+ap.add_argument("--select-with", choices=("frozen", "lora"), default="frozen",
+                help="Embedding used to CHOOSE neighbours. Default frozen: the "
+                     "fine-tuned space compresses all similarities into a narrow "
+                     "band (median 0.949, p99 0.983 over the whole database), so "
+                     "its top-ranked neighbours are barely above what a random "
+                     "card scores and look semantically arbitrary.")
 ap.add_argument("--out",        default=os.path.join(HERE, "results"))
 args = ap.parse_args()
 os.makedirs(args.out, exist_ok=True)
@@ -108,6 +114,28 @@ def load_index(index_path, meta_path):
 print("loading index...", flush=True)
 VEC, KEYS, PATHS, NAMES = load_index(args.index, args.meta)
 print(f"  {len(KEYS)} cards")
+
+# Selection embedding, aligned to the KEYS order above. The two indexes hold
+# slightly different row counts (placeholder removal dropped a different number
+# from each), so they are matched by card key rather than by position.
+SELECT_VEC_RAW = None
+if args.select_with == "frozen" and "lora" in args.index:
+    base_index, base_meta = "savedModels/dino_index.faiss", "savedModels/dino_meta.json"
+    if os.path.exists(base_index) and os.path.exists(base_meta):
+        bv, bk, _, _ = load_index(base_index, base_meta)
+        pos = {k: n for n, k in enumerate(bk)}
+        rows = [pos.get(k) for k in KEYS]
+        keep = [n for n, r in enumerate(rows) if r is not None]
+        aligned = np.zeros((len(KEYS), bv.shape[1]), np.float32)
+        aligned[keep] = bv[[rows[n] for n in keep]]
+        SELECT_VEC_RAW = aligned
+        missing = len(KEYS) - len(keep)
+        print(f"  selecting neighbours with the FROZEN embedding"
+              + (f" ({missing} cards absent from it)" if missing else ""))
+    else:
+        print("  frozen index not found; selecting with the shipped embedding")
+if SELECT_VEC_RAW is None:
+    print(f"  selecting neighbours with the shipped ({args.select_with}) embedding")
 
 from yugioh_utils import DINOv2Extractor
 
@@ -165,23 +193,44 @@ def sharpness(img):
 # ---------------------------------------------------------------------------
 # Choose groups
 # ---------------------------------------------------------------------------
+SELECT_VEC = SELECT_VEC_RAW
+
+
 def neighbours_of(i, k):
-    sims = VEC @ VEC[i]
+    """
+    Nearest neighbours in the SELECTION embedding, with each similarity also
+    expressed as a percentile of that card's similarity to the whole database.
+    The percentile is the honest number: a raw 0.98 is the 99th percentile in the
+    fine-tuned space but the 100th in the frozen one, so the raw value alone says
+    nothing about how close a match really is.
+    """
+    V = SELECT_VEC if SELECT_VEC is not None else VEC
+    sims = V @ V[i]
     sims[i] = -1
     order = np.argsort(-sims)[:k]
-    return [(int(j), float(sims[j])) for j in order]
+    ref = sims[sims > -1]
+    med, p99 = float(np.median(ref)), float(np.percentile(ref, 99))
+    # Report the lead over the p99 of the whole database rather than a raw
+    # percentile: the top few of 14k cards all round to p100, which says nothing.
+    return [(int(j), float(sims[j]), float(sims[j]) - p99) for j in order], med, p99
 
 
 groups = []
 if args.card:
-    q = args.card.lower().replace(" ", "-")
-    hits = [i for i, n in enumerate(NAMES) if q in n.lower()]
-    if not hits:
-        hits = [i for i, k in enumerate(KEYS) if q in k]
+    q = args.card.lower().replace(" ", "-").strip("-")
+    exact = [i for i, k in enumerate(KEYS) if k == q]
+    prefix = [i for i, k in enumerate(KEYS) if k.startswith(q)]
+    loose = [i for i, k in enumerate(KEYS) if q in k]
+    hits = exact or prefix or loose
     if not hits:
         print(f"no card matching {args.card!r}")
         sys.exit(1)
     groups = [hits[0]]
+    if not exact and len(loose) > 1:
+        print(f"note: {args.card!r} is not an exact card name; "
+              f"{len(loose)} cards contain it. Using {NAMES[groups[0]]}.")
+        print("      others include: "
+              + ", ".join(KEYS[i] for i in loose[:5] if i != groups[0]))
     print(f"centre card: {NAMES[groups[0]]}")
 else:
     # Most confusable = highest similarity to any other card. Sampled, because
@@ -190,9 +239,10 @@ else:
     samp = rng.choice(len(KEYS), size=min(2500, len(KEYS)), replace=False)
     best = []
     for i in samp:
-        s = VEC @ VEC[i]
-        s[i] = -1
-        best.append((float(s.max()), int(i)))
+        Vs = SELECT_VEC if SELECT_VEC is not None else VEC
+        sv = Vs @ Vs[i]
+        sv[i] = -1
+        best.append((float(sv.max()), int(i)))
     best.sort(reverse=True)
     groups = [i for _, i in best[:args.groups]]
     print(f"auto-selected {len(groups)} most-confusable groups "
@@ -211,8 +261,8 @@ def analyse(i, k):
     against sim(clean, clean) for the neighbours, which is apples to oranges and
     made the margins meaningless. Both terms must share the same query.
     """
-    nb = neighbours_of(i, k)
-    ids = [i] + [j for j, _ in nb]
+    nb, med, p99 = neighbours_of(i, k)
+    ids = [i] + [j for j, _, _ in nb]
     v = {vid: views(PATHS[vid]) for vid in ids}
 
     per_emb = {}
@@ -220,9 +270,9 @@ def analyse(i, k):
         e = {vid: {kk: embed(im, which) for kk, im in v[vid].items()}
              for vid in ids}
         rows = []
-        for j, idx_sim in nb:
+        for j, idx_sim, idx_pct in nb:
             rows.append({
-                "name": NAMES[j], "index_sim": idx_sim,
+                "name": NAMES[j], "index_sim": idx_sim, "index_pct": idx_pct,
                 # sharp query against the clean index: intrinsic confusability
                 "card_sharpq": float(e[i]["card"] @ e[j]["card"]),
                 "art_sharpq":  float(e[i]["art"] @ e[j]["art"]),
@@ -238,14 +288,19 @@ def analyse(i, k):
             "true_blurq_art": float(e[i]["art_blur"] @ e[i]["art"]),
         }
     main = "lora" if "lora" in per_emb else "frozen"
-    return v, per_emb[main]["rows"], per_emb, nb
+    return v, per_emb[main]["rows"], per_emb, nb, (med, p99)
 
 
-def print_analysis(i, per_emb, nb):
+def print_analysis(i, per_emb, nb, dist=None):
     print(f"\n{'='*94}")
     print(f"{NAMES[i]}")
     print(f"  blur sigma {BLUR}, downscale {args.downscale}x")
     print(f"  retrieval modelled as BLURRED query vs CLEAN index")
+    if dist:
+        print(f"  neighbours chosen with the {args.select_with} embedding, whose "
+              f"similarity over the whole database has")
+        print(f"    median {dist[0]:.4f} and p99 {dist[1]:.4f} — a raw score near "
+              f"the median is NOT a close match")
     print(f"{'='*94}")
 
     for which, d in per_emb.items():
@@ -274,7 +329,7 @@ def print_analysis(i, per_emb, nb):
 # ---------------------------------------------------------------------------
 # Panel
 # ---------------------------------------------------------------------------
-def build_panel(i, v, rows, nb):
+def build_panel(i, v, rows, nb, dist=None):
     """`v` is the {card_id: views} map from analyse(), so nothing is recomputed."""
     CW, CH = 200, 292          # card thumb
     AW, AH = 200, 146          # art thumb
@@ -295,12 +350,15 @@ def build_panel(i, v, rows, nb):
         cv2.putText(canvas, t, (x, y), cv2.FONT_HERSHEY_SIMPLEX, scale, col, 1,
                     cv2.LINE_AA)
 
-    cv2.putText(canvas, f"{NAMES[i]}   (blur sigma {BLUR}, {args.downscale}x downscale)",
-                (pad, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (0, 0, 0), 1, cv2.LINE_AA)
+    hdr = f"{NAMES[i]}   (blur sigma {BLUR}, {args.downscale}x downscale)"
+    if dist:
+        hdr += f"   [{args.select_with} similarity: db median {dist[0]:.3f}, p99 {dist[1]:.3f}]"
+    cv2.putText(canvas, hdr, (pad, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.52,
+                (0, 0, 0), 1, cv2.LINE_AA)
     label("left = clean, right = blurred   |   n/space next, p prev, s save, q quit",
           pad, 44, 0.42, (110, 110, 110))
 
-    all_ids = [i] + [j for j, _ in nb]
+    all_ids = [i] + [j for j, _, _ in nb]
 
     for c, vid in enumerate(all_ids):
         gx = pad + (c % 3) * col_w
@@ -312,7 +370,8 @@ def build_panel(i, v, rows, nb):
         put(vv["art_blur"], gx + AW + pad, gy + CH + 6, AW, AH)
 
         ty = gy + CH + AH + 26
-        tag = "QUERY" if vid == i else f"sim {nb[c-1][1]:.4f}"
+        tag = ("QUERY" if vid == i
+               else f"sim {nb[c-1][1]:.4f}  (p99{nb[c-1][2]:+.3f})")
         label(f"{tag}  {NAMES[vid][:34]}", gx, ty, 0.44,
               (0, 110, 0) if vid == i else (0, 0, 160))
         if vid != i:
@@ -337,7 +396,7 @@ def aggregate(n):
     picks = rng.choice(len(KEYS), size=min(n, len(KEYS)), replace=False)
     acc = {}
     for c, i in enumerate(picks, 1):
-        _, _, per_emb, _ = analyse(int(i), args.neighbours)
+        _, _, per_emb, _, _ = analyse(int(i), args.neighbours)
         for which, d in per_emb.items():
             a = acc.setdefault(which, {k: [] for k in
                                        ("card_sharp", "card_blur",
@@ -381,9 +440,9 @@ def main():
     idx = 0
     while 0 <= idx < len(groups):
         i = groups[idx]
-        v, rows, per_emb, nb = analyse(i, args.neighbours)
-        print_analysis(i, per_emb, nb)
-        panel = build_panel(i, v, rows, nb)
+        v, rows, per_emb, nb, dist = analyse(i, args.neighbours)
+        print_analysis(i, per_emb, nb, dist)
+        panel = build_panel(i, v, rows, nb, dist)
         out = os.path.join(args.out, f"group_{KEYS[i]}.png")
         cv2.imwrite(out, panel)
         print(f"\n  panel -> {out}")

@@ -58,6 +58,13 @@ ap.add_argument("--lora",       default="savedModels/dino_lora_holdout.pth")
 ap.add_argument("--no-show",    action="store_true")
 ap.add_argument("--aggregate",  type=int, default=0,
                 help="Skip the viewer; tabulate over N random cards instead")
+ap.add_argument("--no-center", action="store_true",
+                help="Do not mean-centre before choosing neighbours. Centring is "
+                     "on by default: every card shares a large common-mode "
+                     "component (mean similarity between RANDOM cards is 0.678), "
+                     "so raw cosines sit on a high floor and unrelated cards look "
+                     "similar. Subtracting the dataset mean drops that floor to "
+                     "0.003 and makes the numbers readable.")
 ap.add_argument("--select-with", choices=("frozen", "lora"), default="frozen",
                 help="Embedding used to CHOOSE neighbours. Default frozen: the "
                      "fine-tuned space compresses all similarities into a narrow "
@@ -136,6 +143,19 @@ if args.select_with == "frozen" and "lora" in args.index:
         print("  frozen index not found; selecting with the shipped embedding")
 if SELECT_VEC_RAW is None:
     print(f"  selecting neighbours with the shipped ({args.select_with}) embedding")
+    SELECT_VEC_RAW = np.asarray(VEC, np.float32)
+
+if not args.no_center:
+    # Remove the shared "it is a Yu-Gi-Oh card" direction. The frame, title bar,
+    # level stars and text box are identical across cards and dominate the pixels,
+    # which puts a floor of ~0.68 under every pair. Ablation showed the frame sets
+    # that FLOOR (random cards score 0.854 on frame alone) while the artwork sets
+    # the RANKING (art-only ordering matches the full-card ordering exactly,
+    # frame-only ordering does not match it at all).
+    _mu = SELECT_VEC_RAW.mean(0)
+    _c = SELECT_VEC_RAW - _mu
+    SELECT_VEC_RAW = _c / np.maximum(1e-9, np.linalg.norm(_c, axis=1, keepdims=True))
+    print("  mean-centred for selection (floor 0.678 -> 0.003)")
 
 from yugioh_utils import DINOv2Extractor
 

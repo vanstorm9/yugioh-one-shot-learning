@@ -2,6 +2,7 @@ cardDatabase/
 cardDatabaseFull/
 savedModels/*
 !savedModels/*.calib.json
+!savedModels/registry.jsonl
 runs/
 detection_dataset/
 yolov8n.pt
@@ -161,3 +162,12 @@ test/**/output/*.png
 # Strip-recogniser training cache and checkpoints (regenerable / large)
 test/strip-recognizer/strip_cache.npz
 test/strip-recognizer/*.pth
+
+# YGOPRODeck cardinfo dump: 20 MB, refetched on demand
+test/**/results/cardinfo.json
+
+# Detector data (generated / YouTube frames)
+detection_dataset_v3/
+detection_val/
+detection_mats/
+detection_stream/

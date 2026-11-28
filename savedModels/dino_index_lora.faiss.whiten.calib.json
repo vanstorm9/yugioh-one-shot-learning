@@ -1,0 +1,11 @@
+{
+  "conditions": [
+    {
+      "signal": "sim",
+      "threshold": 0.40
+    }
+  ],
+  "alpha": 0.6,
+  "embedding": "dinov2-base + LoRA/ArcFace (dino_lora_holdout.pth), PCA-whitened d=768 p=0.5",
+  "note": "Fit on test-vid/0.mp4 + 1.mp4 (in-sample): 99.7% / 100% of shown detections are cards in the clip, 0 label switches per card track; 0.30 lets couch/wall boxes through"
+}

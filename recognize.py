@@ -270,10 +270,11 @@ class CardRecognizer:
         # for ocr_memory_frames calls.
         self.ocr_memory_frames = ocr_memory_frames
         self._ocr_mem, self._frame = [], 0
-        # Running per-crop embedding cost and the rest of the frame's cost (ms),
-        # from which the frame budget derives how many crops fit.
+        # Crops embedded per frame, steered by measured frame time: one fewer
+        # after an over-budget frame, one more when well under, so a lone spike
+        # costs one crop for one frame.
         self.frame_budget_ms = frame_budget_ms
-        self._emb_mem, self._crop_ms, self._fixed_ms = [], 7.0, 25.0
+        self._emb_mem, self._room = [], 4
         if use_title_ocr and not self.use_title_ocr:
             print("  Title OCR unavailable (no Tesseract) — stage 1 only")
         elif self.use_title_ocr:
@@ -397,13 +398,15 @@ class CardRecognizer:
 
     # ------------------------------------------------------------------
 
-    def recognize(self, image):
+    def recognize(self, image, yolo_results=None):
         """
         Run detection + recognition on one image.
 
         Parameters
         ----------
         image : str (path) or numpy BGR array
+        yolo_results : detector output for this image, if already computed
+            (e.g. on a capture thread); otherwise the detector runs here
 
         Returns
         -------
@@ -424,12 +427,13 @@ class CardRecognizer:
         else:
             img_bgr = image
         self._frame += 1
-        t_frame, t_emb = time.perf_counter(), 0.0
+        t_frame = time.perf_counter()
         self._ocr_mem = [m for m in self._ocr_mem
                          if self._frame - m["seen"] <= self.ocr_memory_frames]
 
         # ---- Stage 1: YOLO detect ----------------------------------------
-        yolo_results = self.detector(img_bgr, conf=self.yolo_conf, verbose=False)
+        if yolo_results is None:
+            yolo_results = self.detector(img_bgr, conf=self.yolo_conf, verbose=False)
         detections   = []
 
         if not yolo_results:
@@ -479,7 +483,7 @@ class CardRecognizer:
                 if m is not None and _iou(m["box"], card[3]) > 0.5 and len(m["embs"]) == len(card[4]):
                     matched[ci] = m
                     prev.remove(m)
-            room = max(1, int((self.frame_budget_ms - self._fixed_ms) / self._crop_ms))
+            room = self._room
             todo, used = [], 0
             for ci in sorted(range(len(cards)),
                              key=lambda ci: (ci in matched, -matched[ci]["age"] if ci in matched else 0)):
@@ -494,10 +498,7 @@ class CardRecognizer:
         all_crops = [c for ci in todo for c in cards[ci][4]]
         if all_crops and self.tta_copies == 0:
             try:
-                t_emb = time.perf_counter()
                 embs = self.extractor.extract_arrays(all_crops)
-                t_emb = time.perf_counter() - t_emb
-                self._crop_ms = 0.8 * self._crop_ms + 0.2 * 1000 * t_emb / len(all_crops)
             except Exception as e:
                 print(f"  Warning: batched embedding failed, embedding per crop: {e}")
         card_embs_of, start = {}, 0
@@ -675,8 +676,11 @@ class CardRecognizer:
             })
 
         if self.frame_budget_ms and cards:
-            frame_ms = 1000 * (time.perf_counter() - t_frame - t_emb)
-            self._fixed_ms = 0.8 * self._fixed_ms + 0.2 * frame_ms
+            frame_ms = 1000 * (time.perf_counter() - t_frame)
+            if frame_ms > self.frame_budget_ms:
+                self._room = max(1, self._room - 1)
+            elif frame_ms < 0.85 * self.frame_budget_ms and len(all_crops) >= self._room:
+                self._room += 1
         return detections
 
     # ------------------------------------------------------------------

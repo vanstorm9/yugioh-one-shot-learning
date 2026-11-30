@@ -16,6 +16,8 @@ Usage:
 import argparse
 import json
 import os
+import queue
+import threading
 import time
 import cv2
 
@@ -108,6 +110,17 @@ def main():
         clean_path = base + "_clean" + ext
         writer_clean = cv2.VideoWriter(clean_path, fourcc, fps_in, (w, h))
 
+        # 1080p MP4 encoding costs ~12 ms a frame, so it runs off the main loop.
+        write_q = queue.Queue(maxsize=8)
+
+        def write_frames():
+            while (item := write_q.get()) is not None:
+                writer.write(item[0])
+                writer_clean.write(item[1])
+
+        write_thread = threading.Thread(target=write_frames, daemon=True)
+        write_thread.start()
+
     detections   = []
     tracks       = []
     frame_log    = []
@@ -116,19 +129,41 @@ def main():
     t_fps        = time.perf_counter()
     fps_counter  = 0
 
+    # Capture and detection run on their own thread (CPU) while the main loop
+    # embeds the previous frame (GPU). A live camera keeps only the newest
+    # frame so a slow iteration never queues up latency; a file drops nothing.
+    live = isinstance(source, int)
+    frames_q = queue.Queue(maxsize=1 if live else 2)
+
+    def produce():
+        while True:
+            ret, frame = cap.read()
+            if not ret:
+                frames_q.put(None)
+                return
+            item = (frame, recognizer.detector(frame, conf=recognizer.yolo_conf, verbose=False))
+            if live and frames_q.full():
+                try:
+                    frames_q.get_nowait()
+                except queue.Empty:
+                    pass
+            frames_q.put(item)
+
+    threading.Thread(target=produce, daemon=True).start()
     print("Press 'q' to quit.")
 
     while True:
-        ret, frame = cap.read()
-        if not ret:
+        item = frames_q.get()
+        if item is None:
             break
+        frame, yolo_res = item
 
         # Run inference on every (skip_frames+1)-th frame
         if frame_idx % (args.skip_frames + 1) == 0:
             # The recognizer's calibrated gate (per-index signal + threshold,
             # plus the OCR rescue arm) decides what is displayable; annotate()
             # draws gated detections as a "hold steady" hint.
-            detections = [d for d in recognizer.recognize(frame)
+            detections = [d for d in recognizer.recognize(frame, yolo_res)
                           if not d.get("show", True)
                           or (d["predictions"]
                               and d["predictions"][0]["score"] >= args.min_score)]
@@ -168,9 +203,7 @@ def main():
                     cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 80), 2, cv2.LINE_AA)
 
         if writer:
-            writer.write(annotated)
-        if writer_clean:
-            writer_clean.write(frame)
+            write_q.put((annotated, frame))
         if args.log_json:
             frame_log.append([{"box": d["box"], "label": d["predictions"][0]["card_name"],
                                "sim": d["sim"], "gate": d.get("gate")}
@@ -187,6 +220,8 @@ def main():
         with open(args.log_json, "w") as f:
             json.dump(frame_log, f)
     if writer:
+        write_q.put(None)
+        write_thread.join()
         writer.release()
         print(f"Saved annotated video to {args.save}")
     if writer_clean:

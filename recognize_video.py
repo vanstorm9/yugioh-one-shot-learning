@@ -14,12 +14,13 @@ Usage:
 """
 
 import argparse
+import json
 import os
 import time
 import cv2
 
 from recognize import (CardRecognizer, YOLO_WEIGHTS, INDEX_PATH, META_PATH,
-                       TOP_K, YOLO_CONF, LORA_CKPT)
+                       TOP_K, YOLO_CONF, LORA_CKPT, _card_key, _iou)
 
 
 def parse_source(source_str):
@@ -52,6 +53,18 @@ def main():
     ap.add_argument("--lora-checkpoint", default=LORA_CKPT,
                     help="LoRA checkpoint matching --index. Pass '' for the frozen "
                          "base model, and point --index/--meta at the base index too.")
+    ap.add_argument("--hold", type=int, default=10,
+                    help="Frames a confident label stays valid for a gated detection of the "
+                         "same card, if it is still in that detection's top-k (0=off)")
+    ap.add_argument("--log-json", help="Write each frame's displayed detections here")
+    ap.add_argument("--frame-budget-ms", type=float, default=60,
+                    help="Recognition time per frame to stay within (0=off); cards beyond it "
+                         "reuse their last embedding, round-robin")
+    ap.add_argument("--ocr", choices=["on", "off"], default="off",
+                    help="Title OCR. Off by default: at the current gate it changed no video "
+                         "outcome while costing ~70%% of frame time; re-check after a gate retune")
+    ap.add_argument("--whiten", action="store_true",
+                    help="PCA-whiten gallery and queries; gate from <index>.whiten.calib.json")
     args = ap.parse_args()
 
     recognizer = CardRecognizer(
@@ -63,6 +76,10 @@ def main():
         yolo_conf       = args.yolo_conf,
         tta_copies      = args.tta_copies,
         rerank_k        = args.rerank_k,
+        whiten          = args.whiten,
+        use_title_ocr   = args.ocr == "on",
+        ocr_memory_frames = 3,
+        frame_budget_ms = args.frame_budget_ms,
     )
 
     source = parse_source(args.source)
@@ -74,6 +91,14 @@ def main():
     w       = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     h       = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
+    # Webcams report a rate that is simply wrong through AVFoundation: the built-in
+    # camera claims 5 fps while delivering 26, the C920 claims 15 while delivering
+    # 30. Only saved-video metadata depends on this, but a bogus value makes
+    # recordings play back 5x slow and misleads any later timing analysis (it made
+    # test-vid/*.mp4 look like 200ms frames when they are ~38ms).
+    if isinstance(source, int) and fps_in < 20:
+        fps_in = 30.0
+
     writer       = None
     writer_clean = None
     if args.save:
@@ -84,6 +109,8 @@ def main():
         writer_clean = cv2.VideoWriter(clean_path, fourcc, fps_in, (w, h))
 
     detections   = []
+    tracks       = []
+    frame_log    = []
     frame_idx    = 0
     fps_display  = 0.0
     t_fps        = time.perf_counter()
@@ -105,6 +132,22 @@ def main():
                           if not d.get("show", True)
                           or (d["predictions"]
                               and d["predictions"][0]["score"] >= args.min_score)]
+            # Blurry frames of a card that was just identified often still rank it
+            # top-3 at low similarity; reuse that label rather than flicker to "unclear".
+            for d in detections:
+                t = max((t for t in tracks if frame_idx - t["seen"] <= 3),
+                        key=lambda t: _iou(t["box"], d["box"]), default=None)
+                if t is None or _iou(t["box"], d["box"]) <= 0.3:
+                    t = {"label": None, "label_f": -1}
+                    tracks.append(t)
+                t["box"], t["seen"] = d["box"], frame_idx
+                keys = [_card_key(p["card_name"]) for p in d["predictions"]]
+                if d.get("show", True) and keys:
+                    t["label"], t["label_f"] = keys[0], frame_idx
+                elif (t["label"] in keys and frame_idx - t["label_f"] <= args.hold):
+                    d["predictions"].insert(0, d["predictions"].pop(keys.index(t["label"])))
+                    d["show"], d["gate"] = True, "track"
+            tracks = [t for t in tracks if frame_idx - t["seen"] <= 3]
 
         annotated = recognizer.annotate(frame, detections, show_score=True)
 
@@ -128,6 +171,10 @@ def main():
             writer.write(annotated)
         if writer_clean:
             writer_clean.write(frame)
+        if args.log_json:
+            frame_log.append([{"box": d["box"], "label": d["predictions"][0]["card_name"],
+                               "sim": d["sim"], "gate": d.get("gate")}
+                              for d in detections if d.get("show", True) and d["predictions"]])
 
         cv2.imshow("YuGiOh Recognizer", annotated)
         if cv2.waitKey(1) & 0xFF == ord("q"):
@@ -136,6 +183,9 @@ def main():
         frame_idx += 1
 
     cap.release()
+    if args.log_json:
+        with open(args.log_json, "w") as f:
+            json.dump(frame_log, f)
     if writer:
         writer.release()
         print(f"Saved annotated video to {args.save}")

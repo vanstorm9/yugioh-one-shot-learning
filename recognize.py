@@ -12,6 +12,7 @@ Usage:
 """
 
 import os
+import time
 import json
 import random
 import argparse
@@ -103,6 +104,36 @@ def load_calibration(index_path):
     return calib
 
 
+def _rectify(img_bgr, quad):
+    """Warp an oriented-box quad to an upright portrait crop (long side vertical)."""
+    q = np.float32(quad)
+    x, y = q[:, 0], q[:, 1]
+    if np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y) < 0:   # keep it unmirrored
+        q = q[::-1]
+    if np.linalg.norm(q[0] - q[1]) > np.linalg.norm(q[1] - q[2]):
+        q = np.roll(q, -1, axis=0)
+    w = int(round(np.linalg.norm(q[0] - q[1])))
+    h = int(round(np.linalg.norm(q[1] - q[2])))
+    dst = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
+    return cv2.warpPerspective(img_bgr, cv2.getPerspectiveTransform(q, dst), (max(w, 1), max(h, 1)))
+
+
+def gallery_sha256(index, meta):
+    """Fingerprint of the gallery a re-rank table was built from."""
+    import hashlib
+    h = hashlib.sha256(index.reconstruct_n(0, index.ntotal).tobytes())
+    h.update("\n".join(m["card_name"] for m in meta).encode())
+    return h.hexdigest()
+
+
+def _iou(a, b):
+    iw = max(0, min(a[2], b[2]) - max(a[0], b[0]))
+    ih = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    inter = iw * ih
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return inter / union if union > 0 else 0.0
+
+
 def _card_key(card_folder):
     """'Arcana-Knight-Joker-0-6150044' -> 'arcana-knight-joker' (variant-agnostic)"""
     parts = card_folder.split("-")
@@ -113,7 +144,7 @@ def _card_key(card_folder):
 # ---------------------------------------------------------------------------
 # Defaults — override via CLI or CardRecognizer constructor
 # ---------------------------------------------------------------------------
-YOLO_WEIGHTS = "/opt/homebrew/runs/detect/card_yolov8n_v2/weights/best.pt"
+YOLO_WEIGHTS = "./savedModels/detector_yolov8n_v2.pt"
 # The LoRA/ArcFace index measured strictly better once calibrated: identical
 # coverage (37/52 shown) but 37 correct versus 35, and 5/5 rather than 3/5 on the
 # blurry video crops. Frozen-base equivalents are kept alongside for A/B:
@@ -168,6 +199,9 @@ class CardRecognizer:
         ocr_skip_gap_ratio = 0.60,   # skip OCR when retrieval is this decisive
         gate_enabled    = True,
         gate_conditions = None,   # None -> take from the index's calibration
+        whiten          = False,
+        ocr_memory_frames = 0,    # video only: reuse title reads per card position
+        frame_budget_ms = 0,      # video only: cap per-frame embedding to fit this
     ):
         from ultralytics import YOLO
 
@@ -179,6 +213,18 @@ class CardRecognizer:
         with open(meta_path) as f:
             self.meta = json.load(f)
         print(f"  Index ready: {self.index.ntotal} vectors")
+        # PCA-whitening (eval_whiten.py, d=768 p=0.5) re-inflates the axes ArcFace
+        # squashed; it must run before torch loads, since faiss after torch segfaults on macOS.
+        self.whiten_W = None
+        if whiten:
+            vec = self.index.reconstruct_n(0, self.index.ntotal)
+            fit = vec[np.random.default_rng(0).choice(len(vec), min(40000, len(vec)), replace=False)]
+            self.whiten_mean = fit.mean(axis=0, dtype=np.float64)
+            val, U = np.linalg.eigh(np.cov((fit - self.whiten_mean).T))
+            self.whiten_W = (U / np.sqrt(val + 1e-6)).astype(np.float32)
+            self.index = faiss.IndexFlatIP(vec.shape[1])
+            self.index.add(self._whiten(vec))
+            print("  Whitened gallery")
         # Distinct card names, so OCR can search the whole database rather than
         # only the retrieval candidates. Top-K matching capped stage 2 at stage-1
         # recall, and cards like Arcana Knight Joker sit past rank 1000 on blurry
@@ -193,19 +239,41 @@ class CardRecognizer:
         self.yolo_conf  = yolo_conf
         self.tta_copies = tta_copies   # 0 = disabled (measured best)
         self.rerank_k   = rerank_k     # 0 = disabled
+        self._gallery_nn = {}          # gallery idx -> (vec, neighbour set, k-th score)
+        # Offline neighbour table from build_rerank_table.py, used only if it was
+        # built from exactly this gallery (vectors and label order).
+        self._nn_table = None
+        self._gallery_t = None
+        table_path = f"{index_path}.nn{rerank_k}.npz"
+        if rerank_k > 0 and os.path.exists(table_path):
+            t = np.load(table_path)
+            if str(t["gallery_sha256"]) == gallery_sha256(self.index, self.meta):
+                self._nn_table = (t["ids"], t["kth"])
+                print(f"  Re-rank table loaded: {table_path}")
+            else:
+                print(f"  Warning: {table_path} does not match the index; rebuild it")
 
         # Calibration is a property of the INDEX, because which confidence signal
         # works depends on the embedding that built it. ArcFace compresses the
         # neighbourhood, which makes every margin-based signal unusable while
         # leaving `sim` fine, so signal, threshold and blend weight all move
         # together with the index.
-        calib = load_calibration(index_path)
+        calib = load_calibration(index_path + (".whiten" if whiten else ""))
 
         # Stage 2 — read the card name. Silently disabled without Tesseract.
         self.use_title_ocr  = use_title_ocr and title_ocr.available()
         self.title_alpha    = calib["alpha"] if title_alpha is None else title_alpha
         self.ocr_candidates = ocr_candidates
         self.ocr_skip_gap_ratio = ocr_skip_gap_ratio
+        # Consecutive recognize() calls are assumed to be frames of one video:
+        # a title read is kept per card position until that box goes unseen
+        # for ocr_memory_frames calls.
+        self.ocr_memory_frames = ocr_memory_frames
+        self._ocr_mem, self._frame = [], 0
+        # Running per-crop embedding cost and the rest of the frame's cost (ms),
+        # from which the frame budget derives how many crops fit.
+        self.frame_budget_ms = frame_budget_ms
+        self._emb_mem, self._crop_ms, self._fixed_ms = [], 7.0, 25.0
         if use_title_ocr and not self.use_title_ocr:
             print("  Title OCR unavailable (no Tesseract) — stage 1 only")
         elif self.use_title_ocr:
@@ -222,6 +290,10 @@ class CardRecognizer:
               f"  (OCR rescue at ratio >= {title_ocr.OCR_TRUST_RATIO})")
 
     # ------------------------------------------------------------------
+
+    def _whiten(self, x):
+        y = ((x - self.whiten_mean) @ self.whiten_W).astype(np.float32)
+        return y / (np.linalg.norm(y, axis=-1, keepdims=True) + 1e-12)
 
     def _tta_embed(self, crop_bgr):
         """
@@ -247,6 +319,18 @@ class CardRecognizer:
         norm = np.linalg.norm(avg)
         return (avg / norm).astype(np.float32) if norm > 0 else avg.astype(np.float32)
 
+    def _search(self, query_vec, k):
+        """Exhaustive inner-product search; on the extractor's GPU for a flat IP index."""
+        if not (isinstance(self.index, faiss.IndexFlatIP) and self.extractor.device != "cpu"):
+            return self.index.search(query_vec, k=k)
+        import torch
+        if self._gallery_t is None:
+            self._gallery_t = torch.from_numpy(
+                self.index.reconstruct_n(0, self.index.ntotal)).to(self.extractor.device)
+        q = torch.from_numpy(query_vec).to(self.extractor.device)
+        s, ix = torch.topk(q @ self._gallery_t.T, k, dim=1)
+        return s.cpu().numpy(), ix.cpu().numpy()
+
     def _rerank(self, query_vec, scores, indices):
         """
         k-Reciprocal re-ranking (Zhong et al., CVPR 2017), local variant.
@@ -270,13 +354,19 @@ class CardRecognizer:
         cand_nn_cache = {}   # cache per-candidate neighbor sets
 
         for cand_idx in indices[:k]:
-            cand_vec = self.index.reconstruct(int(cand_idx)).reshape(1, -1)
-            _, cand_nn = self.index.search(cand_vec, k=k)
-            cand_nn_set = set(cand_nn[0])
+            # A gallery vector's neighbours do not depend on the query, so they are memoised.
+            if cand_idx not in self._gallery_nn:
+                vec = self.index.reconstruct(int(cand_idx)).reshape(1, -1)
+                if self._nn_table is not None:
+                    nn_i, kth = self._nn_table[0][cand_idx], self._nn_table[1][cand_idx]
+                else:
+                    nn_s, nn_i = self._search(vec, k)
+                    nn_i, kth = nn_i[0], nn_s[0][-1]
+                self._gallery_nn[cand_idx] = (vec, set(nn_i), float(kth))
+            cand_vec, cand_nn_set, kth_score = self._gallery_nn[cand_idx]
             cand_nn_cache[cand_idx] = cand_nn_set
 
             # q is in candidate's top-k if its cosine sim >= the k-th score
-            kth_score = float(self.index.search(cand_vec, k=k)[0][0][-1])
             q_sim = float(np.dot(query_vec[0], cand_vec[0]))
             if q_sim >= kth_score:
                 reciprocal.add(cand_idx)
@@ -333,19 +423,34 @@ class CardRecognizer:
                 raise FileNotFoundError(f"Cannot read image: {image}")
         else:
             img_bgr = image
+        self._frame += 1
+        t_frame, t_emb = time.perf_counter(), 0.0
+        self._ocr_mem = [m for m in self._ocr_mem
+                         if self._frame - m["seen"] <= self.ocr_memory_frames]
 
         # ---- Stage 1: YOLO detect ----------------------------------------
         yolo_results = self.detector(img_bgr, conf=self.yolo_conf, verbose=False)
         detections   = []
 
-        if not yolo_results or yolo_results[0].boxes is None:
+        if not yolo_results:
+            return []
+        res = yolo_results[0]
+        if getattr(res, "obb", None) is not None:
+            quads      = res.obb.xyxyxyxy.cpu().numpy()
+            confs      = res.obb.conf.cpu().numpy()
+            boxes_xyxy = np.concatenate([quads.min(axis=1), quads.max(axis=1)], axis=1) \
+                if len(quads) else np.zeros((0, 4))
+        elif res.boxes is not None:
+            boxes_xyxy = res.boxes.xyxy.cpu().numpy()
+            confs      = res.boxes.conf.cpu().numpy()
+            quads      = [None] * len(boxes_xyxy)
+        else:
             return []
 
-        boxes_xyxy = yolo_results[0].boxes.xyxy.cpu().numpy()
-        confs      = yolo_results[0].boxes.conf.cpu().numpy()
-
         # ---- Stage 2: per-card recognition --------------------------------
-        for box_xyxy, yolo_conf in zip(boxes_xyxy, confs):
+        search_k = max(self.top_k, self.rerank_k * 2 + 10) if self.rerank_k > 0 else self.top_k * 10
+        cards = []
+        for box_xyxy, quad, yolo_conf in zip(boxes_xyxy, quads, confs):
             x1, y1, x2, y2 = map(int, box_xyxy)
             x1 = max(0, x1);  y1 = max(0, y1)
             x2 = min(img_bgr.shape[1], x2);  y2 = min(img_bgr.shape[0], y2)
@@ -353,22 +458,80 @@ class CardRecognizer:
             if x2 - x1 < 20 or y2 - y1 < 20:
                 continue
 
-            card_crop_bgr = img_bgr[y1:y2, x1:x2]
+            # An oriented box fixes the card's axis but not which end is up, so
+            # both upright readings are embedded and the better match is kept.
+            if quad is None:
+                crops = [img_bgr[y1:y2, x1:x2]]
+            else:
+                upright = _rectify(img_bgr, quad)
+                crops = [upright, cv2.rotate(upright, cv2.ROTATE_180)]
+            cards.append((box_xyxy, quad, yolo_conf, (x1, y1, x2, y2), crops))
 
-            # DINOv2 embedding (+ TTA averaging if enabled)
+        # Which cards to embed this frame. With a frame budget, only as many crops
+        # as fit are embedded: new cards first, then the stalest; the rest reuse
+        # the embedding cached at their position, and a new card that does not
+        # fit waits a frame.
+        todo, reuse = list(range(len(cards))), {}
+        if self.frame_budget_ms:
+            prev, matched = list(self._emb_mem), {}
+            for ci, card in enumerate(cards):
+                m = max(prev, key=lambda e: _iou(e["box"], card[3]), default=None)
+                if m is not None and _iou(m["box"], card[3]) > 0.5 and len(m["embs"]) == len(card[4]):
+                    matched[ci] = m
+                    prev.remove(m)
+            room = max(1, int((self.frame_budget_ms - self._fixed_ms) / self._crop_ms))
+            todo, used = [], 0
+            for ci in sorted(range(len(cards)),
+                             key=lambda ci: (ci in matched, -matched[ci]["age"] if ci in matched else 0)):
+                if used + len(cards[ci][4]) <= room or not todo:
+                    todo.append(ci)
+                    used += len(cards[ci][4])
+                elif ci in matched:
+                    reuse[ci] = matched[ci]
+
+        # Every crop to embed goes through DINOv2 in one batch.
+        embs = None
+        all_crops = [c for ci in todo for c in cards[ci][4]]
+        if all_crops and self.tta_copies == 0:
             try:
-                if self.tta_copies > 0:
-                    emb = self._tta_embed(card_crop_bgr)
-                else:
-                    emb = self.extractor.extract_array(card_crop_bgr)
+                t_emb = time.perf_counter()
+                embs = self.extractor.extract_arrays(all_crops)
+                t_emb = time.perf_counter() - t_emb
+                self._crop_ms = 0.8 * self._crop_ms + 0.2 * 1000 * t_emb / len(all_crops)
+            except Exception as e:
+                print(f"  Warning: batched embedding failed, embedding per crop: {e}")
+        card_embs_of, start = {}, 0
+        for ci in todo:
+            n = len(cards[ci][4])
+            card_embs_of[ci] = None if embs is None else embs[start:start + n]
+            start += n
+        if self.frame_budget_ms:
+            self._emb_mem = (
+                [{"box": cards[ci][3], "embs": card_embs_of[ci], "age": 0}
+                 for ci in todo if card_embs_of[ci] is not None]
+                + [{**m, "box": cards[ci][3], "age": m["age"] + 1} for ci, m in reuse.items()])
+            card_embs_of.update({ci: m["embs"] for ci, m in reuse.items()})
+
+        for ci, (box_xyxy, quad, yolo_conf, (x1, y1, x2, y2), crops) in enumerate(cards):
+            if ci not in card_embs_of:
+                continue   # new card over the frame budget: embedded next frame
+            card_embs = card_embs_of[ci]
+            best = None
+            try:
+                for j, crop in enumerate(crops):
+                    emb = (card_embs[j] if card_embs is not None
+                           else self._tta_embed(crop) if self.tta_copies > 0
+                           else self.extractor.extract_array(crop))
+                    query_vec = emb.reshape(1, -1).astype("float32")
+                    if self.whiten_W is not None:
+                        query_vec = self._whiten(query_vec)
+                    s, ix = self._search(query_vec, search_k)
+                    if best is None or s[0][0] > best[0][0][0]:
+                        best = (s, ix, crop, query_vec)
             except Exception as e:
                 print(f"  Warning: embedding failed for box {box_xyxy}: {e}")
                 continue
-
-            # Search top candidates — fetch enough for re-ranking window
-            search_k    = max(self.top_k, self.rerank_k * 2 + 10) if self.rerank_k > 0 else self.top_k * 10
-            query_vec   = emb.reshape(1, -1).astype("float32")
-            scores_raw, indices_raw = self.index.search(query_vec, k=search_k)
+            scores_raw, indices_raw, card_crop_bgr, query_vec = best
             scores  = scores_raw[0].copy()
             indices = indices_raw[0].copy()
 
@@ -407,11 +570,33 @@ class CardRecognizer:
                         for c in self.gate_conditions)
                 and conf.get("gap_ratio", 0.0) >= self.ocr_skip_gap_ratio
             )
+            mem = None
+            if self.ocr_memory_frames:
+                box = (x1, y1, x2, y2)
+                mem = max(self._ocr_mem, key=lambda m: _iou(m["box"], box), default=None)
+                if mem is None or _iou(mem["box"], box) <= 0.5:
+                    mem = {"decodes": []}
+                    self._ocr_mem.append(mem)
+                mem["box"], mem["seen"] = box, self._frame
             ocr_info = None
             if self.use_title_ocr and rank_list and not stage1_decisive:
                 cands = rank_list[:self.ocr_candidates]
+                prior = None
+                if mem and mem["decodes"]:
+                    keys = {title_ocr.card_name_key(c[0]) for c in cands}
+                    if mem["final"] and mem["key"] not in keys:
+                        mem["decodes"] = []   # confirmed card left the candidates: likely swapped
+                    else:
+                        prior = mem
                 ocr_info = title_ocr.identify(card_crop_bgr, [c[0] for c in cands],
-                                              all_names=self.all_card_names)
+                                              all_names=self.all_card_names, prior=prior)
+                if mem is not None and ocr_info["decodes"]:
+                    final = ocr_info["trusted"] or ocr_info["db_trusted"]
+                    key = (ocr_info["db_name"] if ocr_info["db_trusted"] else
+                           title_ocr.card_name_key(cands[ocr_info["index"]][0])
+                           if ocr_info["index"] >= 0 else None)
+                    mem.update(decodes=ocr_info["decodes"], sharpness=ocr_info["sharpness"],
+                               final=final, key=key)
                 if ocr_info["index"] >= 0:
                     _, _, ratios = title_ocr.match_candidates(
                         ocr_info["text"], [c[0] for c in cands])
@@ -443,14 +628,17 @@ class CardRecognizer:
             # even when retrieval never surfaced it as a candidate. Promote it to
             # the front so the displayed answer matches what was read.
             if ocr_info and ocr_info.get("db_trusted") and ocr_info.get("db_name"):
+                # db_name is a title_ocr.card_name_key (uppercase, no separators),
+                # so it must be compared with the same normalisation, not the
+                # lowercase-hyphen _card_key used for retrieval de-duplication.
                 want = ocr_info["db_name"]
                 hit = next((i for i, r in enumerate(rank_list)
-                            if _card_key(r[0]) == want), None)
+                            if title_ocr.card_name_key(r[0]) == want), None)
                 if hit is not None and hit != 0:
                     rank_list.insert(0, rank_list.pop(hit))
                 elif hit is None:
                     for j, mrow in enumerate(self.meta):
-                        if _card_key(mrow["card_name"]) == want:
+                        if title_ocr.card_name_key(mrow["card_name"]) == want:
                             rank_list.insert(0, (mrow["card_name"], float(sim),
                                                  mrow["abs_path"]))
                             break
@@ -475,6 +663,7 @@ class CardRecognizer:
 
             detections.append({
                 "box":        [x1, y1, x2, y2],
+                "quad":       None if quad is None else quad.tolist(),
                 "yolo_conf":  float(yolo_conf),
                 "predictions": predictions,
                 "sim":         float(sim),
@@ -485,6 +674,9 @@ class CardRecognizer:
                 "gate":        gate,
             })
 
+        if self.frame_budget_ms and cards:
+            frame_ms = 1000 * (time.perf_counter() - t_frame - t_emb)
+            self._fixed_ms = 0.8 * self._fixed_ms + 0.2 * frame_ms
         return detections
 
     # ------------------------------------------------------------------

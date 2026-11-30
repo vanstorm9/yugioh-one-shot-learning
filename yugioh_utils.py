@@ -221,6 +221,12 @@ class DINOv2Extractor:
         return self._pool(outputs.last_hidden_state).squeeze(0).cpu().numpy()
 
     @torch.no_grad()
+    def extract_arrays(self, bgr_list):
+        """Batch of BGR numpy crops -> (N, 768) numpy array, one forward pass."""
+        tensor = torch.cat([imgArrayToRGBTensor(c) for c in bgr_list]).to(self.device)
+        return self._pool(self.model(pixel_values=tensor).last_hidden_state).cpu().numpy()
+
+    @torch.no_grad()
     def extract_array(self, bgr_np):
         """Extract from a BGR numpy array (e.g. YOLO crop). Returns (768,) numpy array."""
         tensor = imgArrayToRGBTensor(bgr_np).to(self.device)

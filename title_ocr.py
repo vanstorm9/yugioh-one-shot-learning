@@ -186,20 +186,36 @@ def read_title_candidates(strip):
     """
     if not available():
         return []
+    # psm 13 (raw line) is not redundant: dropping it cost 3 of 33
+    # eval_real identifications. 6 (block) is what reads foil names.
+    jobs = [(img, psm) for img in _contrast_variants(strip) for psm in ("7", "13", "6")]
+
+    def decode(job):
+        try:
+            return _TESS.image_to_string(job[0], config=f"--psm {job[1]}").strip()
+        except Exception:
+            return ""
+
+    # Each decode is a separate Tesseract process, so they run concurrently;
+    # map() keeps the serial order, which the dedup below depends on.
     seen, out = set(), []
-    for img in _contrast_variants(strip):
-        # psm 13 (raw line) is not redundant: dropping it cost 3 of 33
-        # eval_real identifications. 6 (block) is what reads foil names.
-        for psm in ("7", "13", "6"):
-            try:
-                txt = _TESS.image_to_string(img, config=f"--psm {psm}").strip()
-            except Exception:
-                continue
-            n = normalise(txt)
-            if n and n not in seen:
-                seen.add(n)
-                out.append(txt)
+    for txt in _pool().map(decode, jobs):
+        n = normalise(txt)
+        if n and n not in seen:
+            seen.add(n)
+            out.append(txt)
     return out
+
+
+_POOL = None
+
+
+def _pool():
+    global _POOL
+    if _POOL is None:
+        from concurrent.futures import ThreadPoolExecutor
+        _POOL = ThreadPoolExecutor(max_workers=12)
+    return _POOL
 
 
 def read_title(strip):
@@ -253,6 +269,14 @@ MIN_DECODE_CHARS = 7
 # the sweep in test/ocr-cost/ shows 8 would skip 59% but leaves only 1.7 of
 # margin on 31 positive samples, which is not worth trading accuracy for.
 MIN_STRIP_SHARPNESS = 5.0
+
+# A new frame of an already-read card is only re-read when its title strip is
+# this much sharper than the one the stored decodes came from.
+PRIOR_RESHARPEN = 1.2
+
+# match_database is a pure function of (name list, text) and costs ~100 ms, while
+# video re-matches the same remembered decodes frame after frame.
+_DB_MATCHES = {}
 
 
 def match_database(ocr_text, all_names, min_ratio=0.80, min_margin=0.06):
@@ -315,14 +339,24 @@ def match_database(ocr_text, all_names, min_ratio=0.80, min_margin=0.06):
         scored.append((sm.ratio(), k))
     if not scored:
         return None, 0.0, 0.0, False
-    scored.sort(reverse=True)
-    best_r, best_n = scored[0]
-    second = scored[1][0] if len(scored) > 1 else 0.0
+    # Collapse to one entry per distinct card identity before measuring the
+    # margin. A card with several art variants (Arcana Knight Joker has two)
+    # appears in `pool` once per variant, all sharing a key and scoring
+    # identically, so counting them as separate matches drives the runner-up
+    # margin to 0.0 and voids an otherwise perfect read. The margin is meant to
+    # reject ambiguity between *different* cards, not between prints of one.
+    best_by_key = {}
+    for r, k in scored:
+        if r > best_by_key.get(k, -1.0):
+            best_by_key[k] = r
+    distinct = sorted(((r, k) for k, r in best_by_key.items()), reverse=True)
+    best_r, best_n = distinct[0]
+    second = distinct[1][0] if len(distinct) > 1 else 0.0
     margin = best_r - second
     return best_n, best_r, margin, (best_r >= min_ratio and margin >= min_margin)
 
 
-def identify(crop_bgr, candidate_names, all_names=None):
+def identify(crop_bgr, candidate_names, all_names=None, prior=None):
     """
     Full stage 2 on one crop.
 
@@ -342,23 +376,35 @@ def identify(crop_bgr, candidate_names, all_names=None):
       db_margin   its lead over the runner up
       db_trusted  ratio and margin both clear their thresholds
       rect        rectification method used
-      sharpness   title-strip Laplacian variance
-    """
-    card, method = rectify_card(crop_bgr)
-    strip = title_strip(card)
-    sharp = strip_sharpness(strip)
+      sharpness   title-strip Laplacian variance of the strip the decodes came from
+      decodes     the decodes used, for passing back as `prior`
+      reused      True when `prior` decodes were used instead of reading this crop
 
+    `prior` ({"decodes", "sharpness", "final"}) is an earlier read of the same
+    physical card. It is reused unless it is not final and this crop's title
+    strip is at least PRIOR_RESHARPEN times sharper, i.e. likely to read better.
+    """
+    if prior and prior["final"]:
+        method, sharp = "prior", None
+    else:
+        card, method = rectify_card(crop_bgr)
+        strip = title_strip(card)
+        sharp = strip_sharpness(strip)
+    reused = bool(prior) and (sharp is None or sharp < PRIOR_RESHARPEN * prior["sharpness"])
+
+    if reused:
+        decodes, sharp = prior["decodes"], prior["sharpness"]
     # A Laplacian variance is essentially free; Tesseract is not. If there is no
     # text detail in the strip, skip the ~1s of decoding that cannot succeed.
-    if sharp < MIN_STRIP_SHARPNESS:
+    elif sharp < MIN_STRIP_SHARPNESS:
         return {"text": "", "ratio": 0.0, "index": -1, "trusted": False,
                 "rect": method, "sharpness": sharp, "skipped": True,
                 "db_name": None, "db_ratio": 0.0, "db_margin": 0.0,
-                "db_trusted": False}
-
-    # Decode once: this is 3 contrast variants x 2 segmentation modes, so
-    # re-deriving it per matching pass would multiply the Tesseract calls.
-    decodes = read_title_candidates(strip)
+                "db_trusted": False, "decodes": [], "reused": False}
+    else:
+        # Decode once: this is 4 contrast variants x 3 segmentation modes, so
+        # re-deriving it per matching pass would multiply the Tesseract calls.
+        decodes = read_title_candidates(strip)
 
     best = {"text": decodes[0] if decodes else "", "ratio": 0.0, "index": -1}
     for text in decodes:
@@ -369,7 +415,7 @@ def identify(crop_bgr, candidate_names, all_names=None):
     out = {**best, "trusted": best["ratio"] >= OCR_TRUST_RATIO,
            "rect": method, "sharpness": sharp, "skipped": False,
            "db_name": None, "db_ratio": 0.0, "db_margin": 0.0,
-           "db_trusted": False}
+           "db_trusted": False, "decodes": decodes, "reused": reused}
 
     # The whole-database pass only earns its cost when the candidate list did not
     # already settle it, and only for decodes long enough to identify anything.
@@ -378,7 +424,12 @@ def identify(crop_bgr, candidate_names, all_names=None):
         # length is the same mistake that once zeroed out identification, because
         # long multi-line noise outranks the short correct read.
         for text in {d for d in decodes if len(normalise(d)) >= MIN_DECODE_CHARS}:
-            nm, r, mg, tr = match_database(text, all_names)
+            ck = (id(all_names), text)
+            if ck not in _DB_MATCHES:
+                if len(_DB_MATCHES) > 10000:
+                    _DB_MATCHES.clear()
+                _DB_MATCHES[ck] = match_database(text, all_names)
+            nm, r, mg, tr = _DB_MATCHES[ck]
             if r > out["db_ratio"]:
                 out.update(db_name=nm, db_ratio=r, db_margin=mg, db_trusted=tr)
                 if tr:

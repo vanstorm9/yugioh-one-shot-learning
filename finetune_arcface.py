@@ -16,6 +16,7 @@ Usage:
 """
 
 import os
+import json
 import math
 import random
 import numpy as np
@@ -32,6 +33,7 @@ from time import time
 
 from yugioh_utils import (imgArtCropper, DINO_USE_ART_CROP,
                           _IMAGENET_MEAN, _IMAGENET_STD)
+from broadcast_aug import broadcast
 
 # ---------------------------------------------------------------------------
 # Config
@@ -48,7 +50,19 @@ LORA_RANK         = 16
 LORA_ALPHA        = 32
 ARCFACE_MARGIN    = 0.5
 ARCFACE_SCALE     = 64
+# Anchor distillation: L = L_arc + DISTILL_LAMBDA * MSE(f_finetuned, f_frozen_base).
+# The frozen-base embedding is obtained through the SAME model with PEFT's
+# disable_adapter() (LoRA deltas zeroed; base weights are frozen), so it costs one extra
+# no-grad forward and no second model. Since both embeddings are L2-normalised, the MSE
+# equals cosine distance — it anchors the fine-tuned DIRECTION to the base direction,
+# which is what cosine retrieval uses, and counteracts the ArcFace variance squash
+# (effective dim 41.5 -> 17) at source. 0 disables it (baseline ArcFace-only run).
+DISTILL_LAMBDA    = 0.5
 EMBEDDING_DIM     = 768
+# Fraction of training samples rendered as tournament-broadcast crops (broadcast_aug.py)
+# instead of ROBUST_TRANSFORM; >0 also switches validation queries to broadcast renders.
+BROADCAST_P       = 0.0
+EXTRA_JSONL       = None    # pseudo.jsonl of real broadcast crops, or None
 POOLING           = 'cls+patch'   # must match DINOv2Extractor.pooling
 
 assert os.path.exists(TARGET_DIR)
@@ -121,6 +135,15 @@ ROBUST_TRANSFORM = T.Compose([
 
 CLEAN_TRANSFORM = T.Compose([
     T.Resize((224, 224)),
+    T.ToTensor(),
+    T.Normalize(mean=_IMAGENET_MEAN, std=_IMAGENET_STD),
+])
+
+# Real crops are already in-domain; only mild jitter so repeated frames of one card differ.
+REAL_TRANSFORM = T.Compose([
+    T.Resize((236, 236)),
+    T.RandomCrop(224),
+    T.RandomApply([T.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2, hue=0.03)], p=0.5),
     T.ToTensor(),
     T.Normalize(mean=_IMAGENET_MEAN, std=_IMAGENET_STD),
 ])
@@ -213,6 +236,21 @@ class CardDataset(Dataset):
             self.held_out_names = []
 
         self.transform = ROBUST_TRANSFORM if augment else CLEAN_TRANSFORM
+        self.broadcast_p = BROADCAST_P
+
+        # Real broadcast crops (pseudo_label_mined.py) join as extra samples of their card's class;
+        # crops of held-out cards are dropped so the held-out validation stays unseen.
+        self.n_scans = len(self.imgs)
+        if EXTRA_JSONL:
+            mined = os.path.dirname(EXTRA_JSONL)
+            keep = {self.folder.classes[c]: c for c in range(len(self.folder.classes))
+                    if c not in self.held_out_classes}
+            remap = remap if holdout_frac > 0 else {c: c for c in keep.values()}
+            for line in open(EXTRA_JSONL):
+                r = json.loads(line)
+                if r["card"] in keep:
+                    self.imgs.append((os.path.join(mined, r["file"]), remap[keep[r["card"]]]))
+            print(f'{len(self.imgs) - self.n_scans} real broadcast crops added')
 
     def __len__(self):
         return len(self.imgs)
@@ -222,6 +260,11 @@ class CardDataset(Dataset):
         img = Image.open(path).convert("RGB")
         if DINO_USE_ART_CROP:                 # off: whole card beats art-only
             img = imgArtCropper(img)
+        if idx >= self.n_scans:
+            return REAL_TRANSFORM(img), label
+        if random.random() < self.broadcast_p:
+            bgr = broadcast(cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR))
+            return CLEAN_TRANSFORM(Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))), label
         tensor = self.transform(img)          # (3, 224, 224)
         return tensor, label
 
@@ -337,11 +380,13 @@ def build_val_set(dataset, n_cards=300, n_distractors=1200, seed=0):
     qs = [(key(f), first(f)) for f in q]
     qs = [(k, p) for k, p in qs if p]
     r = random.Random(seed + 1)
+    random.seed(seed + 1)    # broadcast() draws from the global RNG
     return {
         'index_keys': np.array([k for k, _ in idx]),
         'index_imgs': [cv2.imread(p) for _, p in idx],
         'query_keys': [k for k, _ in qs],
-        'query_imgs': [_degrade_for_val(cv2.imread(p), r) for _, p in qs],
+        'query_imgs': [broadcast(cv2.imread(p)) if BROADCAST_P > 0 else _degrade_for_val(cv2.imread(p), r)
+                       for _, p in qs],
     }
 
 
@@ -372,7 +417,8 @@ def validate(backbone, val, device, bs=48):
     return 100.0 * hits / max(1, len(val['query_keys']))
 
 
-def train(holdout_frac=0.0, holdout_seed=0, save_path=SAVE_PATH):
+def train(holdout_frac=0.0, holdout_seed=0, save_path=SAVE_PATH,
+          distill_lambda=DISTILL_LAMBDA, epochs=EPOCHS, max_steps=None, init=None):
     if torch.cuda.is_available():
         device = "cuda"
     elif torch.backends.mps.is_available():
@@ -387,12 +433,32 @@ def train(holdout_frac=0.0, holdout_seed=0, save_path=SAVE_PATH):
                             num_workers=4, pin_memory=True)
 
     backbone, arcface = build_model(dataset.num_classes, device)
+    if init:
+        ck = torch.load(init, map_location=device, weights_only=False)
+        backbone.load_state_dict(ck['backbone'])
+        if ck.get('num_classes') == dataset.num_classes:
+            arcface.load_state_dict(ck['arcface'])
+        else:
+            # A random head on a trained backbone gives loss ~42 and wrecks the embedding in one
+            # epoch (held-out 8% -> 0.3%); start each class weight at its own clean embedding.
+            backbone.eval()
+            with torch.no_grad():
+                for s in range(0, dataset.n_scans, 64):
+                    chunk = dataset.imgs[s:min(s + 64, dataset.n_scans)]
+                    x = torch.stack([CLEAN_TRANSFORM(Image.open(p).convert('RGB')) for p, _ in chunk]).to(device)
+                    arcface.weight[[c for _, c in chunk]] = extract_cls(backbone, x)
+            backbone.train()
+        print(f'Initialised from {init} (epoch {ck.get("epoch")})')
 
     params    = list(backbone.parameters()) + list(arcface.parameters())
     optimizer = optim.AdamW(params, lr=LR, weight_decay=1e-4)
-    scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=EPOCHS)
+    scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
 
-    print(f'Training {EPOCHS} epochs, {len(dataset)} images, {dataset.num_classes} classes')
+    print(f'Training {epochs} epochs, {len(dataset)} images, {dataset.num_classes} classes')
+    if distill_lambda > 0:
+        print(f'Anchor distillation ON: L = L_arc + {distill_lambda} * MSE(f_ft, f_base)')
+    if max_steps:
+        print(f'SMOKE TEST: capping at {max_steps} steps/epoch')
     val = None
     if dataset.held_out_names:
         print(f'Holding out {len(dataset.held_out_names)} cards for evaluation')
@@ -404,9 +470,12 @@ def train(holdout_frac=0.0, holdout_seed=0, save_path=SAVE_PATH):
               'be saved, which is unreliable given observed training instability.')
     best_val = -1.0
 
-    for epoch in range(EPOCHS):
+    for epoch in range(epochs):
         backbone.train()
         epoch_loss = 0.0
+        epoch_arc = 0.0
+        epoch_mse = 0.0
+        n_steps = 0
         begin = time()
 
         for i, (imgs, labels) in enumerate(dataloader):
@@ -414,19 +483,38 @@ def train(holdout_frac=0.0, holdout_seed=0, save_path=SAVE_PATH):
             labels = labels.to(device)
 
             embeddings = extract_cls(backbone, imgs)
-            loss = arcface(embeddings, labels)
+            loss_arc = arcface(embeddings, labels)
+
+            if distill_lambda > 0:
+                # frozen-base target through the same model, LoRA disabled (no grad)
+                with torch.no_grad(), backbone.disable_adapter():
+                    base_emb = extract_cls(backbone, imgs)
+                loss_mse = F.mse_loss(embeddings, base_emb)
+                loss = loss_arc + distill_lambda * loss_mse
+            else:
+                loss_mse = torch.zeros((), device=device)
+                loss = loss_arc
 
             optimizer.zero_grad()
             loss.backward()
             optimizer.step()
             epoch_loss += loss.item()
+            epoch_arc  += loss_arc.item()
+            epoch_mse  += loss_mse.item()
+            n_steps    += 1
 
             if i % 20 == 0:
-                print(f'  Epoch {epoch}  step {i}/{len(dataloader)}  loss {loss.item():.4f}')
+                print(f'  Epoch {epoch}  step {i}/{len(dataloader)}  '
+                      f'loss {loss.item():.4f}  arc {loss_arc.item():.4f}  '
+                      f'mse {loss_mse.item():.4f}')
+            if max_steps and n_steps >= max_steps:
+                break
 
         scheduler.step()
-        avg_loss = epoch_loss / len(dataloader)
-        print(f'Epoch {epoch}  avg_loss={avg_loss:.4f}  ({time()-begin:.1f}s)')
+        avg_loss = epoch_loss / max(1, n_steps)
+        print(f'Epoch {epoch}  avg_loss={avg_loss:.4f}  '
+              f'(arc={epoch_arc/max(1,n_steps):.4f}  mse={epoch_mse/max(1,n_steps):.4f})  '
+              f'({time()-begin:.1f}s)')
 
         val_acc = validate(backbone, val, device) if val else float('nan')
         if val:
@@ -446,6 +534,7 @@ def train(holdout_frac=0.0, holdout_seed=0, save_path=SAVE_PATH):
             'holdout_frac':   holdout_frac,
             'holdout_seed':   holdout_seed,
             'val_top1':       val_acc,
+            'distill_lambda': distill_lambda,
         }, save_path)
 
     if val:
@@ -461,6 +550,19 @@ if __name__ == '__main__':
                          'generalisation can be measured (e.g. 0.2)')
     ap.add_argument('--holdout-seed', type=int, default=0)
     ap.add_argument('--save-path',    default=SAVE_PATH)
+    ap.add_argument('--distill-lambda', type=float, default=DISTILL_LAMBDA,
+                    help='Weight on the MSE-to-frozen-base anchor loss. 0 disables it '
+                         '(baseline ArcFace-only). Default %(default)s.')
+    ap.add_argument('--epochs', type=int, default=EPOCHS)
+    ap.add_argument('--max-steps', type=int, default=None,
+                    help='Cap steps/epoch for a smoke test of the code path.')
+    ap.add_argument('--broadcast-p', type=float, default=BROADCAST_P,
+                    help='Fraction of samples rendered as tournament-broadcast crops')
+    ap.add_argument('--init', help='Start from this checkpoint (backbone; head if class count matches)')
+    ap.add_argument('--lr', type=float, default=LR)
+    ap.add_argument('--extra-jsonl', help='pseudo_label_mined.py output: real crops added as training samples')
     a = ap.parse_args()
+    BROADCAST_P, LR, EXTRA_JSONL = a.broadcast_p, a.lr, a.extra_jsonl
     train(holdout_frac=a.holdout_frac, holdout_seed=a.holdout_seed,
-          save_path=a.save_path)
+          save_path=a.save_path, distill_lambda=a.distill_lambda,
+          epochs=a.epochs, max_steps=a.max_steps, init=a.init)

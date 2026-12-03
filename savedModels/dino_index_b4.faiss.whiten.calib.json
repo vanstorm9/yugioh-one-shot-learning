@@ -1,0 +1,21 @@
+{
+  "conditions": [
+    {
+      "signal": "sim",
+      "threshold": 0.40
+    }
+  ],
+  "alt_conditions": [
+    {
+      "signal": "sim",
+      "threshold": 0.25
+    },
+    {
+      "signal": "gap_ratio",
+      "threshold": 0.8
+    }
+  ],
+  "alpha": 0.6,
+  "embedding": "dinov2-base + LoRA/ArcFace (dino_lora_broadcast_r3.pth, broadcast fine-tune b4), PCA-whitened d=768 p=0.5",
+  "note": "Chosen on test-vid/0.mp4 (gate-off replay, hold, no lock: gap 0.8 gives 14 wrong vs 63 at 0.7), checked on test-vid/1.mp4 (423 correct / 1 wrong) and the 2026-12-01 live C920 replay (3988 visually-verified correct / 2 wrong)."
+}

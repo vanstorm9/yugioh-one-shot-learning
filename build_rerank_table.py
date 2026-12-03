@@ -20,10 +20,11 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--index", default=recognize.INDEX_PATH)
 ap.add_argument("--meta", default=recognize.META_PATH)
 ap.add_argument("--k", type=int, default=10)
+ap.add_argument("--whiten", action="store_true", help="table for the PCA-whitened gallery (--whiten)")
 args = ap.parse_args()
 
 rec = recognize.CardRecognizer(index_path=args.index, meta_path=args.meta,
-                               rerank_k=0, use_title_ocr=False)
+                               rerank_k=0, use_title_ocr=False, whiten=args.whiten)
 index = rec.index
 n = index.ntotal
 ids = np.empty((n, args.k), dtype=np.int64)
@@ -35,6 +36,6 @@ for i in range(n):
     if i % 10000 == 0:
         print(f"  {i}/{n}  {time.time() - t0:.0f}s", flush=True)
 
-out = f"{args.index}.nn{args.k}.npz"
+out = f"{args.index}{'.whiten' if args.whiten else ''}.nn{args.k}.npz"
 np.savez(out, ids=ids, kth=kth, gallery_sha256=recognize.gallery_sha256(index, rec.meta))
 print(f"wrote {out} ({n} rows, {time.time() - t0:.0f}s)")

@@ -171,3 +171,5 @@ detection_dataset_v3/
 detection_val/
 detection_mats/
 detection_stream/
+
+recordings/

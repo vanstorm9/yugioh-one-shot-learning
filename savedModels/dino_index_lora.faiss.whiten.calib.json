@@ -5,7 +5,17 @@
       "threshold": 0.40
     }
   ],
+  "alt_conditions": [
+    {
+      "signal": "sim",
+      "threshold": 0.25
+    },
+    {
+      "signal": "gap_ratio",
+      "threshold": 0.7
+    }
+  ],
   "alpha": 0.6,
   "embedding": "dinov2-base + LoRA/ArcFace (dino_lora_holdout.pth), PCA-whitened d=768 p=0.5",
-  "note": "Fit on test-vid/0.mp4 + 1.mp4 (in-sample): 99.7% / 100% of shown detections are cards in the clip, 0 label switches per card track; 0.30 lets couch/wall boxes through"
+  "note": "sim>=0.40 fit on test-vid/0.mp4 + 1.mp4 (in-sample; 0.30 lets couch/wall boxes through). alt (sim>=0.25 AND gap_ratio>=0.7) picked on 0.mp4, checked on 1.mp4: recall ~80->88% / 92->95%, wrong 2->3 / 0->0. Temporal agreement was rejected: junk boxes repeat the same wrong label."
 }

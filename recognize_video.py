@@ -17,6 +17,7 @@ import argparse
 import json
 import os
 import queue
+import signal
 import threading
 import time
 import cv2
@@ -58,6 +59,13 @@ def main():
     ap.add_argument("--hold", type=int, default=10,
                     help="Frames a confident label stays valid for a gated detection of the "
                          "same card, if it is still in that detection's top-k (0=off)")
+    ap.add_argument("--lock", action="store_true",
+                    help="Keep a track's confident label for the rest of the track, even when the "
+                         "card drops out of that frame's top-k")
+    ap.add_argument("--show-confirm", type=int, default=2,
+                    help="Consecutive agreeing confident reads before a new name is shown (1=off)")
+    ap.add_argument("--lock-confirm", type=int, default=3,
+                    help="Agreeing confident reads a track needs before --lock holds its label")
     ap.add_argument("--log-json", help="Write each frame's displayed detections here")
     ap.add_argument("--frame-budget-ms", type=float, default=60,
                     help="Recognition time per frame to stay within (0=off); cards beyond it "
@@ -152,7 +160,12 @@ def main():
     threading.Thread(target=produce, daemon=True).start()
     print("Press 'q' to quit.")
 
-    while True:
+    # Ctrl-C / kill must still reach the cleanup below: an unfinalised MP4 has no moov atom.
+    stop = threading.Event()
+    signal.signal(signal.SIGINT, lambda *_: stop.set())
+    signal.signal(signal.SIGTERM, lambda *_: stop.set())
+
+    while not stop.is_set():
         item = frames_q.get()
         if item is None:
             break
@@ -177,11 +190,34 @@ def main():
                     tracks.append(t)
                 t["box"], t["seen"] = d["box"], frame_idx
                 keys = [_card_key(p["card_name"]) for p in d["predictions"]]
+                # A name is shown only after --show-confirm consecutive confident reads agree:
+                # every remaining wrong name on the test videos was a 1-3 frame blip.
+                if d.get("show", True) and keys:
+                    # A reused (budget-cached) embedding repeats the last read, so it is no evidence.
+                    if d.get("fresh", True):
+                        t["sn"] = t.get("sn", 0) + 1 if t.get("scand") == keys[0] else 1
+                        t["scand"] = keys[0]
+                    if t["sn"] < args.show_confirm:
+                        d["show"], d["gate"] = False, "confirming"
+                        continue
                 if d.get("show", True) and keys:
                     t["label"], t["label_f"] = keys[0], frame_idx
-                elif (t["label"] in keys and frame_idx - t["label_f"] <= args.hold):
+                    # A lock latches only after --lock-confirm agreeing confident reads: one
+                    # confident misread otherwise held a wrong name for 445 frames live.
+                    t["n"] = t.get("n", 0) + 1 if t.get("cand") == keys[0] else 1
+                    t["cand"] = keys[0]
+                    if t["n"] >= args.lock_confirm:
+                        t["pred"] = dict(d["predictions"][0])
+                    elif t.get("pred") and _card_key(t["pred"]["card_name"]) != keys[0]:
+                        t["pred"] = None
+                elif t["label"] in keys and frame_idx - t["label_f"] <= args.hold:
                     d["predictions"].insert(0, d["predictions"].pop(keys.index(t["label"])))
                     d["show"], d["gate"] = True, "track"
+                elif args.lock and t.get("pred") and keys:
+                    # Lock-on: the card was named confidently earlier in this unbroken track. A swap
+                    # breaks the track (the card leaves the box) or is overridden by a confident read.
+                    d["predictions"].insert(0, t["pred"])
+                    d["show"], d["gate"] = True, "lock"
             tracks = [t for t in tracks if frame_idx - t["seen"] <= 3]
 
         annotated = recognizer.annotate(frame, detections, show_score=True)

@@ -244,7 +244,7 @@ class CardRecognizer:
         # built from exactly this gallery (vectors and label order).
         self._nn_table = None
         self._gallery_t = None
-        table_path = f"{index_path}.nn{rerank_k}.npz"
+        table_path = f"{index_path}{'.whiten' if whiten else ''}.nn{rerank_k}.npz"
         if rerank_k > 0 and os.path.exists(table_path):
             t = np.load(table_path)
             if str(t["gallery_sha256"]) == gallery_sha256(self.index, self.meta):
@@ -285,8 +285,11 @@ class CardRecognizer:
         self.gate_enabled    = gate_enabled
         self.gate_conditions = (gate_conditions if gate_conditions is not None
                                 else calib["conditions"])
-        desc = " AND ".join(f"{c['signal']}>={c['threshold']:g}"
-                            for c in self.gate_conditions)
+        # Optional second conjunction, OR-ed with the first (e.g. a lower sim floor plus a
+        # clear margin): margin is scale-free, so it keeps recall when lighting lowers every sim.
+        self.gate_alt = calib.get("alt_conditions")
+        desc = " OR ".join("(" + " AND ".join(f"{c['signal']}>={c['threshold']:g}" for c in cs) + ")"
+                           for cs in [self.gate_conditions, self.gate_alt or []] if cs)
         print(f"  Gate: {desc}"
               f"  (OCR rescue at ratio >= {title_ocr.OCR_TRUST_RATIO})")
 
@@ -621,8 +624,8 @@ class CardRecognizer:
             # enough to be trusted. The OCR arm rescues cards the stage-1 gate
             # would otherwise discard (measured: abstention 38.5% -> 32.7% with
             # no loss of precision).
-            stage1_ok = all(conf.get(c["signal"], 0.0) >= c["threshold"]
-                            for c in self.gate_conditions)
+            stage1_ok = any(all(conf.get(c["signal"], 0.0) >= c["threshold"] for c in cs)
+                            for cs in [self.gate_conditions, self.gate_alt] if cs)
             ocr_ok = bool(ocr_info and ocr_info["trusted"])
 
             # A decisive whole-database name match identifies the card outright,
@@ -673,6 +676,7 @@ class CardRecognizer:
                 "ocr":         ocr_info,
                 "show":        show,
                 "gate":        gate,
+                "fresh":       ci not in reuse,   # False: embedding reused under the frame budget
             })
 
         if self.frame_budget_ms and cards:

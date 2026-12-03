@@ -36,6 +36,9 @@ ap.add_argument('--aug-copies',     type=int, default=0,
                 help='Extra augmented embeddings per image (0 = clean only). '
                      '5 is recommended for webcam robustness.')
 ap.add_argument('--lora-checkpoint', default=None)
+ap.add_argument('--append-dirs', nargs='+',
+                help='Embed only these card folders and append them to the existing '
+                     '--output-index / --output-meta instead of rebuilding.')
 args = ap.parse_args()
 
 TARGET_DIR    = args.card_db
@@ -133,7 +136,7 @@ def _pil_to_tensor(img_pil: Image.Image):
 # Collect all image paths
 # ---------------------------------------------------------------------------
 image_paths = []
-for subdir, _, files in os.walk(TARGET_DIR):
+for subdir, _, files in (w for d in (args.append_dirs or [TARGET_DIR]) for w in os.walk(d)):
     for f in sorted(files):
         if f.lower().endswith(('.jpg', '.jpeg', '.png')):
             image_paths.append(os.path.join(subdir, f))
@@ -198,7 +201,11 @@ print(f'\nExtracted {len(all_embeddings)} embeddings in {time()-begin:.1f}s')
 # ---------------------------------------------------------------------------
 vectors = np.stack(all_embeddings, axis=0).astype('float32')
 
-index = faiss.IndexFlatIP(EMBEDDING_DIM)
+if args.append_dirs:
+    index = faiss.read_index(OUTPUT_INDEX)
+    meta = json.load(open(OUTPUT_META)) + meta
+else:
+    index = faiss.IndexFlatIP(EMBEDDING_DIM)
 index.add(vectors)
 
 faiss.write_index(index, OUTPUT_INDEX)

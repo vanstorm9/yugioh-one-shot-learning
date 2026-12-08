@@ -14,6 +14,7 @@ Usage:
 """
 
 import argparse
+import concurrent.futures
 import json
 import os
 import queue
@@ -21,10 +22,12 @@ import signal
 import threading
 import time
 import cv2
+import numpy as np
 
 from recognize import (CardRecognizer, YOLO_WEIGHTS, INDEX_PATH, META_PATH,
                        TOP_K, YOLO_CONF, LORA_CKPT, _card_key, _iou)
 import ar_overlay
+from mat_baseline import MatBaseline
 
 
 def parse_source(source_str):
@@ -64,6 +67,14 @@ def draw_ar(canvas, frame, detections, K):
         if _renderer is None:
             _renderer = ar_overlay.ModelRenderer(frame.shape[1], frame.shape[0], K)
         _renderer.draw(canvas, glb, pose.matrix())
+
+
+def _quads(res):
+    if res.obb is not None:
+        return res.obb.xyxyxyxy.cpu().numpy()
+    x1, y1, x2, y2 = res.boxes.xyxy.cpu().numpy().T
+    return np.stack([np.stack([x1, y1], 1), np.stack([x2, y1], 1),
+                     np.stack([x2, y2], 1), np.stack([x1, y2], 1)], 1)
 
 
 def main():
@@ -112,6 +123,9 @@ def main():
                     help="Camera horizontal field of view in degrees, for the AR pose")
     ap.add_argument("--whiten", action="store_true",
                     help="PCA-whiten gallery and queries; gate from <index>.whiten.calib.json")
+    ap.add_argument("--mat-baseline", choices=["on", "off"], default="on",
+                    help="Learn the empty playmat (auto, or press 'b') and drop detections of its "
+                         "printed card zones while they still look empty")
     args = ap.parse_args()
 
     recognizer = CardRecognizer(
@@ -183,6 +197,8 @@ def main():
     # frame so a slow iteration never queues up latency; a file drops nothing.
     live = isinstance(source, int)
     frames_q = queue.Queue(maxsize=1 if live else 2)
+    mat = MatBaseline() if args.mat_baseline == "on" else None
+    mat_pool = concurrent.futures.ThreadPoolExecutor(1)
 
     def produce():
         while True:
@@ -190,7 +206,18 @@ def main():
             if not ret:
                 frames_q.put(None)
                 return
-            item = (frame, recognizer.detector(frame, conf=recognizer.yolo_conf, verbose=False))
+            # Registering to the mat needs no detections, so it overlaps the detector.
+            mat_reg = mat_pool.submit(mat.register, frame) if mat is not None else None
+            res = recognizer.detector(frame, conf=recognizer.yolo_conf, verbose=False)
+            if mat is not None and len(res[0]):
+                r = res[0]
+                cls = (r.obb if r.obb is not None else r.boxes).cls.cpu().numpy()
+                quads = _quads(r)
+                n_backs = int(sum(r.names[int(c)] == "card_back" for c in cls))
+                on_mat = mat.update(frame, quads, n_backs, mat_reg.result())
+                if on_mat.any():
+                    res = [r[~on_mat]]
+            item = (frame, res)
             if live and frames_q.full():
                 try:
                     frames_q.get_nowait()
@@ -284,6 +311,11 @@ def main():
                     (f"  ({n_down} face-down)" if n_down else ""), (10, 56),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 80), 2, cv2.LINE_AA)
 
+        if mat is not None:
+            cv2.putText(annotated, ("Mat: learning - pan over the empty mat" if mat.learning else
+                         "Mat: learned (b to relearn)") if mat.ready else "Mat: show the empty playmat", (10, 84),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 80), 2, cv2.LINE_AA)
+
         if writer:
             write_q.put((annotated, frame))
         if args.log_json:
@@ -292,8 +324,11 @@ def main():
                               for d in detections if d.get("show", True) and d["predictions"]])
 
         cv2.imshow("YuGiOh Recognizer", annotated)
-        if cv2.waitKey(1) & 0xFF == ord("q"):
+        key = cv2.waitKey(1) & 0xFF
+        if key == ord("q"):
             break
+        if key == ord("b") and mat is not None:
+            mat.reset()
 
         frame_idx += 1
 

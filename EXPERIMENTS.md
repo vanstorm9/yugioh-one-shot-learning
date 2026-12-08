@@ -4,6 +4,144 @@ All methods, implementations, and results for the Yu-Gi-Oh one-shot card recogni
 
 ---
 
+## 2026-09-07 — Temporal aggregation beats per-frame blur (Tier 1)
+
+**Idea:** the pipeline runs on video; a card is visible across dozens of frames and
+motion blur is uncorrelated frame-to-frame, so pool a rolling window of per-frame
+embeddings instead of trusting one blurry frame. This is the set-/template-based
+recognition pattern (NAN 1603.05474, GhostVLAD 1810.09951, QAN 1704.03373). Quality
+signal is the crop's Laplacian variance — the only cheap proxy this model exposes
+(the extractor L2-normalises internally, so MagFace-style feature-norm quality is
+unavailable). `eval_temporal.py` slides a window of W frames (stride 1) over each
+card's frames and pools four ways: `single` (sharpest frame only), `topk` (mean of K
+sharpest), `mean` (equal), `qmean` (weight ∝ Laplacian var).
+
+**Result (`eval_video_blur`, median blur 7, LoRA embedding), top1 / top5:**
+
+| W | single | topk | mean | qmean |
+|---|---|---|---|---|
+| 1 (per-frame baseline) | 56.9 / 72.2 | — | — | 56.9 / 72.2 |
+| 3 | 59.1 / 75.8 | 66.7 / 77.3 | 66.7 / 77.3 | 66.7 / 77.3 |
+| 5 | 55.0 / 76.7 | 71.7 / 78.3 | 70.0 / 78.3 | 71.7 / 78.3 |
+| 9 | 60.4 / 81.2 | 64.6 / 81.2 | 77.1 / 81.2 | **79.2 / 81.2** |
+
+**Findings:**
+1. **Pooling is a large, cheap win on blur: +22pt top-1 (56.9 → 79.2 at W=9), +9pt top-5.**
+   No training, no second index — just averaging embeddings you already compute.
+2. **Pooling >> single-sharpest-frame.** Picking the max-Laplacian frame barely moves
+   (55–60%); the gain is in *combining* frames, not selecting one. Matches the
+   set-based literature (soft pooling > hard argmax).
+3. **Quality-weighting ≈ equal mean** (qmean edges mean only at W=9, 79.2 vs 77.1).
+   Within a short window frames are similar quality, so the weighting scheme is second-
+   order; the pooling itself carries the win. A stronger quality signal (SER-FIQ
+   dropout-robustness, 2003.09373) might widen this — untested.
+4. **Bigger window is better** on blur (monotone to W=9), at the cost of latency and
+   shrinking window count. W=5 already recovers most of the gain (71.7 / 78.3).
+5. **Frozen base stays ~0%** at every W — pooling cannot rescue an embedding that is
+   pure noise under motion blur. This is a LoRA-only win and reaffirms base is the
+   *weaker* model on blur (relevant to the "is ArcFace right for cards" question: the
+   LoRA/ArcFace model is the blur-robust one here, not frozen DINOv2).
+6. **Beats the blur-gated adaptive fusion** (2026-09-06: 66.9% overall top-1). Temporal
+   pooling alone lifts LoRA to ~78% overall top-1 with no base embedding at all — a
+   simpler and stronger lever than fusion.
+
+**Caveat — not yet deployable as-is.** The eval pools ground-truth-labelled tracks. In
+production you need *track association* (which YOLO detections across frames are the
+same card) — an IoU/ByteTrack layer over YOLO — and windows must not straddle a card
+change. Next step: add tracking, then a rolling-buffer qmean/mean pool (W≈5) feeding
+the existing confidence gate, recalibrated on the pooled `sim`.
+
+---
+
+## 2026-09-06 — Two OCR-rescue bugs + base/LoRA rank fusion
+
+**Trigger:** `test-vid/1.mp4` (Arcana Knight Joker) abstained on every frame despite
+a sharp, legible title. Diagnosis: the ArcFace/LoRA embedding buries this card
+(rank >6000 of 14.5k even on the sharpest frame, Laplacian var 212), while the
+frozen base model ranks it ~154. Absolute similarity is fine (0.95–0.97 to the
+gallery scan); ArcFace compresses the neighbourhood so thousands of cards outscore
+it. The physical card is also a dark-blue holo print vs the gallery's gold/beam
+render — a real print gap on top of the compression.
+
+**Fix 1 — OCR margin dedup (`title_ocr.match_database`).** A perfect title read
+(`ARCANA KNIGHT JOKER`, ratio 1.000) was rejected because the card has two art
+variants in the gallery; both share a name key and score identically, driving the
+runner-up margin to 0.000 and failing `min_margin >= 0.06`. Now the margin is
+computed over *distinct card identities* (best ratio per key), so a duplicated
+variant no longer voids the read.
+
+**Fix 2 — key-format mismatch (`recognize.py` OCR promotion).** `db_name` is a
+`title_ocr.card_name_key` (`ARCANAKNIGHTJOKER`) but the promotion logic compared it
+with `_card_key` (`arcana-knight-joker`), so even a trusted DB match could never be
+located. A latent bug, never exercised because Fix 1's margin kept `db_trusted`
+False. Both promotion comparisons now use `card_name_key`.
+
+**Result:** frame 30 of the clip now identifies Arcana Knight Joker via
+`ocr-rescue` (was abstain on all 31 detections). Blurrier frames still abstain —
+correct, the title strip is below the OCR sharpness floor. Retrieval eval sets are
+unaffected (they don't run OCR).
+
+**Base + LoRA Reciprocal Rank Fusion (`eval_fusion.py`).** The base embedding
+preserves the neighbourhood ArcFace collapses, so fuse the two *rankings* (scale is
+incomparable: base spreads ~[0.1,0.9], LoRA ~[0.95,0.99]). RRF(card) =
+Σ 1/(K+rank_space). Measured over crops whose truth is in both indexes (shared
+denominator):
+
+| set | base t1 | lora t1 | **rrf t1** | lora t5 | **rrf t5** |
+|---|---|---|---|---|---|
+| eval_video (19) | 15.8% | 36.8% | **42.1%** | 52.6% | **73.7%** |
+| eval_real (33)  | 97.0% | 97.0% | **100%**  | 100%  | 100% |
+| overall (52)    | 67.3% | 75.0% | **78.8%** | 82.7% | **90.4%** |
+
+RRF beats LoRA at every K∈{10,30,60,100} (top-1 76.9–80.8%, top-5 90.4%), so the
+gain is not a K artifact; +4 crops top-5 is the most robust signal. Top-1 rescues
+are exactly the ArcFace-buried cards — Stardust Dragon (the "ranked 1st on 0/891
+frames" card), Y-Dragon Head, Raigeki — recovered from base ranks 17–38. Resolves
+the earlier "base is ~2 cards worse in aggregate" objection: fusion keeps LoRA's
+wins *and* adds base's rescues, regressing neither set.
+
+**Not yet wired into `recognize.py`.** Production shipping needs the confidence gate
+re-calibrated — the gate runs on the LoRA `sim` (>=0.9896), and RRF replaces the
+displayed score with a fused rank score. Prototype and measurement only.
+
+**Correction — the RRF win above was a blur-blind eval artifact.** `eval_video`
+(19 crops) and `eval_real` (33) are both drawn from sharp material;
+`build_video_evalset.py` *rejects* any crop below Laplacian var 60 as "too blurry to
+label". But the failure that started this whole thread is exactly the blurry regime.
+Added `build_blur_evalset.py` → `eval_video_blur/` (72 crops from the same clip, three
+frame-windowed cards, MIN_BLUR 2.0, median blur **7**, 97% below 60). On that set:
+
+| set | base t1 | lora t1 | naive-rrf t1 | lora t5 | naive-rrf t5 |
+|---|---|---|---|---|---|
+| eval_video_blur (72) | **0.0%** | 56.9% | 19.4% | 72.2% | 69.4% |
+
+The frozen base scores **0%** under motion blur while staying confidently wrong (top-1
+sim stays 0.55–0.8), so naive RRF lets base *drag LoRA down* — top-1 collapses 56.9→19.4.
+This reverses the "RRF beats both" claim: it only held because heavy blur was absent.
+
+**Adaptive fusion, gated on crop sharpness (not base confidence).** Base-confidence
+gating (`max(sB) >= tau`) fails — base is confidently wrong on blur, so no tau
+separates the regimes. The reliable discriminator is the crop's own Laplacian
+variance (matches the earlier blur-AUC finding). Fuse base **only when blur >= T**,
+else use LoRA rank alone:
+
+| set | lora t1 | **adaptive t1** | lora t5 | **adaptive t5** |
+|---|---|---|---|---|
+| eval_video_blur (72) | 56.9% | **56.9%** | 72.2% | **72.2%** |
+| eval_video (19)      | 36.8% | **47.4%** | 52.6% | 68.4% |
+| eval_real (33)       | 97.0% | **100%**  | 100%  | 100% |
+| **overall (124)**    | 64.5% | **66.9%** | 76.6% | **79.0%** (T=70) |
+
+Blur-gating recovers LoRA's full blur performance (base never touches a blurry crop)
+*and* keeps base's sharp-crop rescues (Stardust Dragon, Y-Dragon Head, Raigeki). It's
+the first fusion variant to beat LoRA-alone on **both** top-1 and top-5 once realistic
+blur is represented. T∈{40,55,70} all clear LoRA overall; T=70 is the most
+conservative (fewest crops let base in) and best on eval_video top-1. Net: the win is
+real but modest (+2.4pt top-1, +2.4pt top-5) and hinges on a per-crop sharpness gate,
+not unconditional fusion.
+
+---
+
 ## 2026-08-06 — Legacy Siamese + Triplet Loss (pre-refactor baseline)
 
 **Branch:** `main` (pre-refactor)  

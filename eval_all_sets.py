@@ -70,7 +70,8 @@ import cv2
 from PIL import Image, ImageEnhance
 from yugioh_utils import DINOv2Extractor
 
-kw = {"lora_checkpoint": args.lora_checkpoint}
+# "" means the frozen base model, matching recognize_video.py's --lora-checkpoint
+kw = {"lora_checkpoint": args.lora_checkpoint or None}
 if args.pooling:
     kw["pooling"] = args.pooling
 extractor = DINOv2Extractor(**kw)

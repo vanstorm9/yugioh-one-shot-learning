@@ -445,14 +445,30 @@ class CardRecognizer:
         if getattr(res, "obb", None) is not None:
             quads      = res.obb.xyxyxyxy.cpu().numpy()
             confs      = res.obb.conf.cpu().numpy()
+            classes    = res.obb.cls.cpu().numpy().astype(int)
             boxes_xyxy = np.concatenate([quads.min(axis=1), quads.max(axis=1)], axis=1) \
                 if len(quads) else np.zeros((0, 4))
         elif res.boxes is not None:
             boxes_xyxy = res.boxes.xyxy.cpu().numpy()
             confs      = res.boxes.conf.cpu().numpy()
+            classes    = res.boxes.cls.cpu().numpy().astype(int)
             quads      = [None] * len(boxes_xyxy)
         else:
             return []
+
+        # A card back has no name to look up: report it face-down without embedding it.
+        back = np.array([res.names.get(int(c)) == "card_back" for c in classes], dtype=bool)
+        for i in np.flatnonzero(back):
+            x1, y1, x2, y2 = map(int, boxes_xyxy[i])
+            detections.append({
+                "box": [max(0, x1), max(0, y1), min(img_bgr.shape[1], x2), min(img_bgr.shape[0], y2)],
+                "quad": None if quads[i] is None else quads[i].tolist(),
+                "yolo_conf": float(confs[i]), "predictions": [], "sim": 0.0, "margin": 0.0,
+                "conf": {}, "ocr": None, "show": False, "gate": "face-down", "fresh": True,
+                "face_down": True,
+            })
+        boxes_xyxy, confs = boxes_xyxy[~back], confs[~back]
+        quads = [q for q, b in zip(quads, back) if not b]
 
         # ---- Stage 2: per-card recognition --------------------------------
         search_k = max(self.top_k, self.rerank_k * 2 + 10) if self.rerank_k > 0 else self.top_k * 10
@@ -717,6 +733,13 @@ class CardRecognizer:
 
         for det in detections:
             x1, y1, x2, y2 = det["box"]
+
+            if det.get("face_down"):
+                if det["yolo_conf"] >= hint_min_yolo_conf:
+                    cv2.rectangle(img, (x1, y1), (x2, y2), (160, 160, 160), 2)
+                    cv2.putText(img, "face-down", (x1 + 2, y1 - 4),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.5, (160, 160, 160), 1, cv2.LINE_AA)
+                continue
 
             # Abstained: card detected but not identifiable
             if not det.get("show", True):

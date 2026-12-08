@@ -37,7 +37,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--video", default="test-vid/0.mp4")
 ap.add_argument("--video-frames", type=int, default=60,
                 help="Sampled frames of real footage, where the wasted calls live")
-ap.add_argument("--yolo", default="/opt/homebrew/runs/detect/card_yolov8n_v2/weights/best.pt")
+ap.add_argument("--yolo", default="./savedModels/detector_yolov8n_v2.pt")
 args = ap.parse_args()
 
 OUT = os.path.join(HERE, "results")

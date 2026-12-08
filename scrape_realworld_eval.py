@@ -48,7 +48,7 @@ ap.add_argument('--skip-scrape', action='store_true',
                 help='Skip scraping — use images already in --out/images/')
 ap.add_argument('--skip-eval',   action='store_true',
                 help='Skip DINOv2 eval — only label ground truth')
-ap.add_argument('--yolo',        default='./runs/detect/card_yolov8n_120ep/weights/best.pt',
+ap.add_argument('--yolo',        default='./savedModels/detector_yolov8n_120ep.pt',
                 help='YOLO weights used to gate images without a visible card')
 ap.add_argument('--yolo-conf',   type=float, default=0.25,
                 help='Minimum YOLO confidence to accept an image as containing a card')

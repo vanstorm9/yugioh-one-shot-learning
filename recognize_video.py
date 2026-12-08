@@ -24,6 +24,7 @@ import cv2
 
 from recognize import (CardRecognizer, YOLO_WEIGHTS, INDEX_PATH, META_PATH,
                        TOP_K, YOLO_CONF, LORA_CKPT, _card_key, _iou)
+import ar_overlay
 
 
 def parse_source(source_str):
@@ -31,6 +32,38 @@ def parse_source(source_str):
         return int(source_str)
     except ValueError:
         return source_str
+
+
+_renderer = None
+
+
+def draw_ar(canvas, frame, detections, K):
+    global _renderer
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    for d in detections:
+        t = d.get("_track")
+        if t is None or d.get("quad") is None:
+            continue
+        if not (d.get("show", True) and d["predictions"]):
+            t.pop("pose", None)   # unshown cards may turn; redo the upright check when shown again
+            continue
+        pose = t.setdefault("pose", ar_overlay.CardPose())
+        if pose.update(gray, d["quad"], K) is None:
+            continue
+        ref = ar_overlay.art_crop(d["predictions"][0]["path"])
+        if ref is None:
+            continue
+        if not pose.flip_checked:
+            if ar_overlay.is_upside_down(frame, pose.q, ref[0]):
+                pose.flip()
+            pose.flip_checked = True
+        glb = ar_overlay.model_path(d["predictions"][0]["card_name"])
+        if glb is None:
+            ar_overlay.draw_cutout(canvas, ref[1], pose.matrix(), K)
+            continue
+        if _renderer is None:
+            _renderer = ar_overlay.ModelRenderer(frame.shape[1], frame.shape[0], K)
+        _renderer.draw(canvas, glb, pose.matrix())
 
 
 def main():
@@ -73,6 +106,10 @@ def main():
     ap.add_argument("--ocr", choices=["on", "off"], default="off",
                     help="Title OCR. Off by default: at the current gate it changed no video "
                          "outcome while costing ~70%% of frame time; re-check after a gate retune")
+    ap.add_argument("--ar", action="store_true",
+                    help="Stand the recognised monster's art (or ar_models/<passcode>.glb) on the card")
+    ap.add_argument("--ar-hfov", type=float, default=70.0,
+                    help="Camera horizontal field of view in degrees, for the AR pose")
     ap.add_argument("--whiten", action="store_true",
                     help="PCA-whiten gallery and queries; gate from <index>.whiten.calib.json")
     args = ap.parse_args()
@@ -91,6 +128,9 @@ def main():
         ocr_memory_frames = 3,
         frame_budget_ms = args.frame_budget_ms,
     )
+
+    if args.ar and recognizer.detector.task != "obb":
+        ap.error("--ar needs card corners: pass an OBB detector, e.g. --yolo savedModels/detector_obb_round4.pt")
 
     source = parse_source(args.source)
     cap = cv2.VideoCapture(source)
@@ -131,6 +171,7 @@ def main():
 
     detections   = []
     tracks       = []
+    K            = ar_overlay.intrinsics(w, h, args.ar_hfov)
     frame_log    = []
     frame_idx    = 0
     fps_display  = 0.0
@@ -189,6 +230,7 @@ def main():
                     t = {"label": None, "label_f": -1}
                     tracks.append(t)
                 t["box"], t["seen"] = d["box"], frame_idx
+                d["_track"] = t
                 keys = [_card_key(p["card_name"]) for p in d["predictions"]]
                 # A name is shown only after --show-confirm consecutive confident reads agree:
                 # every remaining wrong name on the test videos was a 1-3 frame blip.
@@ -197,7 +239,7 @@ def main():
                     if d.get("fresh", True):
                         t["sn"] = t.get("sn", 0) + 1 if t.get("scand") == keys[0] else 1
                         t["scand"] = keys[0]
-                    if t["sn"] < args.show_confirm:
+                    if t.get("sn", 0) < args.show_confirm:
                         d["show"], d["gate"] = False, "confirming"
                         continue
                 if d.get("show", True) and keys:
@@ -221,6 +263,8 @@ def main():
             tracks = [t for t in tracks if frame_idx - t["seen"] <= 3]
 
         annotated = recognizer.annotate(frame, detections, show_score=True)
+        if args.ar:
+            draw_ar(annotated, frame, detections, K)
 
         # FPS overlay
         fps_counter += 1
@@ -233,9 +277,11 @@ def main():
         cv2.putText(annotated, f"FPS: {fps_display:.1f}", (10, 28),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 80), 2, cv2.LINE_AA)
         n_shown = sum(1 for d in detections if d.get("show", True))
-        n_gated = len(detections) - n_shown
+        n_down = sum(1 for d in detections if d.get("face_down"))
+        n_gated = len(detections) - n_shown - n_down
         cv2.putText(annotated, f"Cards: {n_shown}" +
-                    (f"  (+{n_gated} unclear)" if n_gated else ""), (10, 56),
+                    (f"  (+{n_gated} unclear)" if n_gated else "") +
+                    (f"  ({n_down} face-down)" if n_down else ""), (10, 56),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 80), 2, cv2.LINE_AA)
 
         if writer:

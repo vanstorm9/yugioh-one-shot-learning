@@ -173,3 +173,6 @@ detection_mats/
 detection_stream/
 
 recordings/
+
+# Ripped/converted monster models: Konami IP, never committed
+ar_models/

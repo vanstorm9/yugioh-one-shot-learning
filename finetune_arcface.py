@@ -263,7 +263,7 @@ class CardDataset(Dataset):
         if idx >= self.n_scans:
             return REAL_TRANSFORM(img), label
         if random.random() < self.broadcast_p:
-            bgr = broadcast(cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR))
+            bgr = broadcast(cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR), defects=True)
             return CLEAN_TRANSFORM(Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))), label
         tensor = self.transform(img)          # (3, 224, 224)
         return tensor, label

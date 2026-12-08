@@ -52,8 +52,66 @@ def _bg():
     return np.array(_pool[random.randrange(len(_pool))])
 
 
-def broadcast(scan_bgr):
-    """BGR scan -> BGR crop that looks like a padded detector crop from a broadcast frame."""
+def _webcam_defects(img, H):
+    """Overhead-webcam failures on a float32 crop whose card is H px tall.
+
+    Magnitudes come from recordings/live_20261208_000505: camera pans move 20-60 px per frame
+    on a ~250 px card, top-loaders throw sharp specular bands or wash the whole card toward
+    white (the commonest buried miss), hands cross cards being placed.
+    """
+    ch, cw = img.shape[:2]
+    if random.random() < 0.2:
+        # Whole-card washout: overexposed top-loader reflection, faint art left.
+        a = random.uniform(0.4, 0.85)
+        img[:] = img * (1 - a) + random.uniform(225, 255) * a
+    if random.random() < 0.3:
+        # Top-loader: a clear, lighter rim and one or two hard-edged specular bands.
+        t = max(2, int(min(cw, ch) * random.uniform(0.03, 0.08)))
+        rim = np.zeros((ch, cw), np.float32)
+        cv2.rectangle(rim, (0, 0), (cw - 1, ch - 1), 1.0, t)
+        img += rim[..., None] * random.uniform(20, 60)
+        for _ in range(random.randint(1, 2)):
+            band = np.zeros((ch, cw), np.float32)
+            a, w = np.radians(random.uniform(0, 180)), random.uniform(0.05, 0.25) * max(cw, ch)
+            c = np.float32([random.uniform(0, cw), random.uniform(0, ch)])
+            d, n = np.float32([np.cos(a), np.sin(a)]) * 2 * max(cw, ch), np.float32([-np.sin(a), np.cos(a)]) * w / 2
+            cv2.fillConvexPoly(band, np.int32([c - d - n, c + d - n, c + d + n, c - d + n]), 1.0)
+            band = cv2.GaussianBlur(band, (0, 0), random.uniform(0.5, 2.0))
+            img += band[..., None] * random.uniform(35, 110)
+    if random.random() < 0.15:
+        # A hand reaching in from one edge: skin-toned, soft-edged.
+        m = np.zeros((ch, cw), np.float32)
+        side = random.choice("lrtb")
+        cx = {"l": 0, "r": cw, "t": random.uniform(0, cw), "b": random.uniform(0, cw)}[side]
+        cy = {"t": 0, "b": ch, "l": random.uniform(0, ch), "r": random.uniform(0, ch)}[side]
+        ax, ay = int(cw * random.uniform(0.15, 0.4)), int(ch * random.uniform(0.15, 0.4))
+        cv2.ellipse(m, (int(cx), int(cy)), (ax, ay), random.uniform(0, 180), 0, 360, 1.0, -1)
+        m = cv2.GaussianBlur(m, (0, 0), max(1.0, cw / 30))[..., None]
+        skin = np.float32([random.uniform(120, 190), random.uniform(140, 205), random.uniform(180, 240)])
+        img[:] = img * (1 - m) + skin * random.uniform(0.6, 1.1) * m
+    if random.random() < 0.35:
+        # Long motion streak, as a fraction of card height (pan p90 ~0.08, pans up to ~0.25).
+        k = int(H * np.exp(random.uniform(np.log(0.02), np.log(0.25)))) | 1
+        if k >= 3:
+            K = np.zeros((k, k), np.float32)
+            K[k // 2] = 1 / k
+            K = cv2.warpAffine(K, cv2.getRotationMatrix2D((k // 2, k // 2), random.uniform(0, 180), 1), (k, k))
+            img[:] = cv2.filter2D(img, -1, K)
+    if random.random() < 0.15:
+        # Card cut by the frame edge: the detector boxes only the visible part.
+        f, side = random.uniform(0.15, 0.5), random.choice("lrtb")
+        sl = {"l": np.s_[:, int(cw * f):], "r": np.s_[:, :cw - int(cw * f)],
+              "t": np.s_[int(ch * f):, :], "b": np.s_[:ch - int(ch * f), :]}[side]
+        img = cv2.resize(img[sl], (cw, ch))
+    return img
+
+
+def broadcast(scan_bgr, defects=False):
+    """BGR scan -> BGR crop that looks like a padded detector crop from a broadcast frame.
+
+    defects=True adds overhead-webcam failures (top-loader glare, hands, long motion blur,
+    truncation); validation renders leave it off so scores stay comparable across rounds.
+    """
     card = scan_bgr
     h0, w0 = card.shape[:2]
 
@@ -108,6 +166,8 @@ def broadcast(scan_bgr):
                     random.randint(0, 180), 0, 360, 1.0, -1)
         g = cv2.GaussianBlur(g, (0, 0), max(1.0, cw / 8))
         img += g[..., None] * random.uniform(40, 140)
+    if defects:
+        img = _webcam_defects(img, H)
     img = np.clip(img, 0, 255).astype(np.uint8)
 
     # Optics and transmission: blur, sensor noise, heavy compression.

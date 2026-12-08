@@ -1,0 +1,10 @@
+{
+  "eval_video": {
+    "any_window": 1,
+    "n": 16
+  },
+  "eval_real": {
+    "any_window": 15,
+    "n": 15
+  }
+}

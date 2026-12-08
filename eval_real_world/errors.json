@@ -5,24 +5,24 @@
     "ground_truth": "Tempest Magician",
     "predictions": [
       [
-        "Dharc-the-Dark-Charmer-0-19327348",
-        "0.7238"
+        "Virgil-Rock-Star-of-the-Burning-Abyss-0-601193",
+        "0.7636"
       ],
       [
-        "Dogmatika-Ecclesia-the-Virtuous-0-60303688",
-        "0.6763"
+        "Zefrasaber-Swordmaster-of-the-Nekroz-0-84388461",
+        "0.7581"
       ],
       [
-        "Avalanching-Aussa-0-29139104",
-        "0.6756"
+        "Paladins-of-Bonds-and-Unity-0-99217226",
+        "0.7562"
       ],
       [
-        "Dark-Magic-Inheritance-0-41735184",
-        "0.6735"
+        "Darkness-Resonator-0-83445539",
+        "0.7548"
       ],
       [
-        "Raging-Eria-0-56524813",
-        "0.6727"
+        "Stardust-Phantom-0-80244114",
+        "0.7547"
       ]
     ],
     "yolo_conf": 0.9433110952377319
@@ -33,166 +33,362 @@
     "ground_truth": "Sorcerer of Dark Magic",
     "predictions": [
       [
-        "Convert-Contact-0-82639107",
-        "0.6358"
+        "Nitro-Warrior-0-18013090",
+        "0.6900"
       ],
       [
-        "Kuzuha-the-Bewitching-Deity-Ashtra-0-65325949",
-        "0.6119"
+        "Commander-Souza-Swordmaster-0-72867001",
+        "0.6894"
       ],
       [
-        "Mind-Mirror-Force-0-100457102",
-        "0.6081"
+        "Factory-of-100-Machines-0-7030340",
+        "0.6819"
       ],
       [
-        "Ars-Magna-of-Purification-and-Corruption-0-62368221",
-        "0.6024"
+        "Medium-Piece-Golem-0-58843503",
+        "0.6789"
       ],
       [
-        "Kewl-Tune-Reco-0-89392810",
-        "0.6021"
+        "DDD-Cursed-King-Siegfried-0-44852429",
+        "0.6776"
       ]
     ],
     "yolo_conf": 0.8738929033279419
   },
   {
-    "file": "reddit_039.jpeg",
-    "source": "reddit",
-    "ground_truth": "MULTI:Skilled Blue Magician|Skilled White Magician|Skilled Brown Magician|Skilled Dark Magician|Skilled Red Magician",
+    "file": "kuriboh_047.jpg",
+    "source": "flickr",
+    "ground_truth": "Kuriboh",
     "predictions": [
       [
-        "Rookie-Fur-Hire-0-48214588",
-        "0.8273"
+        "Trismagistus-0-61159609",
+        "0.5944"
       ],
       [
-        "Hieratic-Chant-0-300302009",
-        "0.8250"
+        "Ichirokus-Ledger-Book-0-4825390",
+        "0.5942"
       ],
       [
-        "Chevreuil-Hunting-Scout-of-the-Deep-Forest-0-13023431",
-        "0.8243"
+        "Trismagistus-0-61159609",
+        "0.5838"
       ],
       [
-        "Dark-Unity-0-300302062",
-        "0.8232"
+        "Nouvelles-Recipe-Book-Recettes-de-Nouvellez-0-61944066",
+        "0.5726"
       ],
       [
-        "Ferocious-Flame-Swordsman-0-98642179",
-        "0.8194"
+        "Nouvelles-Recipe-Book-Recettes-de-Nouvellez-0-61944066",
+        "0.5561"
       ]
     ],
-    "yolo_conf": 0.9660290479660034
+    "yolo_conf": 0.9118021726608276
   },
   {
-    "file": "reddit_039.jpeg",
-    "source": "reddit",
-    "ground_truth": "MULTI:Skilled Blue Magician|Skilled White Magician|Skilled Brown Magician|Skilled Dark Magician|Skilled Red Magician",
+    "file": "kuriboh_048.jpg",
+    "source": "flickr",
+    "ground_truth": "Kuriboh",
     "predictions": [
       [
-        "Sacred-Noble-Knight-of-King-Artorigus-0-10613952",
-        "0.8637"
+        "Ancient-Gear-Golem-0-83104731",
+        "0.6548"
       ],
       [
-        "Legendary-Knight-Hermos-0-84565800",
-        "0.8623"
+        "Ancient-Gear-Golem-0-83104731",
+        "0.6546"
       ],
       [
-        "FaceOff-0-39276790",
-        "0.8609"
+        "RB-The-Brute-Blues-0-32216688",
+        "0.6507"
       ],
       [
-        "Destiny-HERO-Dreadnought-Servant-0-98931282",
-        "0.8578"
+        "RB-The-Brute-Blues-0-32216688",
+        "0.6465"
       ],
       [
-        "DDD-Cursed-King-Siegfried-0-44852429",
-        "0.8570"
+        "Scrap-Archfiend-0-45815891",
+        "0.6431"
       ]
     ],
-    "yolo_conf": 0.9596142172813416
+    "yolo_conf": 0.849298357963562
   },
   {
-    "file": "reddit_039.jpeg",
-    "source": "reddit",
-    "ground_truth": "MULTI:Skilled Blue Magician|Skilled White Magician|Skilled Brown Magician|Skilled Dark Magician|Skilled Red Magician",
+    "file": "kuriboh_049.jpg",
+    "source": "flickr",
+    "ground_truth": "Kuriboh",
     "predictions": [
       [
-        "Ryu-Senshi-0-49868263",
-        "0.8494"
+        "Stand-In-0-49154689",
+        "0.7422"
       ],
       [
-        "Sacred-Noble-Knight-of-King-Artorigus-0-10613952",
-        "0.8400"
+        "WindUp-Factory-0-95714077",
+        "0.7397"
       ],
       [
-        "Legendary-Knight-Critias-0-85800949",
-        "0.8383"
+        "Tuner-Capture-0-50951359",
+        "0.7298"
       ],
       [
-        "MekkKnight-Avram-0-84754430",
-        "0.8361"
+        "Broken-Line-0-88086137",
+        "0.7274"
       ],
       [
-        "Lancer-Archfiend-0-79418153",
-        "0.8342"
+        "Stand-In-0-49154689",
+        "0.7263"
       ]
     ],
-    "yolo_conf": 0.9454869627952576
+    "yolo_conf": 0.6528470516204834
   },
   {
-    "file": "reddit_039.jpeg",
-    "source": "reddit",
-    "ground_truth": "MULTI:Skilled Blue Magician|Skilled White Magician|Skilled Brown Magician|Skilled Dark Magician|Skilled Red Magician",
+    "file": "kuriboh_050.jpg",
+    "source": "flickr",
+    "ground_truth": "Kuriboh",
     "predictions": [
       [
-        "Familiar-Knight-0-89731911",
-        "0.8341"
+        "Ancient-Gear-Golem-0-83104731",
+        "0.6598"
       ],
       [
-        "Legendary-Knight-Critias-0-85800949",
-        "0.8232"
+        "Ancient-Gear-Golem-0-83104731",
+        "0.6597"
       ],
       [
-        "Marauding-Captain-0-2460565",
-        "0.8185"
+        "RB-The-Brute-Blues-0-32216688",
+        "0.6487"
       ],
       [
-        "Power-Connection-0-100200294",
-        "0.8098"
+        "RB-The-Brute-Blues-0-32216688",
+        "0.6454"
       ],
       [
-        "Hero-of-the-East-0-89987208",
-        "0.8086"
+        "Scrap-Archfiend-0-45815891",
+        "0.6435"
       ]
     ],
-    "yolo_conf": 0.9330472350120544
+    "yolo_conf": 0.5400016903877258
   },
   {
-    "file": "reddit_039.jpeg",
-    "source": "reddit",
-    "ground_truth": "MULTI:Skilled Blue Magician|Skilled White Magician|Skilled Brown Magician|Skilled Dark Magician|Skilled Red Magician",
+    "file": "raigeki_055.jpg",
+    "source": "flickr",
+    "ground_truth": "Raigeki",
     "predictions": [
       [
-        "Karakuri-Muso-mdl-818-Haipa-0-24150026",
-        "0.7879"
+        "Lightning-Storm-0-14532163",
+        "0.4576"
       ],
       [
-        "Garoth-Lightsworn-Warrior-0-59019082",
-        "0.7791"
+        "Mystic-Plasma-Zone-0-18161786",
+        "0.4558"
       ],
       [
-        "Demise-King-of-Armageddon-0-72426662",
-        "0.7786"
+        "Mystic-Plasma-Zone-0-18161786",
+        "0.4537"
       ],
       [
-        "Hero-of-the-East-0-89987208",
-        "0.7772"
+        "Beast-King-Unleashed-0-50675040",
+        "0.4468"
       ],
       [
-        "Raregold-Armor-0-7625614",
-        "0.7758"
+        "Mystic-Plasma-Zone-0-18161786",
+        "0.4457"
       ]
     ],
-    "yolo_conf": 0.9285902976989746
+    "yolo_conf": 0.7024463415145874
+  },
+  {
+    "file": "raigeki_056.jpg",
+    "source": "flickr",
+    "ground_truth": "Raigeki",
+    "predictions": [
+      [
+        "Don-Zaloog-0-76922029",
+        "0.4337"
+      ],
+      [
+        "Don-Zaloog-0-76922029",
+        "0.4250"
+      ],
+      [
+        "Don-Zaloog-0-76922029",
+        "0.4196"
+      ],
+      [
+        "Don-Zaloog-0-76922029",
+        "0.3580"
+      ],
+      [
+        "Don-Zaloog-0-76922029",
+        "0.3120"
+      ]
+    ],
+    "yolo_conf": 0.9361352920532227
+  },
+  {
+    "file": "raigeki_057.jpg",
+    "source": "flickr",
+    "ground_truth": "Raigeki",
+    "predictions": [
+      [
+        "Don-Zaloog-0-76922029",
+        "0.4681"
+      ],
+      [
+        "Don-Zaloog-0-76922029",
+        "0.4648"
+      ],
+      [
+        "Don-Zaloog-0-76922029",
+        "0.4551"
+      ],
+      [
+        "Don-Zaloog-0-76922029",
+        "0.3979"
+      ],
+      [
+        "Backup-Warrior-0-95637655",
+        "0.3504"
+      ]
+    ],
+    "yolo_conf": 0.8895595669746399
+  },
+  {
+    "file": "raigeki_058.jpg",
+    "source": "flickr",
+    "ground_truth": "Raigeki",
+    "predictions": [
+      [
+        "Don-Zaloog-0-76922029",
+        "0.5268"
+      ],
+      [
+        "Don-Zaloog-0-76922029",
+        "0.5260"
+      ],
+      [
+        "Don-Zaloog-0-76922029",
+        "0.5192"
+      ],
+      [
+        "Don-Zaloog-0-76922029",
+        "0.4695"
+      ],
+      [
+        "Doppelwarrior-0-53855409",
+        "0.4650"
+      ]
+    ],
+    "yolo_conf": 0.9368420243263245
+  },
+  {
+    "file": "dark_magician_girl_070.jpg",
+    "source": "flickr",
+    "ground_truth": "Dark Magician Girl",
+    "predictions": [
+      [
+        "Exosister-Pax-0-77913594",
+        "0.2744"
+      ],
+      [
+        "Machine-Angel-Ascension-0-300302035",
+        "0.2660"
+      ],
+      [
+        "Magi-Magi-Magician-Gal-0-10000030",
+        "0.2640"
+      ],
+      [
+        "Magi-Magi-Magician-Gal-0-10000030",
+        "0.2622"
+      ],
+      [
+        "Exosister-Pax-0-77913594",
+        "0.2606"
+      ]
+    ],
+    "yolo_conf": 0.6760632395744324
+  },
+  {
+    "file": "dark_magician_girl_071.jpg",
+    "source": "flickr",
+    "ground_truth": "Dark Magician Girl",
+    "predictions": [
+      [
+        "Ancient-Secrets-0-30752324",
+        "0.3221"
+      ],
+      [
+        "Gemini-Elf-1-69140098",
+        "0.3170"
+      ],
+      [
+        "Ancient-Secrets-0-30752324",
+        "0.3001"
+      ],
+      [
+        "Gemini-Elf-1-69140098",
+        "0.2976"
+      ],
+      [
+        "Ancient-Secrets-0-30752324",
+        "0.2970"
+      ]
+    ],
+    "yolo_conf": 0.9358452558517456
+  },
+  {
+    "file": "dark_magician_girl_072.jpg",
+    "source": "flickr",
+    "ground_truth": "Dark Magician Girl",
+    "predictions": [
+      [
+        "Ancient-Secrets-0-30752324",
+        "0.3512"
+      ],
+      [
+        "Gemini-Elf-1-69140098",
+        "0.3431"
+      ],
+      [
+        "Ancient-Secrets-0-30752324",
+        "0.3288"
+      ],
+      [
+        "Mist-Valley-Shaman-0-95443805",
+        "0.3276"
+      ],
+      [
+        "Parlor-Dragonmaid-0-88453933",
+        "0.3269"
+      ]
+    ],
+    "yolo_conf": 0.9363322257995605
+  },
+  {
+    "file": "dark_magician_girl_073.jpg",
+    "source": "flickr",
+    "ground_truth": "Dark Magician Girl",
+    "predictions": [
+      [
+        "Mist-Valley-Shaman-0-95443805",
+        "0.3503"
+      ],
+      [
+        "Mist-Valley-Shaman-0-95443805",
+        "0.3480"
+      ],
+      [
+        "Ancient-Secrets-0-30752324",
+        "0.3280"
+      ],
+      [
+        "Succubus-Knight-0-55291359",
+        "0.3275"
+      ],
+      [
+        "DD-Seeker-0-89015998",
+        "0.3274"
+      ]
+    ],
+    "yolo_conf": 0.929714024066925
   }
 ]

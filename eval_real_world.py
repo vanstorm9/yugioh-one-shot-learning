@@ -36,7 +36,7 @@ ap.add_argument("--meta",       default="./savedModels/dino_meta.json")
 ap.add_argument("--images-dir", default="eval_real_world/images")
 ap.add_argument("--no-yolo",    action="store_true",
                 help="Skip YOLO detection; embed the whole image as the card")
-ap.add_argument("--yolo",       default="./runs/detect/card_yolov8n_120ep/weights/best.pt")
+ap.add_argument("--yolo",       default="./savedModels/detector_yolov8n_120ep.pt")
 ap.add_argument("--top-k",      type=int, default=5)
 ap.add_argument("--lora-checkpoint", default=None)
 ap.add_argument("--save-errors",     default="eval_real_world/errors.json",

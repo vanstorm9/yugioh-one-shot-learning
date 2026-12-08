@@ -10,7 +10,14 @@ Each composite image places 1-4 random card scans onto a background with:
   Whole-img : brightness/contrast/saturation jitter, optional motion blur,
               random noise overlay
 
-Output structure (YOLO format, class 0 = "card", class 1 = "card_back"):
+Table scenes (--table-frac) instead lay ~10-30 small cards into the zones of a
+procedural or real playmat — sleeves, piles, Xyz material, defence-position
+90° turns, angled-camera tilt, stage-light colour cast, haze, broadcast
+down/up-scaling — so one detector covers close-up webcams and overhead
+tournament streams alike.
+
+Output structure (YOLO format, class 0 = "card", class 1 = "card_back";
+--label-format obb writes oriented boxes, 4 normalised corners per line):
   detection_dataset/
     images/train/*.jpg   images/val/*.jpg
     labels/train/*.txt   labels/val/*.txt
@@ -21,6 +28,8 @@ Usage:
   python generate_detection_dataset.py --n-train 5000 --n-val 800
   python generate_detection_dataset.py --bg-dir ./backgrounds   # use real bg photos
   python generate_detection_dataset.py --card-back-dir ./card_backs  # adds card_back class
+  python generate_detection_dataset.py --table-frac 0.5 --label-format obb \
+      --card-back-dir ./card_backs --img-size 1024  # mixed close-up + table scenes
 """
 
 import os
@@ -141,8 +150,8 @@ def _add_glare(card_rgb: np.ndarray) -> np.ndarray:
     return (out * 255).astype(np.uint8)
 
 
-def _add_perspective(rgba_np: np.ndarray, max_skew: float = 0.08) -> np.ndarray:
-    """Apply mild random perspective warp (RGBA in → RGBA out)."""
+def _add_perspective(rgba_np: np.ndarray, max_skew: float = 0.08):
+    """Apply mild random perspective warp (RGBA in → (RGBA out, 3x3 matrix))."""
     h, w = rgba_np.shape[:2]
     s = max_skew
     src = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
@@ -155,7 +164,7 @@ def _add_perspective(rgba_np: np.ndarray, max_skew: float = 0.08) -> np.ndarray:
     M = cv2.getPerspectiveTransform(src, dst)
     return cv2.warpPerspective(rgba_np, M, (w, h),
                                borderMode=cv2.BORDER_CONSTANT,
-                               borderValue=(0, 0, 0, 0))
+                               borderValue=(0, 0, 0, 0)), M
 
 
 def _drop_shadow(bg_pil: Image.Image, x, y, rw, rh) -> Image.Image:
@@ -303,6 +312,257 @@ def _add_color_temp(img_np: np.ndarray) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------
+# Label geometry
+# ---------------------------------------------------------------------------
+
+def _rotate_points(pts, angle, src_wh, dst_wh):
+    """Map points through PIL's rotate(angle, expand=True): CCW about the centre,
+    then re-centred on the expanded canvas."""
+    t = np.deg2rad(angle)
+    c, s = np.cos(t), np.sin(t)
+    p = pts - np.float32(src_wh) / 2
+    out = np.stack([p[:, 0] * c + p[:, 1] * s, -p[:, 0] * s + p[:, 1] * c], axis=1)
+    return (out + np.float32(dst_wh) / 2).astype(np.float32)
+
+
+def _visible_polygon(quad, img_w, img_h):
+    """Part of a card quad inside the image, or None if < MIN_VISIBLE_FRAC shows."""
+    quad = np.float32(quad)
+    area = cv2.contourArea(quad)
+    if area <= 1:
+        return None
+    frame = np.float32([[0, 0], [img_w, 0], [img_w, img_h], [0, img_h]])
+    inter_area, inter = cv2.intersectConvexConvex(quad, frame)
+    if inter is None or inter_area < area * MIN_VISIBLE_FRAC:
+        return None
+    return inter.reshape(-1, 2)
+
+
+def _format_labels(objects, img_w, img_h, label_format):
+    """YOLO lines: 'cls cx cy w h' (aabb) or 'cls x1 y1 ... x4 y4' (obb), normalised."""
+    lines = []
+    scale = np.float32([img_w, img_h])
+    for cls, poly in objects:
+        if label_format == "obb":
+            corners = cv2.boxPoints(cv2.minAreaRect(np.float32(poly)))
+            corners = np.clip(corners / scale, 0, 1)
+            lines.append(f"{cls} " + " ".join(f"{v:.6f}" for v in corners.ravel()))
+        else:
+            (x1, y1), (x2, y2) = poly.min(axis=0) / scale, poly.max(axis=0) / scale
+            lines.append(f"{cls} {(x1 + x2) / 2:.6f} {(y1 + y2) / 2:.6f} "
+                         f"{x2 - x1:.6f} {y2 - y1:.6f}")
+    return lines
+
+
+# ---------------------------------------------------------------------------
+# Table scenes: many small cards on a zoned playmat, as an overhead stream or
+# a webcam pointed down at a duel sees them
+# ---------------------------------------------------------------------------
+
+TABLE_CARD_SCALE = (0.045, 0.12)   # card width as fraction of image width
+TABLE_ZONE_FILL  = (0.35, 0.75)    # fraction of zones holding a card
+TABLE_TILT_PROB  = 0.45            # whole-scene perspective (angled camera)
+TABLE_REAL_MAT_PROB = 0.30         # --mat-dir photo instead of a procedural mat
+TABLE_CAST_PROB  = 0.70            # stage-light colour cast
+TABLE_HAZE_PROB  = 0.50
+TABLE_RESAMPLE_PROB = 0.60         # broadcast down/up-scaling
+SLEEVE_PROB      = 0.75
+PILE_COUNT       = (1, 5)          # deck / graveyard / extra-deck piles
+XYZ_PROB         = 0.12            # card with offset material cards under it
+
+
+def _make_playmat(w, h, cell):
+    """Marbled two-tone mat with white zone outlines. Returns BGR uint8."""
+    def tone():
+        return np.float32([random.randint(10, 200) for _ in range(3)])
+
+    split_vertical = random.random() < 0.5
+    left, right = tone(), (tone() if random.random() < 0.7 else None)
+    img = np.empty((h, w, 3), np.float32)
+    img[:] = left
+    if right is not None:
+        if split_vertical:
+            img[:, w // 2:] = right
+        else:
+            img[h // 2:] = right
+
+    marble = cv2.resize(np.random.rand(random.randint(4, 12), random.randint(4, 12)),
+                        (w, h), interpolation=cv2.INTER_CUBIC)
+    veins = cv2.GaussianBlur(np.random.rand(h, w).astype(np.float32), (0, 0), 3)
+    texture = 0.75 + 0.35 * marble + 0.25 * (veins - veins.mean())
+    img *= texture[..., None]
+
+    # Zone grid: one block of rows per player, mirrored about the centre line
+    cw, ch = cell
+    cols = max(3, min(7, int(w / (cw * random.uniform(1.15, 1.45)))))
+    rows = random.randint(2, 3)
+    gap_x = (w - cols * cw) / (cols + 1)
+    line = tuple(float(random.randint(170, 255)) for _ in range(3))
+    zones = []
+    for player in (0, 1):
+        for r in range(rows):
+            for c in range(cols):
+                x0 = gap_x + c * (cw + gap_x)
+                y_off = ch * 1.25 * r + ch * 0.25
+                y0 = (h / 2 + y_off) if player == 0 else (h / 2 - y_off - ch)
+                if 0 <= y0 and y0 + ch <= h:
+                    zones.append((x0, y0))
+                    cv2.rectangle(img, (int(x0), int(y0)), (int(x0 + cw), int(y0 + ch)),
+                                  line, random.choice([1, 1, 2]))
+    if not split_vertical and random.random() < 0.5:
+        img = np.ascontiguousarray(np.rot90(img))
+        zones = [(y, w - x - cw) for x, y in zones]   # zone corner after rot90
+    return np.clip(img, 0, 255).astype(np.uint8), zones
+
+
+def _sleeve(card_bgr):
+    """Add a sleeve border, often with a glossy sheen. BGR in, BGR out."""
+    h, w = card_bgr.shape[:2]
+    b = max(2, int(w * random.uniform(0.025, 0.06)))
+    colour = [random.randint(0, 220) for _ in range(3)]
+    out = cv2.copyMakeBorder(card_bgr, b, b, b, b, cv2.BORDER_CONSTANT, value=colour)
+    if random.random() < 0.5:
+        out = cv2.cvtColor(_add_glare(cv2.cvtColor(out, cv2.COLOR_BGR2RGB)), cv2.COLOR_RGB2BGR)
+    return out
+
+
+def _paste(canvas, card_bgr, centre, angle):
+    """Alpha-composite card_bgr rotated by angle (deg, CCW) at centre. Returns its quad."""
+    h, w = card_bgr.shape[:2]
+    M = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 1.0)
+    M[:, 2] += np.float32(centre) - np.float32([w / 2, h / 2])
+    H, W = canvas.shape[:2]
+    warped = cv2.warpAffine(card_bgr, M, (W, H), flags=cv2.INTER_LINEAR)
+    alpha = cv2.warpAffine(np.ones((h, w), np.float32), M, (W, H))[..., None]
+    canvas[:] = (canvas * (1 - alpha) + warped * alpha).astype(np.uint8)
+    quad = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
+    return cv2.transform(quad[None], M)[0]
+
+
+def _generate_table(card_paths, img_w, img_h, mat_paths=None, card_back_paths=None,
+                    forced_card=None):
+    """One table scene. Returns (bgr, objects) like _generate_one."""
+    card_w = int(img_w * random.uniform(*TABLE_CARD_SCALE))
+    card_h = int(card_w * 86 / 59)
+    sleeved = random.random() < SLEEVE_PROB
+    cell = (int(card_h * 1.08), int(card_h * 1.08))   # zones fit a card either way
+
+    if mat_paths and random.random() < TABLE_REAL_MAT_PROB:
+        mat = cv2.resize(cv2.imread(random.choice(mat_paths)), (img_w, img_h))
+        _, zones = _make_playmat(img_w, img_h, cell)   # geometry only
+    else:
+        mat, zones = _make_playmat(img_w, img_h, cell)
+    canvas = mat.copy()
+
+    def load(path):
+        img = cv2.imread(path)
+        if img is None:
+            return None
+        img = cv2.resize(img, (card_w, card_h), interpolation=cv2.INTER_AREA)
+        return _sleeve(img) if sleeved else img
+
+    def pick():
+        if card_back_paths and random.random() < CARD_BACK_PROB:
+            return 1, random.choice(card_back_paths)
+        return 0, random.choice(card_paths)
+
+    # The camera's view of the table fixes a base orientation; defence-position
+    # cards turn a further 90 degrees.
+    base = random.choice([0, 90, 180, 270])
+    objects = []
+    random.shuffle(zones)
+    n_fill = int(len(zones) * random.uniform(*TABLE_ZONE_FILL))
+    for k, (zx, zy) in enumerate(zones[:max(1, n_fill)]):
+        cls, path = (0, forced_card) if (k == 0 and forced_card) else pick()
+        card = load(path)
+        if card is None:
+            continue
+        angle = base + (90 if random.random() < 0.3 else 0) + random.uniform(-7, 7)
+        centre = (zx + cell[0] / 2 + random.uniform(-3, 3), zy + cell[1] / 2 + random.uniform(-3, 3))
+        if random.random() < XYZ_PROB:
+            for m in range(random.randint(1, 2)):
+                under = load(random.choice(card_paths))
+                if under is not None:
+                    off = card_w * 0.08 * (m + 1)
+                    _paste(canvas, under, (centre[0] + off, centre[1] - off), angle)
+        objects.append((cls, _paste(canvas, card, centre, angle)))
+
+    # Piles: a stack of offset sleeve edges topped by a back or a face-up card
+    for _ in range(random.randint(*PILE_COUNT)):
+        centre = (random.uniform(0.05, 0.95) * img_w, random.uniform(0.05, 0.95) * img_h)
+        cls, path = pick() if random.random() < 0.6 else (0, random.choice(card_paths))
+        top = load(path)
+        if top is None:
+            continue
+        angle = base + random.uniform(-10, 10)
+        edge = np.full_like(top, random.randint(20, 90))
+        depth = random.randint(3, 14)
+        for d in range(depth, 0, -1):
+            _paste(canvas, edge, (centre[0] + d * 0.6, centre[1] + d * 0.6), angle)
+        objects.append((cls, _paste(canvas, top, centre, angle)))
+
+    # A hand reaching into the scene
+    if objects and random.random() < HAND_OCCLUDE_PROB * 0.5:
+        poly = random.choice(objects)[1]
+        (x1, y1), (x2, y2) = poly.min(axis=0), poly.max(axis=0)
+        pil = Image.fromarray(cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB))
+        box = tuple(int(v) for v in (x1, y1, x2, y2))
+        canvas = cv2.cvtColor(np.array(_add_hand_occluder(pil, box)),
+                              cv2.COLOR_RGB2BGR)
+
+    # Angled camera rather than straight overhead
+    if random.random() < TABLE_TILT_PROB:
+        s = random.uniform(0.04, 0.18)
+        src = np.float32([[0, 0], [img_w, 0], [img_w, img_h], [0, img_h]])
+        dst = src + np.float32([[img_w * s, 0], [-img_w * s, 0], [0, 0], [0, 0]]) \
+                  * random.uniform(0.6, 1.0)
+        M = cv2.getPerspectiveTransform(src, dst)
+        canvas = cv2.warpPerspective(canvas, M, (img_w, img_h), borderMode=cv2.BORDER_REFLECT)
+        objects = [(c, cv2.perspectiveTransform(q[None], M)[0]) for c, q in objects]
+
+    canvas = _table_capture(canvas)
+    visible = []
+    for cls, quad in objects:
+        poly = _visible_polygon(quad, img_w, img_h)
+        if poly is not None:
+            visible.append((cls, poly))
+    return canvas, visible
+
+
+def _table_capture(bgr):
+    """Stage lighting and broadcast capture: colour cast, haze, spotlight falloff,
+    down/up-scaling, blur, JPEG."""
+    img = bgr.astype(np.float32)
+    h, w = img.shape[:2]
+    if random.random() < TABLE_CAST_PROB:
+        img *= np.float32([random.uniform(0.65, 1.3) for _ in range(3)])
+    if random.random() < TABLE_HAZE_PROB:
+        a = random.uniform(0.08, 0.35)
+        img = img * (1 - a) + np.float32([random.randint(60, 200)] * 3) * a
+    if random.random() < 0.5:
+        Y, X = np.ogrid[:h, :w]
+        cx, cy = random.uniform(0.2, 0.8) * w, random.uniform(0.2, 0.8) * h
+        d = np.sqrt((X - cx) ** 2 + (Y - cy) ** 2) / max(w, h)
+        img *= np.clip(1.15 - d * random.uniform(0.3, 0.9), 0.45, 1.15)[..., None]
+    img = np.clip(img, 0, 255).astype(np.uint8)
+    if random.random() < TABLE_RESAMPLE_PROB:
+        f = random.uniform(0.35, 0.8)
+        small = cv2.resize(img, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)
+        img = cv2.resize(small, (w, h), interpolation=cv2.INTER_LINEAR)
+    if random.random() < MOTION_BLUR_PROB:
+        k = random.choice([3, 5, 7])
+        K = np.zeros((k, k), np.float32)
+        K[k // 2] = 1.0 / k
+        K = cv2.warpAffine(K, cv2.getRotationMatrix2D((k // 2, k // 2), random.uniform(0, 180), 1), (k, k))
+        img = cv2.filter2D(img, -1, K)
+    if random.random() < NOISE_PROB:
+        img = np.clip(img.astype(np.int16) + np.random.randint(-15, 15, img.shape), 0, 255).astype(np.uint8)
+    if random.random() < JPEG_PROB:
+        img = _add_jpeg_artifacts(img)
+    return img
+
+
+# ---------------------------------------------------------------------------
 # Core image generator
 # ---------------------------------------------------------------------------
 
@@ -310,7 +570,7 @@ def _generate_one(card_paths, img_w, img_h, bg_paths=None, card_back_paths=None,
                   forced_card=None):
     """
     Build one synthetic image.
-    Returns (bgr_np: ndarray, labels: list[str]).
+    Returns (bgr_np: ndarray, objects: list[(class, visible polygon)]).
     Class 0 = card front, class 1 = card back.
     forced_card: optional path placed as the first card (guarantees coverage).
     """
@@ -327,7 +587,7 @@ def _generate_one(card_paths, img_w, img_h, bg_paths=None, card_back_paths=None,
             cv2.cvtColor(_make_background(img_w, img_h), cv2.COLOR_BGR2RGB))
 
     n_cards = random.randint(CARDS_MIN, CARDS_MAX)
-    labels  = []
+    objects = []
     placed  = []   # (x1,y1,x2,y2) of each placed card for occluder logic
 
     for card_idx in range(n_cards):
@@ -360,29 +620,32 @@ def _generate_one(card_paths, img_w, img_h, bg_paths=None, card_back_paths=None,
         card_rgba = card_pil.convert("RGBA")
         card_rgba.putalpha(255)
 
+        # Card corners, tracked through every warp for the label
+        quad = np.float32([[0, 0], [card_w, 0], [card_w, card_h], [0, card_h]])
+
         # Perspective warp (preserves alpha)
         if random.random() < PERSPECTIVE_PROB:
-            card_rgba = Image.fromarray(
-                _add_perspective(np.array(card_rgba)), "RGBA")
+            warped, M = _add_perspective(np.array(card_rgba))
+            card_rgba = Image.fromarray(warped, "RGBA")
+            quad = cv2.perspectiveTransform(quad[None], M)[0]
 
         # Rotation — expand=True grows canvas; corners become transparent
         angle       = random.uniform(-ROTATION_MAX, ROTATION_MAX)
         card_rotated = card_rgba.rotate(angle, expand=True, resample=Image.BICUBIC)
         rw, rh      = card_rotated.size
+        quad = _rotate_points(quad, angle, (card_w, card_h), (rw, rh))
 
         # Random placement (allow up to 40% off-screen on any edge)
         margin = 0.40
         x = random.randint(int(-rw * margin), int(img_w - rw * (1 - margin)))
         y = random.randint(int(-rh * margin), int(img_h - rh * (1 - margin)))
+        quad = quad + np.float32([x, y])
 
-        # Visible bounding box (clipped)
-        vx1 = max(0, x)
-        vy1 = max(0, y)
-        vx2 = min(img_w, x + rw)
-        vy2 = min(img_h, y + rh)
-
-        if (vx2 - vx1) * (vy2 - vy1) < rw * rh * MIN_VISIBLE_FRAC:
+        visible = _visible_polygon(quad, img_w, img_h)
+        if visible is None:
             continue
+        vx1, vy1 = visible.min(axis=0)
+        vx2, vy2 = visible.max(axis=0)
 
         # Drop shadow (drawn under the card)
         if random.random() < SHADOW_PROB:
@@ -391,13 +654,8 @@ def _generate_one(card_paths, img_w, img_h, bg_paths=None, card_back_paths=None,
         # Composite card onto background
         bg_pil.paste(card_rotated, (x, y), card_rotated)
 
-        # YOLO label: class cx cy w h (normalised)
-        cx = (vx1 + vx2) / 2 / img_w
-        cy = (vy1 + vy2) / 2 / img_h
-        bw = (vx2 - vx1) / img_w
-        bh = (vy2 - vy1) / img_h
-        labels.append(f"{card_class} {cx:.6f} {cy:.6f} {bw:.6f} {bh:.6f}")
-        placed.append((vx1, vy1, vx2, vy2))
+        objects.append((card_class, visible))
+        placed.append((int(vx1), int(vy1), int(vx2), int(vy2)))
 
     # ---- Random dark occluder ----
     if placed and random.random() < OCCLUDER_PROB:
@@ -451,7 +709,7 @@ def _generate_one(card_paths, img_w, img_h, bg_paths=None, card_back_paths=None,
     if random.random() < COLOR_TEMP_PROB:
         bgr = _add_color_temp(bgr)
 
-    return bgr, labels
+    return bgr, objects
 
 
 # ---------------------------------------------------------------------------
@@ -483,7 +741,8 @@ def _load_card_paths(card_db):
 
 
 def generate_split(split, n, card_paths, out_dir, img_size, bg_paths, workers,
-                   card_back_paths=None, min_appearances=0):
+                   card_back_paths=None, min_appearances=0, table_frac=0.0,
+                   mat_paths=None, label_format="aabb"):
     img_dir = os.path.join(out_dir, "images", split)
     lbl_dir = os.path.join(out_dir, "labels", split)
     os.makedirs(img_dir, exist_ok=True)
@@ -504,9 +763,15 @@ def generate_split(split, n, card_paths, out_dir, img_size, bg_paths, workers,
     guaranteed += [None] * max(0, n - len(guaranteed))
 
     def _worker(idx):
-        img_np, labels = _generate_one(card_paths, img_size, img_size,
-                                       bg_paths, card_back_paths,
-                                       forced_card=guaranteed[idx])
+        if random.random() < table_frac:
+            img_np, objects = _generate_table(card_paths, img_size, img_size,
+                                              mat_paths, card_back_paths,
+                                              forced_card=guaranteed[idx])
+        else:
+            img_np, objects = _generate_one(card_paths, img_size, img_size,
+                                            bg_paths, card_back_paths,
+                                            forced_card=guaranteed[idx])
+        labels = _format_labels(objects, img_size, img_size, label_format)
         stem = f"{split}_{idx:05d}"
         cv2.imwrite(os.path.join(img_dir, stem + ".jpg"), img_np,
                     [cv2.IMWRITE_JPEG_QUALITY, 92])
@@ -538,6 +803,13 @@ def main():
                     help="Optional folder of real background photos")
     ap.add_argument("--card-back-dir", type=str, default=None,
                     help="Folder of card back images (adds card_back class 1)")
+    ap.add_argument("--table-frac",   type=float, default=0.0,
+                    help="Fraction of images that are table scenes (many small "
+                         "cards on a zoned playmat) instead of close-ups.")
+    ap.add_argument("--mat-dir",      type=str, default=None,
+                    help="Optional folder of empty-playmat photos for table scenes")
+    ap.add_argument("--label-format", choices=["aabb", "obb"], default="aabb",
+                    help="obb = YOLO oriented boxes (train with `yolo obb train`)")
     ap.add_argument("--img-size",         type=int, default=IMG_SIZE)
     ap.add_argument("--workers",          type=int, default=WORKERS)
     ap.add_argument("--min-appearances",  type=int, default=3,
@@ -582,6 +854,11 @@ def main():
     else:
         print("  No card back dir — training single-class (card only)")
 
+    mat_paths = None
+    if args.mat_dir and os.path.isdir(args.mat_dir):
+        mat_paths = [os.path.join(args.mat_dir, f) for f in os.listdir(args.mat_dir)
+                     if f.lower().endswith(('.jpg', '.jpeg', '.png'))] or None
+
     os.makedirs(args.out, exist_ok=True)
 
     if args.min_appearances > 0:
@@ -596,10 +873,13 @@ def main():
 
     generate_split("train", args.n_train, card_paths, args.out,
                    args.img_size, bg_paths, args.workers, card_back_paths,
-                   min_appearances=args.min_appearances)
+                   min_appearances=args.min_appearances, table_frac=args.table_frac,
+                   mat_paths=mat_paths, label_format=args.label_format)
     generate_split("val",   args.n_val,   card_paths, args.out,
                    args.img_size, bg_paths, args.workers, card_back_paths,
-                   min_appearances=0)  # val stays at fixed size, random sampling
+                   min_appearances=0,  # val stays at fixed size, random sampling
+                   table_frac=args.table_frac, mat_paths=mat_paths,
+                   label_format=args.label_format)
 
     yaml_path = _write_yaml(args.out, has_card_backs=bool(card_back_paths))
 
@@ -608,7 +888,12 @@ def main():
     print()
     print("Next — train YOLOv8:")
     print(f"  pip install ultralytics")
-    print(f"  yolo detect train data={yaml_path} model=yolov8n.pt epochs=120 imgsz={args.img_size}")
+    # A relative project= is nested under Ultralytics' global runs_dir (/opt/homebrew/runs here).
+    task = "obb" if args.label_format == "obb" else "detect"
+    base = "yolov8n-obb.pt" if task == "obb" else "yolov8n.pt"
+    print(f"  yolo {task} train data={yaml_path} model={base} epochs=120 imgsz={args.img_size} "
+          f"project={os.path.abspath(os.path.join('runs', task))}")
+    print("  python model_registry.py add <run>/weights/best.pt <name> --metric real_ap50=<eval_detector AP50>")
 
 
 if __name__ == "__main__":

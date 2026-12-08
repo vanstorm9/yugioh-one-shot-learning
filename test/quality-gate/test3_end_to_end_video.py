@@ -29,7 +29,7 @@ import common as C
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--video",     default=os.path.join(C.REPO, "test-vid", "0.mp4"))
-ap.add_argument("--yolo",      default="/opt/homebrew/runs/detect/card_yolov8n_v2/weights/best.pt")
+ap.add_argument("--yolo",      default=os.path.join(C.REPO, "savedModels", "detector_yolov8n_v2.pt"))
 ap.add_argument("--stride",    type=int,   default=3)
 ap.add_argument("--yolo-conf", type=float, default=0.50)
 args = ap.parse_args()

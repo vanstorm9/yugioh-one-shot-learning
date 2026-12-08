@@ -19,7 +19,7 @@ import cv2
 ap = argparse.ArgumentParser()
 ap.add_argument("--video",    default="test-vid/0.mp4")
 ap.add_argument("--out",      default="eval_video")
-ap.add_argument("--yolo",     default="/opt/homebrew/runs/detect/card_yolov8n_v2/weights/best.pt")
+ap.add_argument("--yolo",     default="./savedModels/detector_yolov8n_v2.pt")
 ap.add_argument("--min-conf", type=float, default=0.80,
                 help="Only keep detections at least this confident (clear cards only)")
 ap.add_argument("--stride",   type=int, default=10,

@@ -74,7 +74,9 @@ def add_noise(snaps, rng, table, a):
     p_end = 1 / a.cover_run
     p_start = a.occlude * p_end / (1 - a.occlude) if a.occlude < 1 else 1
 
-    def read(code, inst):
+    def read(code, inst, area):
+        if a.sticky_split:  # the repeated misread differs between the field and a pile (lighting, angle)
+            inst = (inst, area)
         if code is None:
             return None
         if a.sticky:
@@ -98,9 +100,9 @@ def add_noise(snaps, rng, table, a):
                     if covered[key]:
                         pl[z][i] = "occluded"
                     elif slot and slot["face_up"]:
-                        slot["code"] = read(slot["code"], truth[f"P{p}.{z}[{i}]"]["inst"])
+                        slot["code"] = read(slot["code"], truth[f"P{p}.{z}[{i}]"]["inst"], "field")
             for top in ("grave_top", "banished_top"):
-                pl[top] = read(pl[top], truth.get(f"P{p}.{top}", {}).get("inst"))
+                pl[top] = read(pl[top], truth.get(f"P{p}.{top}", {}).get("inst"), "pile")
             if a.counts == "none":
                 for key in COUNT_KEYS:
                     pl[key] = None
@@ -177,9 +179,9 @@ def match(preds, truths, window):
 
 def eval_duel(snaps, rng, table, a, stats):
     kept, noisy = add_noise(snaps, rng, table, a)
-    tracker, res = Tracker(noisy[0]), rs.Resolver()
+    tracker, res = Tracker(noisy[0]), rs.Resolver(name_check=a.name_check)
     seen_turns, pending_flags = set(), set()
-    preds, truths = [], []
+    preds, truths, flag_log = [], [], collections.defaultdict(list)
     for k in range(1, len(kept)):
         prev_clean, cur_clean = kept[k - 1], kept[k]
         votes_before = dict(tracker.votes)
@@ -192,6 +194,8 @@ def eval_duel(snaps, rng, table, a, stats):
             pred = [e for e in pred if e[1:4] not in covered]
         truth, invisible = rs.truth_step(prev_clean, cur_clean)
         pending_flags |= {f[1:] for f in flags}
+        for f in flags:
+            flag_log[f[1:]].append(k)
         flag_slots = {f[1:] for f in flags}
         unscored = {i[1:] for i in invisible if i[0] != "tribute_set"} | flag_slots
         for e in pred:
@@ -199,6 +203,7 @@ def eval_duel(snaps, rng, table, a, stats):
                 stay = (votes_before if e[0].startswith("leave") or e[0] == "control_change" else tracker.votes)
                 preds.append((k, e, stay.get(e[1:4])))
         truths += [(k, e) for e in truth if e[1:4] not in flag_slots]
+        stats["deferred"] += sum(e[1:4] in flag_slots for e in truth)  # the player confirms these at turn start
         for kind, *loc in invisible:
             stats["invisible_wrongly_named"] += tuple(loc) not in flag_slots and any(
                 e[1:4] == tuple(loc) and not (kind == "tribute_set" and e[0] == "set_monster") for e in pred)
@@ -237,6 +242,24 @@ def eval_duel(snaps, rng, table, a, stats):
             stats[f"tp {name} w{window}"] += tp
             stats[f"pred {name} w{window}"] += len(events)
             stats[f"truth {name} w{window}"] += len(truths)
+    # After confirmation: a missed event is recovered if the player was prompted about its zone soon after.
+    events = [(k, e if e[4] is None or not v else e[:4] + (v.most_common(1)[0][0],)) for k, e, v in preds]
+    free = collections.defaultdict(list)
+    for k, e in events:
+        free[e].append(k)
+    used = set()  # one "what happened here?" answer fills in at most one missed event
+    for k, e in truths:
+        near = [t for t in free[e] if abs(t - k) <= 2]
+        if near:
+            free[e].remove(min(near, key=lambda t: abs(t - k)))
+            continue
+        later = [t for t in flag_log[e[1:4]] if t >= k]
+        gap = min(later) - k if later else None
+        stats[f"gap {'none' if gap is None else gap if gap <= 2 else '3-8' if gap <= 8 else '>8'}"] += 1
+        usable = [t for t in later if t - k <= 2 and (e[1:4], t) not in used]
+        if usable:
+            used.add((e[1:4], usable[0]))
+            stats["recovered"] += 1
     stats["duels"] += 1
 
 
@@ -250,7 +273,9 @@ def main():
     ap.add_argument("--confirm-below", type=float, default=0.0, help="confirm cards below this vote confidence")
     ap.add_argument("--confirm-piles", action="store_true", help="players check a GY/banished pile the resolver is unsure of")
     ap.add_argument("--sticky", action="store_true", help="misreads repeat for the same card")
+    ap.add_argument("--sticky-split", action="store_true", help="with --sticky: field and pile reads err independently")
     ap.add_argument("--cover-run", type=float, default=1.0, help="mean snapshots a covered zone stays covered")
+    ap.add_argument("--no-name-check", dest="name_check", action="store_false")
     ap.add_argument("--no-covered-guard", dest="covered_guard", action="store_false")
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
@@ -274,7 +299,10 @@ def main():
         print(json.dumps(dict(dir=d, misread=a.misread, occlude=a.occlude, drop=a.drop, counts=a.counts,
                               confirm_below=a.confirm_below, confirm_piles=a.confirm_piles,
                               board_accuracy=round(board, 3), events_precision_recall=events,
-                              sticky=a.sticky, cover_run=a.cover_run, covered_guard=a.covered_guard,
+                              recall_after_confirm=round((stats["tp relabelled w2"] + stats["deferred"] + stats["recovered"]) /
+                                                         max(stats["truth relabelled w2"] + stats["deferred"], 1), 3),
+                              miss_to_prompt_gap={g: stats[f"gap {g}"] for g in ("0", "1", "2", "3-8", ">8", "none")},
+                              sticky=a.sticky, sticky_split=a.sticky_split, name_check=a.name_check, cover_run=a.cover_run, covered_guard=a.covered_guard,
                               wrong_events_per_duel=round((stats["pred relabelled w2"] - stats["tp relabelled w2"])
                                                           / stats["duels"], 2),
                               invisible_wrongly_named=stats["invisible_wrongly_named"],

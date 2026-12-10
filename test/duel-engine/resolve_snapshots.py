@@ -50,7 +50,8 @@ def tributes_needed(code):
 # ---------------------------------------------------------------- resolver (board views only)
 
 class Resolver:
-    def __init__(self):
+    def __init__(self, name_check=True):
+        self.name_check = name_check
         self.piles = {(p, k): [] for p in (0, 1) for k in ("grave", "banished")}
 
     def step(self, prev, cur):
@@ -97,8 +98,15 @@ class Resolver:
                 dest[i] = "control_change"
         events += [("control_change",) + leaves[i][:3] + (None,) for i, d in enumerate(dest) if d == "control_change"]
         leaves, dest = [lv for lv, d in zip(leaves, dest) if d != "control_change"], [d for d in dest if d != "control_change"]
+        to_pile = collections.Counter((lv[0], d) for lv, d in zip(leaves, dest) if d in ("grave", "banished"))
         for (p, z, s, a), d in zip(leaves, dest):
-            events.append((f"leave_{d}", p, z, s, a["code"] if a["face_up"] else None))
+            code = a["code"] if a["face_up"] else None
+            top = [cur[q][f"{d}_top"] for q in (p, 1 - p) if d in ("grave", "banished")
+                   and cur[q][f"{d}_top"] != prev[q][f"{d}_top"]]
+            if self.name_check and code is not None and to_pile[(p, d)] == 1 and top and code not in top:
+                flags.append(("name_mismatch", p, z, s))  # its field name and its new pile top disagree
+                continue
+            events.append((f"leave_{d}", p, z, s, code))
         for k, e in enumerate(events):  # a "flip" to a Level 5+ plus an unexplained GY arrival: tributed in place
             if e[0] != "flip" or e[2] != "mzone" or not tributes_needed(e[4]) or self.unexplained_gy[e[1]] < 1:
                 continue

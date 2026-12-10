@@ -59,7 +59,7 @@ snaps, _ = rs.run(1, snap_on_faceup_entry=False)
 codes = {s["truth"][k]["code"] for s in snaps for k in s["truth"] if resolve.SLOT_KEY.match(k)}
 codes |= {c for s in snaps for p in (0, 1) for k in ("grave", "banished") for c in s["truth"][f"P{p}.{k}"]}
 cfg = argparse.Namespace(misread=0, occlude=0, drop=0, counts="exact", confirm_below=0, confirm_piles=False,
-                         sticky=False, cover_run=1.0, covered_guard=True)
+                         sticky=False, sticky_split=False, name_check=True, cover_run=1.0, covered_guard=True)
 st = collections.Counter()
 noise_eval.eval_duel(snaps, np.random.default_rng(0), noise_eval.confusion_table(codes), cfg, st)
 assert st["tp first_read w0"] == st["truth first_read w0"] == st["pred first_read w0"] > 0, st

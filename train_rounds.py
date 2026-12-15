@@ -68,7 +68,8 @@ n = len(rounds) + 1
 random.seed(n)
 synth = sorted(glob.glob(os.path.abspath(os.path.join(SYNTH, "images", "train", "*.jpg"))))
 synth = random.sample(synth, min(args.synth, len(synth)))
-real = labelled(os.path.join(STREAM, "train")) + labelled(os.path.join(STREAM, "cam_train"))
+real = labelled(os.path.join(STREAM, "train")) + labelled(os.path.join(STREAM, "cam_train")) \
+    + labelled(os.path.join(STREAM, "mat_train")) + labelled(os.path.join(STREAM, "sleeve_train"))
 val = [p for root in VAL_ROOTS for p in labelled(root)]
 print(f"round {n}: {len(synth)} synthetic + {len(real)} real train, {len(val)} real val", flush=True)
 

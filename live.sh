@@ -32,7 +32,9 @@ fi
 out="recordings/live_$(date +%Y%m%d_%H%M%S)"
 mkdir -p recordings
 # b4 = broadcast/blur fine-tune (dino_lora_broadcast_r3.pth) with its own gallery index.
+# OBB detector: the mat baseline only learns once it sees the printed zones as card backs.
 python3 recognize_video.py --source "$cam" --skip-frames 0 --frame-budget-ms 31 --whiten --lock \
+    --yolo savedModels/detector_obb_round4.pt \
     --lora-checkpoint savedModels/dino_lora_broadcast_r3.pth \
     --index savedModels/dino_index_b4.faiss --meta savedModels/dino_meta_b4.json \
     --save "$out.mp4" --log-json "$out.json" "$@"

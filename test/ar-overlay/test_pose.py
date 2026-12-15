@@ -82,10 +82,36 @@ def test_bad_first_estimate_is_not_locked_in():
     assert T is not None, "pose never became ready"
 
 
+def test_model_stands_on_card_facing_name_bar(check_flip=True):
+    # Model up must follow the card normal and its forward the card's top (name) edge, also upside down.
+    ref = cv2.imread(REF[0])
+    M = ar.model_to_card(np.float64([-1, 0, -1]), np.float64([1, 2, 1]))
+    for turn in (0, 180):
+        R = Rotation.from_euler("xyz", [30, -15, turn + 20], degrees=True)
+        t = np.float64([0, 0, 300])
+        pose = ar.CardPose(alpha=1.0)
+        for _ in range(3):
+            frame, q = render(ref, R, t)
+            T = pose.update(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), cv2.boxPoints(cv2.minAreaRect(q)), K)
+        if check_flip and ar.is_upside_down(frame, pose.q, ref):
+            pose.flip()
+        TM = pose.matrix() @ M
+        up = TM[:3, 1] / np.linalg.norm(TM[:3, 1])
+        normal = R.apply([0, 0, -1])
+        assert np.degrees(np.arccos(up @ normal)) < 5, f"turn {turn}: model up is off the card normal"
+        foot, ahead = TM @ [0, 0, 0, 1], TM @ [0, 0, 1, 1]
+        uv = cv2.projectPoints(np.float64([foot[:3], ahead[:3]]), np.zeros(3), np.zeros(3), K, None)[0].reshape(2, 2)
+        top_mid = (q[0] + q[1]) / 2
+        fwd, want = uv[1] - uv[0], top_mid - uv[0]
+        cos = fwd @ want / (np.linalg.norm(fwd) * np.linalg.norm(want))
+        assert cos > 0.9, f"turn {turn}: model faces away from the name bar (cos {cos:.2f})"
+
+
 if __name__ == "__main__":
     assert REF, "card database not present"
     for turn in (0, 180):
         test_pose_tracks_tilted_card_without_flipping(turn)
     test_fresh_pose_close_and_steeply_tilted()
     test_bad_first_estimate_is_not_locked_in()
+    test_model_stands_on_card_facing_name_bar()
     print("ok")

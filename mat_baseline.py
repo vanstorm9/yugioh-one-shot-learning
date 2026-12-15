@@ -10,7 +10,7 @@ import numpy as np
 WORK_W = 640          # registration and patch comparison run at this frame width
 WARP = (48, 68)       # zones are warped at this size, then compared as PATCH colour thumbnails
 PATCH = (12, 17)
-MIN_VISIBLE = 0.4     # a zone mostly outside the frame is not compared (it stays a card)
+MIN_VISIBLE = 0.2     # a zone mostly outside the frame is not compared (it stays a card)
 
 
 def _small(frame):

@@ -1,7 +1,7 @@
 """Card pose (IPPE + temporal smoothing) and a monster overlay standing on a recognised card.
 
 Card frame: origin at the card centre, x right, y down the card, z into the card, millimetres.
-Cards are held up to the webcam, so monsters stand "out of" the card: up = -y, toward the viewer = -z.
+3D models stand on the card (up = -z, facing the name bar = -y); the 2D art floats in front of it.
 """
 
 import os
@@ -243,6 +243,21 @@ void main() {
 """
 
 
+def model_to_card(lo, hi):
+    """4x4 from glTF model coords (bounds lo..hi) to card coords: standing on the art box, +Y out of
+    the card face, +Z (glTF forward) toward the name bar, scaled to fit the card."""
+    size = np.float64(hi) - lo
+    s = min(1.2 * CARD_H / size[1], CARD_W / size[0], CARD_H / size[2])
+    # Columns are where glTF X, Y, Z land: Y -> out of the face (-z), Z -> card top (-y), X = Y x Z.
+    axes = np.float64([[-1, 0, 0], [0, 0, -1], [0, -1, 0]])
+    feet = np.float64([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
+    art_y = ((ART_BOX[1] + ART_BOX[3]) / 2 - 0.5) * CARD_H
+    M = np.eye(4)
+    M[:3, :3] = s * axes
+    M[:3, 3] = np.float64([0, art_y, 0]) - s * axes @ feet
+    return M
+
+
 class ModelRenderer:
     """Offscreen moderngl renderer for ar_models/*.glb; create and call it on one thread only."""
 
@@ -266,17 +281,12 @@ class ModelRenderer:
         meshes = trimesh.load(path, force="scene").dump()
         lo = np.min([m.bounds[0] for m in meshes], axis=0)
         hi = np.max([m.bounds[1] for m in meshes], axis=0)
-        size = hi - lo
-        s = min(CARD_H / size[1], 1.2 * CARD_W / size[0])
-        # glTF is Y-up, +Z forward; on the card that is up = -y, toward the viewer = -z.
-        to_card = np.float64([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
-        # Feet near the card's bottom edge, back of the model just in front of the card face.
-        offset = np.float64([-(lo[0] + hi[0]) / 2, -lo[1], -lo[2]])
-        place = np.float64([0, 0.45 * CARD_H, -5])
+        M = model_to_card(lo, hi)
+        axes = M[:3, :3] / np.linalg.norm(M[:3, 0])
         parts = []
         for m in meshes:
-            v = (m.vertices + offset) * s @ to_card.T + place
-            nrm = m.vertex_normals @ to_card.T
+            v = m.vertices @ M[:3, :3].T + M[:3, 3]
+            nrm = m.vertex_normals @ axes.T
             vis, tex, base = m.visual, None, (0.8, 0.8, 0.8, 1.0)
             uv = getattr(vis, "uv", None)
             mat = getattr(vis, "material", None)
@@ -296,9 +306,8 @@ class ModelRenderer:
             ibo = self.ctx.buffer(m.faces.astype("i4").tobytes())
             vao = self.ctx.vertex_array(self.prog, [(vbo, "3f 3f 2f", "pos", "normal", "uv")], ibo)
             parts.append((vao, tex, base))
-        sx, sy, sz = s * size
-        bbox = np.array([[x, y, z] for x in (-sx / 2, sx / 2) for y in (0.0, -sy) for z in (0.0, -sz)]) + place
-        return parts, bbox
+        box = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
+        return parts, box @ M[:3, :3].T + M[:3, 3]
 
     def draw(self, frame, path, T):
         if path not in self.models:

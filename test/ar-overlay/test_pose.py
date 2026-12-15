@@ -16,16 +16,32 @@ W, H = 1280, 720
 K = ar.intrinsics(W, H)
 
 
-def render(ref, R, t):
-    """Card image placed in a grey frame under pose (R, t); returns frame and its true TL,TR,BR,BL."""
+def render(ref, R, t, background=None):
+    """Card image placed in a frame under pose (R, t); returns frame and its true TL,TR,BR,BL."""
     q = cv2.projectPoints(ar.CARD_OBJ, R.as_rotvec(), t, K, None)[0].reshape(4, 2).astype(np.float32)
     h, w = ref.shape[:2]
     src = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
-    frame = np.full((H, W, 3), 190, np.uint8)  # light table; a dark border on a dark mat hides the edge
+    # Light table by default; a dark border on a dark mat hides the edge.
+    frame = np.full((H, W, 3), 190, np.uint8) if background is None else background.copy()
     warped = cv2.warpPerspective(ref, cv2.getPerspectiveTransform(src, q), (W, H))
     mask = cv2.warpPerspective(np.full((h, w), 255, np.uint8), cv2.getPerspectiveTransform(src, q), (W, H))
     frame[mask > 0] = warped[mask > 0]
     return frame, q
+
+
+def playmat(R, t):
+    """The real failure case: a dark playmat whose printed zone outlines frame the card.
+
+    Canny on this gives a weak card edge surrounded by strong printed rectangles, which is why
+    corner refinement that hunts for one card-sized closed contour finds nothing usable.
+    """
+    frame = np.full((H, W, 3), 34, np.uint8)
+    zone = np.float32([[-29.5, -43, 0], [29.5, -43, 0], [29.5, 43, 0], [-29.5, 43, 0]])
+    for dx, dy in [(-70, 0), (70, 0), (0, -95), (0, 95), (-70, -95), (70, 95)]:
+        pts = cv2.projectPoints(zone + [dx, dy, 0], R.as_rotvec(), t, K, None)[0]
+        cv2.polylines(frame, [pts.reshape(-1, 1, 2).astype(np.int32)], True, (120, 70, 55), 2,
+                      cv2.LINE_AA)
+    return frame
 
 
 def test_pose_tracks_tilted_card_without_flipping(turn):
@@ -38,10 +54,7 @@ def test_pose_tracks_tilted_card_without_flipping(turn):
         # YOLO gives a rotated rectangle, not the perspective quad, and starts on any corner.
         obb = np.roll(cv2.boxPoints(cv2.minAreaRect(q)), i % 4, axis=0)
         pose.update(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), obb, K)
-        if not pose.flip_checked:
-            if ar.is_upside_down(frame, pose.q, ref):
-                pose.flip()
-            pose.flip_checked = True
+        pose.observe_flip(ar.flip_margin(frame, pose.q, ref))
         err = (pose.R * R.inv()).magnitude()
         assert np.degrees(err) < 3, f"frame {i}: rotation off by {np.degrees(err):.1f} deg"
         assert np.linalg.norm(pose.t - t) < 10
@@ -56,8 +69,7 @@ def test_fresh_pose_close_and_steeply_tilted():
         frame, q = render(ref, R, t)
         pose = ar.CardPose(alpha=1.0)
         pose.update(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), cv2.boxPoints(cv2.minAreaRect(q)), K)
-        if ar.is_upside_down(frame, pose.q, ref):
-            pose.flip()
+        pose.observe_flip(ar.flip_margin(frame, pose.q, ref))
         err = np.degrees((pose.R * R.inv()).magnitude())
         assert err < 3, f"tilt {20 + 3 * i} deg: rotation off by {err:.1f} deg"
 
@@ -73,10 +85,7 @@ def test_bad_first_estimate_is_not_locked_in():
         T = pose.update(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), cv2.boxPoints(cv2.minAreaRect(q)), K)
         if T is None:
             continue
-        if not pose.flip_checked:
-            if ar.is_upside_down(frame, pose.q, ref):
-                pose.flip()
-            pose.flip_checked = True
+        pose.observe_flip(ar.flip_margin(frame, pose.q, ref))
         err = np.degrees((pose.R * R.inv()).magnitude())
         assert err < 3, f"frame {i} (tilt {tilt}): rotation off by {err:.1f} deg"
     assert T is not None, "pose never became ready"
@@ -93,8 +102,8 @@ def test_model_stands_on_card_facing_name_bar(check_flip=True):
         for _ in range(3):
             frame, q = render(ref, R, t)
             T = pose.update(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), cv2.boxPoints(cv2.minAreaRect(q)), K)
-        if check_flip and ar.is_upside_down(frame, pose.q, ref):
-            pose.flip()
+        if check_flip:
+            pose.observe_flip(ar.flip_margin(frame, pose.q, ref))
         TM = pose.matrix() @ M
         up = TM[:3, 1] / np.linalg.norm(TM[:3, 1])
         normal = R.apply([0, 0, -1])
@@ -107,6 +116,29 @@ def test_model_stands_on_card_facing_name_bar(check_flip=True):
         assert cos > 0.9, f"turn {turn}: model faces away from the name bar (cos {cos:.2f})"
 
 
+def test_flip_decision_is_not_latched_by_one_bad_frame():
+    # Regression: is_upside_down ran once per track and latched, so a single bad read left the
+    # model facing backwards for the whole track (7 of 25 tracks in the 2026-12-14 recording).
+    ref = cv2.imread(REF[0])
+    R = Rotation.from_euler("xyz", [30, -12, 24], degrees=True)
+    t = np.float64([0, 0, 420])
+    frame, q = render(ref, R, t, background=playmat(R, t))
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    obb = cv2.boxPoints(cv2.minAreaRect(q))
+    pose = ar.CardPose(alpha=1.0)
+    for _ in range(4):
+        pose.update(gray, obb, K)
+    # Frame 1 votes the wrong way (a blurred or half-occluded card reads either way), then the
+    # card is seen clearly. The end state must follow the evidence, not the first vote.
+    pose.observe_flip(+0.30)
+    for _ in range(12):
+        pose.observe_flip(ar.flip_margin(frame, pose.q, ref))
+    up = pose.matrix()[:3, :3] @ [0, -1, 0]      # card "top" direction in camera coords
+    want = R.apply([0, -1, 0])
+    assert np.degrees(np.arccos(np.clip(up @ want, -1, 1))) < 20, \
+        "flip vote stayed stuck on the bad first frame"
+
+
 if __name__ == "__main__":
     assert REF, "card database not present"
     for turn in (0, 180):
@@ -114,4 +146,5 @@ if __name__ == "__main__":
     test_fresh_pose_close_and_steeply_tilted()
     test_bad_first_estimate_is_not_locked_in()
     test_model_stands_on_card_facing_name_bar()
+    test_flip_decision_is_not_latched_by_one_bad_frame()
     print("ok")

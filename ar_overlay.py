@@ -59,7 +59,15 @@ def _fit_sides(contour, poly):
 
 
 def refine_corners(gray, q):
-    """Snap OBB corners to the card's true (perspective) corners; returns q unchanged on failure."""
+    """Snap OBB corners to the card's true (perspective) corners; returns q unchanged on failure.
+
+    Only fires on a clean card-sized contour, which on a real board is about one detection in 30:
+    a sleeved card on a printed mat gives a broken outline with the sleeve's edge outside it and
+    the art border inside. Attempts to force a fit there (brightness-step and first-strong-gradient
+    searches along each side) measured *worse* on real frames than leaving the rectangle alone:
+    a confidently wrong perspective sends the pose further off than an honestly ambiguous one.
+    See EXPERIMENTS.md, 2026-12-15.
+    """
     side = np.linalg.norm(q[0] - q[1])
     x0, y0 = np.maximum(q.min(0) - 0.1 * side, 0).astype(int)
     x1, y1 = np.minimum(q.max(0) + 0.1 * side, gray.shape[::-1]).astype(int)
@@ -95,13 +103,17 @@ def _ncc(a, b):
     return float((a * b).sum() / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-6))
 
 
-def is_upside_down(frame, q, ref_bgr):
-    """True if the card under q (TL,TR,BR,BL guess) matches its reference better turned 180 deg."""
+def flip_margin(frame, q, ref_bgr):
+    """How much better the card under q matches its reference turned 180 deg: >0 means upside down.
+
+    The margin, not just its sign, is what callers need: one blurred frame gives a near-zero
+    margin either way, and acting on that sign alone is how a model ends up facing backwards.
+    """
     dst = np.float32([[0, 0], [64, 0], [64, 92], [0, 92]])
     crop = cv2.warpPerspective(frame, cv2.getPerspectiveTransform(q, dst), (64, 92))
     a = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY).astype(np.float32)
     b = cv2.cvtColor(cv2.resize(ref_bgr, (64, 92)), cv2.COLOR_BGR2GRAY).astype(np.float32)
-    return _ncc(a, b[::-1, ::-1]) > _ncc(a, b)
+    return _ncc(a, b[::-1, ::-1]) - _ncc(a, b)
 
 
 def solve_pose(q, K, prev_R=None):
@@ -124,14 +136,18 @@ class CardPose:
     so a bad first estimate is never shown or used as the anchor for later frames.
     """
 
-    def __init__(self, alpha=0.5, confirm=3, agree_deg=5.0):
+    def __init__(self, alpha=0.5, confirm=3, agree_deg=5.0, flip_revisit=0.15,
+                 flip_revisit_votes=8):
         self.alpha, self.confirm, self.agree = alpha, confirm, np.radians(agree_deg)
+        self.flip_revisit, self.flip_revisit_votes = flip_revisit, flip_revisit_votes
         self.q = None
         self.R = None
         self.t = None
         self.raw_R = None
         self.n_agree = 0
-        self.flip_checked = False
+        self.flip_score = 0.0
+        self.flip_votes = 0
+        self.flip_decided = False
 
     def update(self, frame_gray, quad, K):
         q = refine_corners(frame_gray, _portrait_order(quad))
@@ -141,7 +157,7 @@ class CardPose:
             q = min(rolls, key=lambda c: np.linalg.norm(c - self.q))
         else:
             # Tilted ~45 deg a card looks square, so its short edge is no clue to its top: keep the
-            # order whose 59x86 pose reprojects best (the 180 deg turn is settled by is_upside_down).
+            # order whose 59x86 pose reprojects best (the 180 deg turn is settled by the flip vote).
             fits = [(sol[2], c) for c in rolls[:2] if (sol := solve_pose(c, K)) is not None]
             if fits:
                 q = min(fits, key=lambda f: f[0])[1]
@@ -165,12 +181,41 @@ class CardPose:
             self.t = (1 - self.alpha) * self.t + self.alpha * t
         return self.matrix()
 
+    def observe_flip(self, margin):
+        """Add one frame of flip_margin() evidence, and turn the card when it says to.
+
+        Decides on the first usable frame and can later overturn that on sustained strong
+        evidence. The old check decided once and latched for the life of the track, so one
+        ambiguous frame left a model backwards until the track broke; a true running vote was
+        worse again, oscillating as soon as the margins were noisy (see EXPERIMENTS.md).
+        """
+        if self.R is None:
+            return
+        self.flip_score += float(margin)
+        self.flip_votes += 1
+        if not self.flip_decided:
+            # Decide on the first usable frame, as the old one-shot check did: waiting leaves a
+            # new card briefly backwards, and the margin is no more trustworthy averaged than
+            # alone -- on real frames it is biased per card, not just noisy.
+            if self.flip_score > 0:
+                self.flip()
+            self.flip_decided = True
+            self.flip_score, self.flip_votes = 0.0, 0
+            return
+        # Only overturn that decision on sustained, strong evidence, so this can correct a clearly
+        # wrong read without ever thrashing on a marginal one.
+        if self.flip_votes >= self.flip_revisit_votes:
+            if self.flip_score / self.flip_votes > self.flip_revisit:
+                self.flip()
+            self.flip_score, self.flip_votes = 0.0, 0
+
     def flip(self):
         """Turn the card's notion of top by 180 deg (corner order and pose)."""
         self.q = np.roll(self.q, 2, axis=0)
         turn = Rotation.from_euler("z", 180, degrees=True)
         self.R = self.R * turn
-        self.raw_R = self.raw_R * turn
+        if self.raw_R is not None:
+            self.raw_R = self.raw_R * turn
 
     def matrix(self):
         T = np.eye(4)
@@ -245,7 +290,13 @@ void main() {
 
 def model_to_card(lo, hi):
     """4x4 from glTF model coords (bounds lo..hi) to card coords: standing on the art box, +Y out of
-    the card face, +Z (glTF forward) toward the name bar, scaled to fit the card."""
+    the card face, +Z (glTF forward) toward the name bar, scaled to fit the card.
+
+    Sizing by height instead, to stop a wide model coming out squat, was tried and reverted: it
+    doubled every model's linear size, which swamped the board and halved the frame rate (the GL
+    readback scales with the projected bounding box). A model that reads as the wrong shape, like
+    Monster Reborn's flat ankh, is a property of that .glb, not of the scale rule.
+    """
     size = np.float64(hi) - lo
     s = min(1.2 * CARD_H / size[1], CARD_W / size[0], CARD_H / size[2])
     # Columns are where glTF X, Y, Z land: Y -> out of the face (-z), Z -> card top (-y), X = Y x Z.

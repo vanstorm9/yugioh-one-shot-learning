@@ -4,6 +4,76 @@ All methods, implementations, and results for the Yu-Gi-Oh one-shot card recogni
 
 ---
 
+## 2026-12-15 — AR pose: four fixes attempted, three rejected on measurement
+
+**Source:** `recordings/live_20261214_223111` (72.9 s, 6 cards, all with a `.glb`), trimmed to
+`demo_ar/ar_20261214{,_clean}.mp4` (48.1 s). Pose measured by wrapping `recognize_video.draw_ar`
+and reading each track's `CardPose` — 4530 samples over 1444 frames per run, no repo changes.
+
+**Two metrics.** (a) *Coplanar disagreement*: cards share one mat, so the largest pairwise angle
+between their solved normals in a frame should be a few degrees. (b) *Backwards models*: fraction
+of drawn frames whose model forward (`-R[:,1]`) points away from the camera.
+
+| run | disagreement p50 | p90 | backwards | note |
+|---|---|---|---|---|
+| baseline | 61.4° | 80.3° | 20.6% (7/25 tracks) | |
+| corner rewrite | 66.7° | 102.3° | 47.6% | **rejected** |
+| + mat consensus | 33.5° | 67.9° | 38.3% | metric win, **rejected on sight** |
+| shipped | 61.4° | 80.3° | 24.1% | flip self-correction only; pose geometry untouched |
+
+**Diagnosis.** Detection itself is clean: 0 label switches over the clip, 95.8% of shown detections
+get a confirmed pose. The pose is not. `refine_corners` succeeds on **2.8%** of real detections
+(386 replayed: 59.1% find no contour within 0.7–1.3× card area, 22.5% find one that is not a convex
+4-gon, 14.8% are rejected by the `0.4*side` guard), so IPPE almost always runs on the YOLO OBB's
+rotated *rectangle*. 91.8% of solved quads are within 1% of a perfect rectangle, where the two
+planar branches reproject nearly equally (gap p50 1.16 px, below the corner error), so each card's
+lean is chosen by noise. 2 × median tilt (30°) ≈ the 61° disagreement, which is the signature.
+
+**[-] Rewriting `refine_corners` — rejected, measured worse.** Synthetically excellent: on a blurred
+dark mat the normal error fell 47–61° → 1.2–4.1°, and corner error 4–8 px → 1–3 px. On real frames
+it was *worse than the OBB it replaced* (disagreement 95.6° vs 61.0° with min-reprojection branch
+selection; 41.0° vs 28.0° with consensus). Two variants failed the same way: first-strong-gradient
+walking inward snapped to the mat's printed zone outlines just outside each card, and a
+brightness-step search snapped to the sleeve (+9 px outward, area ratio 1.09). Lesson: a
+confidently wrong perspective is worse than an honestly ambiguous rectangle — the rectangle's
+ambiguity can be resolved later, a wrong quad cannot. The synthetic playmat never reproduced this
+because the cards are unsleeved and the printed zones do not frame them.
+
+**[-] Shared mat-plane consensus — rejected on visual inspection despite the best metric.** Picking
+each card's branch to agree with its neighbours halved the disagreement (61.4° → 33.5° p50, >20°
+frames 87.5% → 77.9%), matching an offline brute force. But side-by-side frames at t=37.2 s and
+t=45.2 s are clearly *worse*: the old per-card choice leaves most models standing upright, while
+consensus makes them agree on a **wrong shared lean** and splays them flat together. The metric is
+not a proxy for looking right — nothing anchors the shared normal to the actual mat.
+*Next lead: anchor it to the mat plane `MatBaseline` already learns, instead of a vote.*
+
+**[-] Sizing models by height — rejected.** Meant to stop wide models coming out squat
+(Time Wizard 49 mm, Monster Reborn 59 mm, on an 86 mm card). Allowing a 2× card-width footprint
+doubled every model's linear size: it swamped the board and halved the frame rate, because the GL
+readback scales with the projected bounding box. Monster Reborn's ankh reads wrong because that
+`.glb` is a flat emblem (1349×1343×433), not because of the scale rule.
+
+**[-] Estimating hfov from the recording — not identifiable.** Sweeping 40–100° and scoring by
+coplanar disagreement is flat (32.4° → 36.5° across the whole range, optimum pinned at the search
+boundary). The rectangle ambiguity dominates, so this footage cannot calibrate the camera;
+`--ar-hfov 70` stays an assumption and needs a checkerboard capture to replace.
+
+**[x] Flip decision unlatched — shipped, no measured gain.** `is_upside_down` ran once per track and
+latched (`flip_checked`), so one bad read left a model backwards until the track broke: 23 of 25
+tracks were 100% consistent one way, and 7 were consistently wrong. Replaced by `flip_margin()`
+(returns the NCC margin, not its sign) plus `CardPose.observe_flip()`, which decides on the first
+usable frame as before but can overturn that on sustained strong contrary evidence. A true running
+vote was tried first and was much worse (48% backwards): resetting the tally on each flip oscillates
+once margins are noisy. With the pose geometry held identical to baseline, the two flip proxies then
+disagree: frames where neighbouring cards point opposite ways improve (24.9% → 19.1%) while frames
+facing away from the camera worsen slightly (20.6% → 24.1%) — call it a wash. The margin is *biased
+per card*, not merely noisy (Dark Magician was wrong in 3 of 4 tracks before and after), and
+averaging cannot fix a biased estimator. Kept because it removes the permanent latch at
+0.74 ms/frame, but the real fix is a better orientation signal (the title OCR in `title_ocr.py` is
+the obvious candidate).
+
+---
+
 ## 2026-09-07 — Temporal aggregation beats per-frame blur (Tier 1)
 
 **Idea:** the pipeline runs on video; a card is visible across dozens of frames and

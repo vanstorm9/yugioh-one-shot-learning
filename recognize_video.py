@@ -56,10 +56,7 @@ def draw_ar(canvas, frame, detections, K):
         ref = ar_overlay.art_crop(d["predictions"][0]["path"])
         if ref is None:
             continue
-        if not pose.flip_checked:
-            if ar_overlay.is_upside_down(frame, pose.q, ref[0]):
-                pose.flip()
-            pose.flip_checked = True
+        pose.observe_flip(ar_overlay.flip_margin(frame, pose.q, ref[0]))
         glb = ar_overlay.model_path(d["predictions"][0]["card_name"])
         if glb is None:
             ar_overlay.draw_cutout(canvas, ref[1], pose.matrix(), K)

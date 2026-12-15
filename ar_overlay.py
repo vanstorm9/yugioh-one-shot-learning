@@ -277,24 +277,28 @@ class CardPose:
     """
 
     def __init__(self, alpha=0.5, confirm=3, agree_deg=5.0, flip_revisit=0.15,
-                 flip_revisit_votes=8):
+                 flip_weight=0.3, flip_gap=4):
         self.alpha, self.confirm, self.agree = alpha, confirm, np.radians(agree_deg)
-        self.flip_revisit, self.flip_revisit_votes = flip_revisit, flip_revisit_votes
+        self.flip_revisit, self.flip_weight, self.flip_gap = flip_revisit, flip_weight, flip_gap
         self.q = None
         self.R = None
         self.t = None
         self.raw_R = None
         self.n_agree = 0
         self.flip_score = 0.0
-        self.flip_votes = 0
         self.flip_decided = False
+        self.since_flip = 0
 
     def update(self, frame_gray, quad, K, n_cam=None):
         q = refine_corners(frame_gray, _portrait_order(quad))
         rolls = [np.roll(q, k, axis=0) for k in range(4)]
         ready = self.n_agree >= self.confirm
         if ready:
-            q = min(rolls, key=lambda c: np.linalg.norm(c - self.q))
+            # Only the two orders that keep the short edge first: a portrait card's top is one of
+            # its two ends, never a side. Searching all four lets a fast turn land on a 90 deg
+            # order, which leaves the model a quarter turn out and is invisible to the flip vote --
+            # a crop rotated 90 deg matches neither the upright reference nor the turned one.
+            q = min((q, np.roll(q, 2, axis=0)), key=lambda c: np.linalg.norm(c - self.q))
         else:
             # Tilted ~45 deg a card looks square, so its short edge is no clue to its top: keep the
             # order whose 59x86 pose reprojects best (the 180 deg turn is settled by the flip vote).
@@ -330,15 +334,19 @@ class CardPose:
     def observe_flip(self, margin):
         """Add one frame of flip_margin() evidence, and turn the card when it says to.
 
-        Decides on the first usable frame and can later overturn that on sustained strong
-        evidence. The old check decided once and latched for the life of the track, so one
-        ambiguous frame left a model backwards until the track broke; a true running vote was
-        worse again, oscillating as soon as the margins were noisy (see EXPERIMENTS.md).
+        Decides on the first usable frame, then keeps watching, so that turning a card over on the
+        table turns its model too. The evidence is a decayed mean rather than a running sum over a
+        fixed window: a sum has to be dragged all the way back through the evidence that supported
+        the old decision before it can overturn it, and resetting it at the window boundary throws
+        away a real turn's evidence part-read. A decayed mean simply forgets the stale frames, so a
+        sustained margin flips within a few frames, while noise -- which averages near zero -- does
+        not. `flip_gap` then stops it thrashing back and forth (see EXPERIMENTS.md).
         """
         if self.R is None:
             return
-        self.flip_score += float(margin)
-        self.flip_votes += 1
+        self.since_flip += 1
+        w = self.flip_weight
+        self.flip_score = (1 - w) * self.flip_score + w * float(margin)
         if not self.flip_decided:
             # Decide on the first usable frame, as the old one-shot check did: waiting leaves a
             # new card briefly backwards, and the margin is no more trustworthy averaged than
@@ -346,17 +354,14 @@ class CardPose:
             if self.flip_score > 0:
                 self.flip()
             self.flip_decided = True
-            self.flip_score, self.flip_votes = 0.0, 0
+            self.flip_score = 0.0
             return
-        # Only overturn that decision on sustained, strong evidence, so this can correct a clearly
-        # wrong read without ever thrashing on a marginal one.
-        if self.flip_votes >= self.flip_revisit_votes:
-            if self.flip_score / self.flip_votes > self.flip_revisit:
-                self.flip()
-            self.flip_score, self.flip_votes = 0.0, 0
+        if self.flip_score > self.flip_revisit and self.since_flip >= self.flip_gap:
+            self.flip()
 
     def flip(self):
         """Turn the card's notion of top by 180 deg (corner order and pose)."""
+        self.flip_score, self.since_flip = 0.0, 0
         self.q = np.roll(self.q, 2, axis=0)
         turn = Rotation.from_euler("z", 180, degrees=True)
         self.R = self.R * turn

@@ -4,6 +4,39 @@ All methods, implementations, and results for the Yu-Gi-Oh one-shot card recogni
 
 ---
 
+## 2026-12-15 — Turning a card 180 deg now turns its model
+
+Turning a card round on the table left its model facing the old way. Two separate causes, both
+reproduced synthetically (card rendered on the mat, blurred, fed to the tracker as an OBB) before
+being fixed, and both covered by `test_model_follows_a_card_turned_180_on_the_table`.
+
+**A fast turn landed on a 90 deg corner order.** With the short edge established, `update()` still
+searched all four rolls for the one nearest the previous frame's corners. Once the card turns
+faster than ~60 deg per frame that search can settle on a quarter-turn order, which leaves the
+model 90 deg out — and nothing downstream can see it, because `flip_margin` compares the crop
+against the reference upright and turned 180 deg, so a 90 deg crop matches neither: the margin read
+**+0.002**, no signal at all. Fixed by only ever considering the two orders that keep the short
+edge first; a portrait card's top is one of its two ends, never a side. Turns over 1, 3, 6, 12, 30
+and 60 frames now all track the full 180 deg.
+
+**A turn made by hand left the model backwards.** The realistic case is the card occluded for a few
+frames and then back the other way round. The margin says so loudly (**+0.465**) but the vote could
+not act on it: `flip_score` was a running sum over a fixed window, still holding the evidence that
+supported the original decision (**-2.05**), so a real turn had to cancel all of that before it
+could overturn anything — and the window boundary then reset the score to zero, throwing away a
+part-read turn. Replaced with a decayed mean plus a refractory gap, which forgets stale frames
+instead of having to cancel them. The model now follows **3 frames (0.1 s) after the card
+reappears**, and the margin then stays negative (-0.494), i.e. settled and not thrashing.
+
+The decayed mean watches every frame, which is what the earlier running vote did when it
+oscillated, so `test_a_still_card_is_not_turned_by_the_watching_flip_vote` guards the other side:
+a still card must not be turned at all. That guard was checked against a deliberately thrashy vote
+(`flip_revisit=-1, flip_gap=0`) to confirm it actually fires.
+
+This is independent of the plane work and applies to the default `--ar` path.
+
+---
+
 ## 2026-12-15 — AR pose from the playmat plane: works, but not yet identifiable live
 
 **Source:** `recordings/live_20261214_223111_clean.mp4` (2188 frames). Per-frame mat homographies

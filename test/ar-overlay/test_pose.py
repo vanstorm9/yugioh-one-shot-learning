@@ -139,6 +139,56 @@ def test_flip_decision_is_not_latched_by_one_bad_frame():
         "flip vote stayed stuck on the bad first frame"
 
 
+def _turn_sequence(pose, thetas, skip=(), base=Rotation.from_euler("xz", [35, 10], degrees=True),
+                   t=np.float64([0, 0, 520])):
+    """Feed the card rendered at each in-plane angle; `skip` frames are occluded (no detection)."""
+    ref, art = cv2.imread(REF[0]), ar.art_crop(REF[0])
+    n_cam = -base.as_matrix()[:, 2]
+    R = base
+    for i, theta in enumerate(thetas):
+        R = base * Rotation.from_euler("z", theta, degrees=True)
+        if i in skip:
+            continue
+        frame, q = render(ref, R, t, background=playmat(R, t))
+        frame = cv2.GaussianBlur(frame, (5, 5), 0)
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        if pose.update(gray, cv2.boxPoints(cv2.minAreaRect(q)), K, n_cam) is None:
+            continue
+        pose.observe_flip(ar.flip_margin(frame, pose.q, art[0]))
+    facing = pose.matrix()[:3, :3] @ np.float64([0, -1, 0])
+    return _angle(facing, R.apply([0, -1, 0]))
+
+
+def test_model_follows_a_card_turned_180_on_the_table():
+    """Turn the card round and its model must turn with it, however the turn is seen.
+
+    The two ways this broke: a fast turn landed on a 90 deg corner order, which no later check can
+    even see; and a turn made by hand -- the card occluded, then back the other way round -- left
+    the model backwards, because overturning the earlier decision meant first cancelling all the
+    evidence behind it.
+    """
+    for frames in (30, 6, 1):
+        thetas = [0.0] * 8 + [180.0 * (k + 1) / frames for k in range(frames)] + [180.0] * 12
+        err = _turn_sequence(ar.CardPose(), thetas)
+        assert err < 20, f"turn over {frames} frame(s): model ended {err:.0f} deg out"
+    # Turned by hand: six frames with no usable detection, then the card is round the other way.
+    thetas = [0.0] * 8 + [180.0] * 12
+    err = _turn_sequence(ar.CardPose(), thetas, skip=range(8, 14))
+    assert err < 20, f"hand turn: model ended {err:.0f} deg out"
+
+
+def test_a_still_card_is_not_turned_by_the_watching_flip_vote():
+    """The guard on the above: watching every frame must not make a settled card thrash.
+
+    An earlier running vote did exactly that, flipping back and forth on noisy margins.
+    """
+    pose = ar.CardPose()
+    err = _turn_sequence(pose, [0.0] * 40)
+    assert err < 20, f"still card drifted to {err:.0f} deg out"
+    assert pose.since_flip >= 30, \
+        f"a still card was turned {pose.since_flip} frames ago; the vote is thrashing"
+
+
 def _angle(a, b):
     a, b = np.float64(a), np.float64(b)
     cos = a @ b / (np.linalg.norm(a) * np.linalg.norm(b))
@@ -219,4 +269,6 @@ if __name__ == "__main__":
     test_flip_decision_is_not_latched_by_one_bad_frame()
     test_plane_is_held_through_a_registration_dropout()
     test_plane_supplies_the_tilt_an_obb_cannot()
+    test_model_follows_a_card_turned_180_on_the_table()
+    test_a_still_card_is_not_turned_by_the_watching_flip_vote()
     print("ok")

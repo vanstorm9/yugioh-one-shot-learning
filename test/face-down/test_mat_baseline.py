@@ -38,8 +38,13 @@ for i in range(30 * 30):
         inside = cv2.warpPerspective(np.full((h, w), 255, np.uint8), M, size) > 0
         placed = frame.copy()
         placed[inside] = cv2.warpPerspective(back, M, size)[inside]
+        # update() also returns all-False when registration fails, and pasting an opaque
+        # back over a zone kills the ORB keypoints there. Prove the patch comparison
+        # actually ran, or "kept" counts a homography failure as a pass.
+        reg = mat.register(placed)
+        assert reg[2] is not None, f"frame {i}: placed card back failed to register"
         n_placed += 1
-        n_kept += not mat.update(placed, quads[k:k + 1], 0)[0]
+        n_kept += not mat.update(placed, quads[k:k + 1], 0, reg=reg)[0]
 
 assert mat.ready and not mat.learning, "baseline never learned"
 assert n_dropped >= 0.6 * n_back, (n_dropped, n_back)

@@ -121,5 +121,7 @@ with torch.no_grad():
         print(loss.item())
         lossList.append(loss.item())
 
-resLoss = sum(lossList) / int(len(lossList) * dataSplit)
+# The loop already breaks at dataSplit, so lossList holds only the kept batches:
+# scaling by dataSplit again would report the mean 1/dataSplit too high.
+resLoss = sum(lossList) / len(lossList)
 print('Resulting loss: ', resLoss)

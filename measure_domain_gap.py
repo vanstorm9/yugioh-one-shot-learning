@@ -21,6 +21,7 @@ import cv2
 from scipy import linalg
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import cross_val_score
+from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from yugioh_utils import DINOv2Extractor, imgArrayToRGBTensor
@@ -39,6 +40,8 @@ ap.add_argument("--n",              type=int, default=86,
                 help="Images to sample from each set (default: all real images)")
 ap.add_argument("--no-dino",        action="store_true",
                 help="Skip DINOv2-FID and classifier (faster, stats only)")
+ap.add_argument("--seed",           type=int, default=0,
+                help="Seed for the per-directory image sample, so two runs compare")
 args = ap.parse_args()
 
 # ---------------------------------------------------------------------------
@@ -46,9 +49,12 @@ args = ap.parse_args()
 # ---------------------------------------------------------------------------
 def _load_images(directory, n):
     exts = {'.jpg', '.jpeg', '.png'}
-    paths = [os.path.join(directory, f) for f in os.listdir(directory)
-             if os.path.splitext(f)[1].lower() in exts]
-    random.shuffle(paths)
+    paths = sorted(os.path.join(directory, f) for f in os.listdir(directory)
+                   if os.path.splitext(f)[1].lower() in exts)
+    # Seeded and sorted first: the point of this script is to compare one
+    # augmentation pipeline against another, and an unseeded sample makes the FID
+    # delta between two runs mostly sampling noise.
+    random.Random(args.seed).shuffle(paths)
     paths = paths[:n]
     imgs = []
     for p in paths:
@@ -160,17 +166,20 @@ else:
     # --- Logistic regression classifier ---
     X = np.concatenate([real_embs, syn_embs], axis=0)
     y = np.array([1] * len(real_embs) + [0] * len(syn_embs))
-    scaler = StandardScaler()
-    X_scaled = scaler.fit_transform(X)
-    clf = LogisticRegression(max_iter=1000, C=1.0)
-    cv_scores = cross_val_score(clf, X_scaled, y, cv=5, scoring='accuracy')
+    # The scaler has to be fitted inside each fold, or it sees the held-out rows and
+    # the score comes out optimistic. Balanced weighting + balanced accuracy keep 50%
+    # the true chance baseline when the two sets differ in size (--n caps each
+    # directory separately, so real and synthetic counts routinely differ).
+    clf = make_pipeline(StandardScaler(),
+                        LogisticRegression(max_iter=1000, C=1.0, class_weight='balanced'))
+    cv_scores = cross_val_score(clf, X, y, cv=5, scoring='balanced_accuracy')
     clf_acc = cv_scores.mean()
 
     print(f"\n{'─'*50}")
     print(f"  DINOv2-FID score   : {fid_score:.1f}")
     print(f"    (lower = distributions more similar; <50 is good, >200 is large gap)")
     print()
-    print(f"  Classifier accuracy: {clf_acc*100:.1f}%  (±{cv_scores.std()*100:.1f}%)")
+    print(f"  Classifier bal. acc: {clf_acc*100:.1f}%  (±{cv_scores.std()*100:.1f}%)")
     print(f"    (50% = indistinguishable; 90%+ = large domain gap)")
     print(f"{'─'*50}")
 

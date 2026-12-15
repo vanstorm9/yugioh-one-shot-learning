@@ -280,7 +280,9 @@ class TestDataset(Dataset):
         return len(self.imageFolderDataset.imgs)
 
 
-testCardIterLim = len(os.listdir(targetDirName))
+# Dataset items, not directory entries: a stray file in the card DB (.DS_Store) makes
+# listdir longer than the loader, and next(dataiter) then raises before the final accuracy.
+testCardIterLim = len(folder_dataset.imgs)
 
 eval_dataset = TestDataset(
     imageFolderDataset=folder_dataset,

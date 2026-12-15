@@ -24,7 +24,8 @@ from recognize import _rectify
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--root", default=os.path.expanduser("~/data/yt_tournament"))
-ap.add_argument("--out", default=os.path.expanduser("~/data/yt_tournament/mined"))
+ap.add_argument("--out", default=None,
+                help="default: <root>/mined, or <root>/mined_heldout under --heldout")
 ap.add_argument("--detector", default="savedModels/detector_obb_round2.pt")
 ap.add_argument("--conf", type=float, default=0.3)
 ap.add_argument("--offsets", type=float, nargs="+", default=[2, 5, 8, 12, 16],
@@ -32,6 +33,12 @@ ap.add_argument("--offsets", type=float, nargs="+", default=[2, 5, 8, 12, 16],
 ap.add_argument("--heldout", action="store_true",
                 help="mine ONLY the held-out videos, for the event-level test (never for training)")
 a = ap.parse_args()
+# Held-out crops must not land in the training mine: pseudo_label_mined.py defaults to
+# <root>/mined and feeds finetune_arcface.py --extra-jsonl without filtering on id, so
+# sharing the directory puts held-out footage straight into training.
+# eval_broadcast_events.py already defaults to <root>/mined_heldout.
+if a.out is None:
+    a.out = os.path.join(a.root, "mined_heldout" if a.heldout else "mined")
 
 held = set(open(os.path.join(a.root, "eval", "heldout_all.txt")).read().split())
 det = YOLO(a.detector)

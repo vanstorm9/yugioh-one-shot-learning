@@ -184,7 +184,10 @@ def eval_duel(snaps, rng, table, a, stats):
     preds, truths, flag_log = [], [], collections.defaultdict(list)
     for k in range(1, len(kept)):
         prev_clean, cur_clean = kept[k - 1], kept[k]
-        votes_before = dict(tracker.votes)
+        # Deep: tracker.update increments these Counters in place, so a shallow dict()
+        # snapshots the post-update tallies and relabels a departing card with the
+        # arriving read instead of its own majority.
+        votes_before = {key: v.copy() for key, v in tracker.votes.items()}
         prev_b, cur_b = tracker.update(noisy[k])
         pred, flags = res.step(prev_b, cur_b)
         if a.covered_guard:  # a zone covered in either snapshot has more than one explanation: ask

@@ -113,10 +113,13 @@ SCHEMES = ("single", "topk", "mean", "qmean")
 def eval_set(setdir, W, stride, k):
     manifest = json.load(open(os.path.join(setdir, "manifest.json")))
     crops = os.path.join(setdir, "crops")
-    # group crops into tracks by label, ordered by frame
+    # Group crops into tracks, ordered by frame. Keyed by (label, track) where the
+    # set carries a track id: the same card appears in several unrelated placements
+    # (eval_youtube_wcs has Mulcharmy-Fuwalos as track 13 and again as track 44,
+    # ~23 min apart), and pooling across them averages two different card instances.
     tracks = defaultdict(list)
     for m in manifest:
-        tracks[m["label"]].append(m)
+        tracks[(m["label"], m.get("track"))].append(m)
     # per-crop embeddings + sharpness, cached per file
     emb_cache = {}
     blur_cache = {}
@@ -128,7 +131,7 @@ def eval_set(setdir, W, stride, k):
 
     tally = {e: {s: {"t1": 0, "t5": 0} for s in SCHEMES} for e in ("base", "lora")}
     n = {"base": 0, "lora": 0}
-    for label, ms in tracks.items():
+    for (label, _track), ms in tracks.items():
         gt = base_name(label + "-0-0")
         ms = sorted(ms, key=lambda x: x["frame"])
         for start in range(0, max(1, len(ms) - W + 1), stride):

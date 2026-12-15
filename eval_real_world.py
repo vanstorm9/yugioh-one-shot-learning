@@ -107,13 +107,11 @@ def label_matches(ground_truth_label, predicted_folder):
         candidates = ground_truth_label[6:].split("|")
         return any(label_matches(c, predicted_folder) for c in candidates)
 
-    gt_norm   = _norm(ground_truth_label)
-    pred_norm = _norm(_folder_to_display(predicted_folder))
-    if gt_norm == pred_norm:
-        return True
-    if gt_norm in pred_norm or pred_norm in gt_norm:
-        return True
-    return False
+    # Exact match only: _norm already strips the separators that differ between a
+    # hand-written label and a folder name. A substring test scores a different card
+    # as correct on exactly the near-duplicates this eval exists to measure
+    # ("Kuriboh" vs "Detonating-Kuriboh", "Dark Magician" vs "Dark-Magician-Girl").
+    return _norm(ground_truth_label) == _norm(_folder_to_display(predicted_folder))
 
 
 def get_best_crop(img_bgr):
@@ -188,14 +186,23 @@ for entry in labeled:
             continue
 
         query_vec = emb.reshape(1, -1).astype("float32")
-        scores, indices = index.search(query_vec, k=args.top_k)
+        # Over-fetch rows and keep the best row per card: the index holds ~6 augmented
+        # rows per card, so the top-k rows are usually art variants of one or two cards
+        # and "top-k" came out identical to top-1.
+        scores, indices = index.search(query_vec, k=min(index.ntotal, args.top_k * 80))
         scores  = scores[0]
         indices = indices[0]
 
-        predictions = [
-            (meta[i]["card_name"], float(scores[j]))
-            for j, i in enumerate(indices)
-        ]
+        predictions, seen = [], set()
+        for j, i in enumerate(indices):
+            name = meta[i]["card_name"]
+            key = _norm(_folder_to_display(name))
+            if key in seen:
+                continue
+            seen.add(key)
+            predictions.append((name, float(scores[j])))
+            if len(predictions) == args.top_k:
+                break
 
         top1_name, top1_score = predictions[0]
         rank1_correct = label_matches(label, top1_name)
@@ -229,7 +236,8 @@ elapsed = time() - t_start
 # Summary
 # ---------------------------------------------------------------------------
 print("\n" + "=" * 100)
-print(f"Real-world eval results  ({total} images, {elapsed:.1f}s, {elapsed/max(1,total)*1000:.0f}ms/img)")
+print(f"Real-world eval results  ({total} crops from {len(labeled)} images, "
+      f"{elapsed:.1f}s, {elapsed/max(1,total)*1000:.0f}ms/crop)")
 print(f"  Rank-1 accuracy : {correct}/{total} = {100*correct/max(1,total):.1f}%")
 print(f"  Top-{args.top_k} accuracy : {top_k_hit}/{total} = {100*top_k_hit/max(1,total):.1f}%")
 yolo_str = "with YOLO" if yolo_model else "no YOLO (full image)"

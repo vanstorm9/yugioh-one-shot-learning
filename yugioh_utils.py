@@ -20,7 +20,7 @@ def imgArtCropper(img):
     # type line — all of which survive blur better than artwork alone.
     # Excludes the effect text box and ATK/DEF numbers (low discriminative value).
     if type(img) is np.ndarray:
-        width, height = img.shape
+        height, width = img.shape   # numpy is (rows, cols); PIL's .size below is (w, h)
         img = img[int(0.05*height):int(0.72*height), int(0.05*width):int(0.95*width)]
     else:
         width, height = img.size

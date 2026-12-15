@@ -250,12 +250,22 @@ def main():
                               and d["predictions"][0]["score"] >= args.min_score)]
             # Blurry frames of a card that was just identified often still rank it
             # top-3 at low similarity; reuse that label rather than flicker to "unclear".
+            # The window is in video frames but inference only runs every stride-th one,
+            # so a bare 3 makes every track expire before the next inference frame once
+            # --skip-frames is 3 or more, and --show-confirm then suppresses every label.
+            window = max(3, args.skip_frames + 1)
+            claimed = set()
             for d in detections:
-                t = max((t for t in tracks if frame_idx - t["seen"] <= 3),
+                t = max((t for t in tracks
+                         if id(t) not in claimed and frame_idx - t["seen"] <= window),
                         key=lambda t: _iou(t["box"], d["box"]), default=None)
                 if t is None or _iou(t["box"], d["box"]) <= 0.3:
                     t = {"label": None, "label_f": -1}
                     tracks.append(t)
+                # One detection per track: t["box"] is rewritten below, so without this
+                # an overlapping second card matches against the first card's fresh box,
+                # claims the same track, and the two cancel each other's confirm counter.
+                claimed.add(id(t))
                 t["box"], t["seen"] = d["box"], frame_idx
                 d["_track"] = t
                 keys = [_card_key(p["card_name"]) for p in d["predictions"]]
@@ -287,7 +297,7 @@ def main():
                     # breaks the track (the card leaves the box) or is overridden by a confident read.
                     d["predictions"].insert(0, t["pred"])
                     d["show"], d["gate"] = True, "lock"
-            tracks = [t for t in tracks if frame_idx - t["seen"] <= 3]
+            tracks = [t for t in tracks if frame_idx - t["seen"] <= window]
 
         annotated = recognizer.annotate(frame, detections, show_score=True)
         if args.ar:

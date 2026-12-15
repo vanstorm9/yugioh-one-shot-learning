@@ -176,7 +176,10 @@ class ArcFaceLoss(nn.Module):
         cos_theta = F.linear(F.normalize(embeddings), F.normalize(self.weight))
         cos_theta = cos_theta.clamp(-1, 1)
 
-        sin_theta = torch.sqrt(1.0 - cos_theta ** 2)
+        # clamp_min keeps the sqrt off zero: d/dx sqrt(x) at 0 is inf, so an embedding
+        # that lands exactly on its class weight (cos == 1) would push inf into the
+        # gradient and NaN every subsequent loss.
+        sin_theta = torch.sqrt((1.0 - cos_theta ** 2).clamp_min(1e-7))
         cos_theta_m = cos_theta * self.cos_m - sin_theta * self.sin_m
 
         # Numerical stability: fall back when cos(theta) < threshold
@@ -375,18 +378,32 @@ def build_val_set(dataset, n_cards=300, n_distractors=1200, seed=0):
             parts.pop()
         return '-'.join(parts).lower()
 
-    idx = [(key(f), first(f)) for f in q + d]
-    idx = [(k, p) for k, p in idx if p]
-    qs = [(key(f), first(f)) for f in q]
-    qs = [(k, p) for k, p in qs if p]
+    def read(folders):
+        """(key, image) for every folder whose first image actually decodes.
+
+        Filtering here rather than in validate()'s emb() keeps keys and rows aligned:
+        dropping an unreadable image there but keeping its key shifts every later row,
+        so index_keys[argmax(...)] returns a neighbouring card and the held-out top-1
+        that picks the saved checkpoint is wrong.
+        """
+        out = []
+        for f in folders:
+            p = first(f)
+            im = cv2.imread(p) if p else None
+            if im is not None:
+                out.append((key(f), im))
+        return out
+
+    idx = read(q + d)
+    qs = read(q)
     r = random.Random(seed + 1)
     random.seed(seed + 1)    # broadcast() draws from the global RNG
     return {
         'index_keys': np.array([k for k, _ in idx]),
-        'index_imgs': [cv2.imread(p) for _, p in idx],
+        'index_imgs': [im for _, im in idx],
         'query_keys': [k for k, _ in qs],
-        'query_imgs': [broadcast(cv2.imread(p)) if BROADCAST_P > 0 else _degrade_for_val(cv2.imread(p), r)
-                       for _, p in qs],
+        'query_imgs': [broadcast(im) if BROADCAST_P > 0 else _degrade_for_val(im, r)
+                       for _, im in qs],
     }
 
 

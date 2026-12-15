@@ -515,7 +515,12 @@ class CardRecognizer:
         # Every crop to embed goes through DINOv2 in one batch.
         embs = None
         all_crops = [c for ci in todo for c in cards[ci][4]]
-        if all_crops and self.tta_copies == 0:
+        if all_crops and self.tta_copies > 0:
+            # TTA still has to fill embs: otherwise card_embs_of is all None, _emb_mem
+            # stays empty, nothing is ever "matched" on the next frame, and every card
+            # over the frame budget is dropped with no box at all.
+            embs = np.stack([self._tta_embed(c) for c in all_crops])
+        elif all_crops:
             try:
                 embs = self.extractor.extract_arrays(all_crops)
             except Exception as e:
@@ -571,8 +576,12 @@ class CardRecognizer:
                 seen.add(key)
                 rank_list.append((name, float(scores[j]), self.meta[i]["abs_path"]))
 
-            # Stage-1 confidence signals, computed over distinct cards.
-            conf = _conf_signals([r[1] for r in rank_list]) if rank_list else {}
+            # Stage-1 confidence signals, computed over distinct cards. Sorted because
+            # _rerank permutes rank_list by blended score while restoring the original
+            # cosines, so the score column is not descending whenever re-ranking
+            # promoted a candidate - which gave _conf_signals a negative margin and
+            # made the gate abstain on exactly the detections re-ranking had fixed.
+            conf = _conf_signals(sorted((r[1] for r in rank_list), reverse=True)) if rank_list else {}
             sim = conf.get("sim", 0.0)
             margin = conf.get("margin", 0.0)
 
@@ -627,7 +636,7 @@ class CardRecognizer:
                     # accuracy DROPPED 75.0% -> 71.2%. Normalised, alpha=0.6
                     # helps both embeddings (69.2% and 76.9%).
                     cs = np.array([c[1] for c in cands], dtype=float)
-                    lo, hi = cs[-1], cs[0]
+                    lo, hi = cs.min(), cs.max()   # cands is not descending after _rerank
                     snorm = (cs - lo) / max(1e-9, hi - lo)
                     a = self.title_alpha
                     blended = sorted(range(len(cands)),

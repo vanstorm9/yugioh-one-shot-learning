@@ -181,7 +181,10 @@ def download_image(url, dest_path):
         if r.status_code != 200:
             return False
         content_type = r.headers.get("content-type", "")
-        if "image" not in content_type and not dest_path.endswith((".jpg", ".jpeg", ".png")):
+        # dest_path always ends in .jpg/.jpeg/.png (the caller builds it that way), so
+        # the old `and not dest_path.endswith(...)` made this guard unreachable and a
+        # 200-OK captcha/interstitial HTML page got saved into the eval set as a .jpg.
+        if "image" not in content_type:
             return False
         data = b""
         for chunk in r.iter_content(8192):

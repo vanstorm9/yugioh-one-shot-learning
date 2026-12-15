@@ -347,7 +347,10 @@ def _load_official_names(meta_path):
 
 def _is_official_card(card_name):
     """True if card_name fuzzy-matches any folder in the official database."""
-    if _official_names_norm is None:
+    # Empty, not just None: _load_official_names sets an empty set when --meta is
+    # missing, so an `is None` test never fired and every label was rejected as
+    # 'not_official_card' - after a vision call had already been paid for per image.
+    if not _official_names_norm:
         return True   # fallback: db not loaded, allow through
     norm = _normalize_name(card_name)
     if norm in _official_names_norm:

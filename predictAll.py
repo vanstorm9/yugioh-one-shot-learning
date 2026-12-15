@@ -24,7 +24,7 @@ from yugioh_utils import (
 
 useGPU = True
 
-targetDirName = '../cardDatabaseFull/'
+targetDirName = './cardDatabaseFull/'
 assert os.path.exists(targetDirName)
 
 loadPath = 'savedModels/res-withShift-150-072020.pth'
@@ -45,7 +45,7 @@ groundTruthPath = targetDirName + 'Toon-Dark-Magician-0-21296502/21296502.jpg'
 imagePath0 = './test-input/tdm_0.png'
 assert os.path.exists(imagePath0)
 
-cardName = imagePath0.split('/')[2]
+cardName = groundTruthPath.split('/')[2]
 
 
 class SiameseNetworkDataset(Dataset):
@@ -98,7 +98,7 @@ class SiameseNetworkDataset(Dataset):
         return len(self.imageFolderDataset.imgs)
 
 
-folder_dataset = dset.ImageFolder(root='../cardDatabaseFull/')
+folder_dataset = dset.ImageFolder(root=targetDirName)
 
 siamese_dataset = SiameseNetworkDataset(
     imageFolderDataset=folder_dataset,

@@ -207,7 +207,14 @@ def apply():
                  if all(obb_iou(b[0], o[0]) < 0.7 for o in boxes[:i])]
         with open(os.path.join(OUT, "labels", f"{stem}.txt"), "w") as f:
             for box, cls, _ in boxes:
-                pts = np.clip(box / np.float32([w, h]), 0, 1)
+                # Keep the label a rectangle: clipping corners per-coordinate drags one
+                # corner sideways and skews the quad, so the AP50 this eval set reports
+                # is measured against ground truth that is not the card's real box.
+                pts = box / np.float32([w, h])
+                if (pts < 0).any() or (pts > 1).any():
+                    c = np.clip(pts, 0, 1)
+                    (x1, y1), (x2, y2) = c.min(axis=0), c.max(axis=0)
+                    pts = np.float32([[x1, y1], [x2, y1], [x2, y2], [x1, y2]])
                 f.write(f"{cls} " + " ".join(f"{v:.6f}" for v in pts.ravel()) + "\n")
         cv2.imwrite(os.path.join(OUT, "final", f"{stem}.jpg"), draw(img, boxes))
         total += len(boxes)

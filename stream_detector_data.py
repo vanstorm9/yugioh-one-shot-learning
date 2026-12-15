@@ -117,6 +117,22 @@ def sample_frames(paths, every, limit):
         yield f"{clip}_{f:06d}", img
 
 
+def _obb_norm(q, w, h):
+    """Normalise a 4x2 oriented box, keeping it a rectangle.
+
+    Clipping corners per-coordinate is not a rigid move: it drags one corner sideways
+    and the quad stops being a rectangle, so ultralytics re-fits a wrong angle and size
+    from it. For a box that runs off the frame, fall back to the axis-aligned box of
+    the visible part, which is still a rectangle.
+    """
+    p = q / np.float32([w, h])
+    if (p < 0).any() or (p > 1).any():
+        c = np.clip(p, 0, 1)
+        (x1, y1), (x2, y2) = c.min(axis=0), c.max(axis=0)
+        p = np.float32([[x1, y1], [x2, y1], [x2, y2], [x1, y2]])
+    return p
+
+
 def pseudo_label(model, img):
     """Teacher labels for one frame. Returns (masked image, label lines) or None."""
     h, w = img.shape[:2]
@@ -147,7 +163,7 @@ def pseudo_label(model, img):
         cv2.fillConvexPoly(mask, np.int32(q), 255)
         mask[sure > 0] = 0      # never paint over a card that is labelled
         out[mask > 0] = grey[mask > 0]
-    lines = [f"{c} " + " ".join(f"{v:.6f}" for v in np.clip(q / np.float32([w, h]), 0, 1).ravel())
+    lines = [f"{c} " + " ".join(f"{v:.6f}" for v in _obb_norm(q, w, h).ravel())
              for q, c in zip(quads[keep], classes[keep])]
     return out, lines
 

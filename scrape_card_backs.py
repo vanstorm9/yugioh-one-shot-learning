@@ -156,7 +156,9 @@ def run(n, out_dir):
             ext = url.rsplit(".", 1)[-1].lower().split("?")[0]
             if ext not in ("jpg", "jpeg", "png"):
                 ext = "jpg"
-            fname = f"card_back_{len(collected):04d}.{ext}"
+            # Offset by what is already there: collected restarts at 0 every run, so
+            # numbering from it alone overwrites the previous run's (hand-curated) backs.
+            fname = f"card_back_{len(existing) + len(collected):04d}.{ext}"
             dest  = os.path.join(out_dir, fname)
 
             ok = _download(url, dest)

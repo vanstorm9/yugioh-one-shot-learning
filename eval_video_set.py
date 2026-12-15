@@ -80,7 +80,24 @@ def search(emb, k):
     sims = VEC @ emb                       # (N,)
     top = np.argpartition(-sims, k)[:k]
     top = top[np.argsort(-sims[top])]
-    return sims[top], top
+    return sims[top], top, sims
+
+
+def top_cards(sims, k):
+    """The k best distinct cards, each scored by its best index row.
+
+    The index holds ~6 augmented rows per card, so the k best *rows* are usually
+    art variants of one or two cards. Collapsing to cards first is what makes
+    top-k here the same metric eval_wcs.py / eval_whiten.py report.
+    """
+    out = []
+    for i in np.argsort(-sims):
+        b = pred_bases_all[i]
+        if b not in out:
+            out.append(b)
+            if len(out) == k:
+                break
+    return out
 
 
 def tta_embed(crop_bgr, n_copies):
@@ -111,10 +128,10 @@ for m in manifest:
     gt = base_name(m["label"] + "-0-0")
     crop = cv2.imread(os.path.join(crops_dir, m["file"]))
     emb = tta_embed(crop, args.tta_copies)
-    sims, idxs = search(emb, args.top_k)
+    sims, idxs, sims_all = search(emb, args.top_k)
 
     preds = [names[i] for i in idxs]
-    pbases = [base_name(p) for p in preds]
+    pbases = top_cards(sims_all, args.top_k)
     top1_ok = pbases[0] == gt
     top5_ok = gt in pbases
 

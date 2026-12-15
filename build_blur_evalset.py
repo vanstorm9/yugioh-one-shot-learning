@@ -48,9 +48,14 @@ for f in range(0, total, STRIDE):
     if b is None or len(b) == 0:
         continue
     xyxy = b.xyxy.cpu().numpy(); confs = b.conf.cpu().numpy()
-    # largest box = the in-focus card as the camera moves in
+    classes = b.cls.cpu().numpy().astype(int)
+    # largest box = the in-focus card as the camera moves in. Class 0 only: a nearer
+    # card_back would otherwise win on area and be saved under the face-up card's label.
     areas = [(x2 - x1) * (y2 - y1) for x1, y1, x2, y2 in xyxy]
-    k = int(np.argmax(areas))
+    fronts = [i for i in range(len(xyxy)) if classes[i] == 0]
+    if not fronts:
+        continue
+    k = max(fronts, key=lambda i: areas[i])
     x1, y1, x2, y2 = map(int, xyxy[k])
     x1, y1 = max(0, x1), max(0, y1)
     x2, y2 = min(frame.shape[1], x2), min(frame.shape[0], y2)

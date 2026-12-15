@@ -25,6 +25,7 @@ fall back to stage-1 retrieval alone.
 """
 
 import re
+from collections import Counter
 
 import numpy as np
 import cv2
@@ -313,7 +314,7 @@ def match_database(ocr_text, all_names, min_ratio=0.80, min_margin=0.06):
     # The prefilters are derived from min_ratio, so a caller asking for an
     # unfiltered ranking (min_ratio=0) must not divide by it.
     prefilter = max(0.30, min_ratio)
-    qset = set(q)
+    qc = Counter(q)
     lo = len(q) * prefilter / 2.0
     hi = len(q) * 2.0 / prefilter
     pool = []
@@ -321,7 +322,11 @@ def match_database(ocr_text, all_names, min_ratio=0.80, min_margin=0.06):
         k = n if n.isupper() and "-" not in n else card_name_key(n)
         if len(k) < 5 or not (lo <= len(k) <= hi):
             continue
-        if len(qset & set(k)) < prefilter * min(len(qset), len(set(k))):
+        # ratio() is 2*M/T where M cannot exceed the multiset intersection, so this
+        # is a true lower bound. Comparing *distinct*-character overlap against a
+        # fraction of the distinct-character count is not, and dropped real matches
+        # ("SKILLBEAIN" vs "SKILLDRAIN" scores exactly 0.800 but overlapped 6 < 6.4).
+        if 2 * sum((qc & Counter(k)).values()) < prefilter * (len(q) + len(k)):
             continue
         pool.append(k)
     if not pool:
@@ -423,7 +428,11 @@ def identify(crop_bgr, candidate_names, all_names=None, prior=None):
         # Every qualifying decode is scored, NOT just the longest few: preferring
         # length is the same mistake that once zeroed out identification, because
         # long multi-line noise outranks the short correct read.
-        for text in {d for d in decodes if len(normalise(d)) >= MIN_DECODE_CHARS}:
+        # A list, not a set: the loop breaks on the first *trusted* decode, and set
+        # iteration order follows per-process string hashing, so two runs of the same
+        # frame could settle on different cards. read_title_candidates already
+        # de-duplicates and returns the decodes cheapest-first.
+        for text in [d for d in decodes if len(normalise(d)) >= MIN_DECODE_CHARS]:
             ck = (id(all_names), text)
             if ck not in _DB_MATCHES:
                 if len(_DB_MATCHES) > 10000:

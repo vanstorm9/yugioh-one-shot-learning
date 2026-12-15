@@ -85,6 +85,9 @@ for i, (name, score, absPath) in enumerate(rankList):
             print(f'   {imagePath0}')
             print(targetRank)
             print('_' * 90)
+        # Stop at the card's best row: the index holds ~6 augmented rows per card, so
+        # without this the reported rank is the card's worst row, not its rank.
+        break
     elif i < viewNCards:
         incorrectList.append(name)
         if visualizeResult:

@@ -236,7 +236,11 @@ def _add_hand_occluder(bg_pil: Image.Image, card_box) -> Image.Image:
 
     def _finger_strips(edge, n_fingers, depth_frac_range):
         """Draw n_fingers finger-width strips entering from edge."""
-        depth = int(card_h * random.uniform(*depth_frac_range))
+        # Penetration is along the edge normal, so it scales with card_w on left/right
+        # (the card is ~1.46x taller than wide, so card_h there made a 0.35 "finger"
+        # eat half the card width while the label still claimed a fully visible card).
+        depth = int((card_h if edge in ('bottom', 'top') else card_w)
+                    * random.uniform(*depth_frac_range))
         # Distribute fingers evenly with small gaps
         seg = card_w // n_fingers
         for i in range(n_fingers):
@@ -266,7 +270,9 @@ def _add_hand_occluder(bg_pil: Image.Image, card_box) -> Image.Image:
         thumb_depth = random.uniform(0.08, 0.18)
         finger_depth = random.uniform(0.12, 0.30)
         # Thumb: single wide strip
-        td = int(card_h * thumb_depth) if side_pair[0] in ('left', 'right') else int(card_w * thumb_depth)
+        # td is the penetration depth (along the edge normal), tw the strip length along
+        # the edge; the two use opposite card dimensions. This was the wrong way round.
+        td = int(card_w * thumb_depth) if side_pair[0] in ('left', 'right') else int(card_h * thumb_depth)
         tw = int(card_w * random.uniform(0.20, 0.45)) if side_pair[0] == 'bottom' else int(card_h * random.uniform(0.20, 0.45))
         if side_pair[0] == 'left':
             ty = y1 + random.randint(0, max(1, card_h - tw))
@@ -344,8 +350,17 @@ def _format_labels(objects, img_w, img_h, label_format):
     scale = np.float32([img_w, img_h])
     for cls, poly in objects:
         if label_format == "obb":
-            corners = cv2.boxPoints(cv2.minAreaRect(np.float32(poly)))
-            corners = np.clip(corners / scale, 0, 1)
+            # poly is the frame-clipped visible polygon, but minAreaRect re-expands to
+            # the un-clipped card rect (the clipped polygon still touches all four of
+            # its sides), so corners legitimately fall outside the image. Clipping them
+            # per-coordinate is not a rigid move: it drags one corner sideways and the
+            # quad stops being a rectangle, so ultralytics re-fits a wrong angle and
+            # size and part of the visible card ends up outside the box. Fall back to
+            # the visible polygon's axis-aligned box, which is in frame and still a rect.
+            corners = cv2.boxPoints(cv2.minAreaRect(np.float32(poly))) / scale
+            if (corners < 0).any() or (corners > 1).any():
+                (x1, y1), (x2, y2) = poly.min(axis=0) / scale, poly.max(axis=0) / scale
+                corners = np.float32([[x1, y1], [x2, y1], [x2, y2], [x1, y2]])
             lines.append(f"{cls} " + " ".join(f"{v:.6f}" for v in corners.ravel()))
         else:
             (x1, y1), (x2, y2) = poly.min(axis=0) / scale, poly.max(axis=0) / scale

@@ -182,7 +182,11 @@ def link_video(vid, sc):
     mask = np.ones((SH, SW), bool)
     for p in meta["panels"]:
         x0, y0, x1, y1 = p["box_src"]
-        mask[int(y0 / sy) - 4:int(y1 / sy) + 4, int(x0 / sx) - 4:int(x1 / sx) + 4] = False
+        # max(0, ...): a panel flush to the frame edge gives a negative start, which
+        # numpy reads from the far end, so the slice comes out empty and the panel is
+        # left unmasked - its clean card render then wins as a "physical card".
+        mask[max(0, int(y0 / sy) - 4):int(y1 / sy) + 4,
+             max(0, int(x0 / sx) - 4):int(x1 / sx) + 4] = False
     odir = os.path.join(args.root, "crops", vid)
     os.makedirs(odir, exist_ok=True)
     rdir = odir

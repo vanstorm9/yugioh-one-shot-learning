@@ -67,6 +67,17 @@ earlier cut of the video and made both sides fail.
 
 This is independent of the plane work and applies to the default `--ar` path.
 
+**No existing recording contains a card being turned**, which is why the demo is synthetic. Worth
+knowing before going looking: a 180 deg turn leaves no trace in the detected box, since a rotated
+rectangle is the same shape either way round, so the only evidence is the card's own art
+correlation swapping sign. Scanning `live_20261214_223111_clean` that way finds swaps on six cards
+at once around frames 1541-1605 and again at 1960-2070 — that is the camera walking round to the
+other side of the mat, not the cards being turned. It also does not exercise the latch this entry
+is about: the camera move is blurred enough to drop every detection for ~60 frames, so both the old
+and the current code build a fresh pose afterwards and decide correctly from the art (94.3% vs
+94.9% of card-frames facing their card over `demo_ar/mat_turn_ab.mp4`). A real turn-in-place, with
+the track surviving, is the case that separates them.
+
 ---
 
 ## 2026-12-15 — AR pose from the playmat plane: works, but not yet identifiable live

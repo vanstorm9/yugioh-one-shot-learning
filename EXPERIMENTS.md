@@ -4,6 +4,65 @@ All methods, implementations, and results for the Yu-Gi-Oh one-shot card recogni
 
 ---
 
+## 2026-12-15 — AR pose from the playmat plane: works, but not yet identifiable live
+
+**Source:** `recordings/live_20261214_223111_clean.mp4` (2188 frames). Per-frame mat homographies
+and card quads dumped by wrapping `MatBaseline.register` and `recognize_video.draw_ar`.
+
+Taking card tilt from the mat instead of from each card's quad is the right idea and visibly fixes
+orientation, but two things had to be understood before it could ship, and the second is unresolved.
+
+**Why the quad cannot give tilt.** A detected OBB is a rotated rectangle, so it carries no
+perspective; IPPE's two solutions differ by about twice the tilt and are chosen between by corner
+noise. Measured: cards read a median tilt of 29.3 deg where the mat really sits at ~44 deg, and no
+IPPE branch came within 38 deg of the plane. On a synthetic card the free pose is right until the
+frame is blurred, then it jumps to 60-73 deg of error — blur is what makes the choice noise-driven,
+and real frames have it. A plane-constrained pose reprojects the OBB *worse* (RMS p50 18.7 px vs
+2.3 px) and is nonetheless correct, so reprojection against the OBB is a misleading criterion here.
+
+**Flicker and vanishing models (fixed).** Mat registration drops out on a third of frames, and
+because every card shares one plane, gating the overlay on it made all models disappear together.
+The dropouts are bimodal, not marginal: registered frames average 278 RANSAC inliers and failures
+only 15, so lowering `min_inliers` buys coverage only by accepting mostly-outlier fits. Holding the
+last plane is nearly free instead — in camera coordinates the plane drifts p50 2.42 deg over 6 s,
+barely more than the 1.41 deg it moves in a single frame. With holding plus a short median window:
+
+| | before | after |
+|---|---|---|
+| plane available on card-bearing frames | 72.9% | 93.7% |
+| on/off transitions (models appear/vanish) | 44 | 1 |
+| frame-to-frame normal wobble, p50 / p90 | 1.41 / 8.89 deg | 0.05 / 1.10 deg |
+
+Two bugs were found by testing this rather than by inspection: the transported normal's sign was
+not pinned, which renders every model *under* the mat; and an EMA with a step clamp made a wrong
+estimate self-sustaining, because a clamp cannot tell a bad frame from a revised estimate. A median
+over a short window fixes both — it rejects the 2.5% of frames that jump >20 deg, and it forgets.
+
+**Which plane, though — unresolved.** A homography's four solutions include decoys that are just
+as steady frame to frame as the true one, so they form rival clusters of similar size when pooled
+into a reference normal. Filtering by `cv2.filterHomographyDecompByVisibleRefpoints`, using the
+card corners as points known to lie on the mat, helps (true cluster 9.4% vs 7.4% for the runner-up
+becomes 13.7% vs 7.0%) but does not settle it. Consequences:
+
+- Pooled **offline over the whole clip** the mode lands on the right normal — that is the estimate
+  the projected grid and the A/B video validated. **Causally it wanders**: 70 deg off at frame 393,
+  then 22, 17, 89, 41, 33, and only reaches 1.1 deg at frame 1930, near the end of the clip.
+- Picking per frame by card reprojection instead is informative but not reliable: the lowest-cost
+  normal is within 15 deg of the validated one on 26% of frames (59% with six cards), against 1%
+  for the highest-cost one.
+- **Root cause is almost certainly the intrinsics**, which have never been calibrated — `--ar-hfov`
+  defaults to an assumed 70. Sweeping it changes *which plane the mat decomposes to*, not just how
+  well it fits: at 70 the winning cluster is a weak 13.7% at 44 deg of tilt, while at every other
+  focal length a far stronger cluster (36-68%) wins pointing at a nearly fronto-parallel mat (~12
+  deg). The grid validation used the same assumed K, so it never confirmed the focal length.
+
+So the machinery ships behind `--ar-plane`, **off by default**: enabled with uncalibrated
+intrinsics it would give a confidently wrong lean for much of a session, which is worse than the
+free pose. The unlock is a real calibration (checkerboard, or the mat's printed zone layout used as
+a known planar target), after which the causal estimator should become decisive.
+
+---
+
 ## 2026-12-15 — AR pose: four fixes attempted, three rejected on measurement
 
 **Source:** `recordings/live_20261214_223111` (72.9 s, 6 cards, all with a `.glb`), trimmed to

@@ -40,9 +40,10 @@ def parse_source(source_str):
 _renderer = None
 
 
-def draw_ar(canvas, frame, detections, K):
+def draw_ar(canvas, frame, detections, K, plane=None):
     global _renderer
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    n_cam = None if plane is None else plane.normal
     for d in detections:
         t = d.get("_track")
         if t is None or d.get("quad") is None:
@@ -51,7 +52,7 @@ def draw_ar(canvas, frame, detections, K):
             t.pop("pose", None)   # unshown cards may turn; redo the upright check when shown again
             continue
         pose = t.setdefault("pose", ar_overlay.CardPose())
-        if pose.update(gray, d["quad"], K) is None:
+        if pose.update(gray, d["quad"], K, n_cam) is None:
             continue
         ref = ar_overlay.art_crop(d["predictions"][0]["path"])
         if ref is None:
@@ -118,6 +119,10 @@ def main():
                     help="Stand the recognised monster's art (or ar_models/<passcode>.glb) on the card")
     ap.add_argument("--ar-hfov", type=float, default=70.0,
                     help="Camera horizontal field of view in degrees, for the AR pose")
+    ap.add_argument("--ar-plane", action="store_true",
+                    help="Take card tilt from the playmat plane rather than from each card's quad. "
+                         "Off by default: it needs real intrinsics, because which plane the mat "
+                         "homography decomposes to depends on --ar-hfov (see EXPERIMENTS.md)")
     ap.add_argument("--whiten", action="store_true",
                     help="PCA-whiten gallery and queries; gate from <index>.whiten.calib.json")
     ap.add_argument("--mat-baseline", choices=["on", "off"], default="on",
@@ -196,6 +201,8 @@ def main():
     frames_q = queue.Queue(maxsize=1 if live else 2)
     mat = MatBaseline() if args.mat_baseline == "on" else None
     mat_pool = concurrent.futures.ThreadPoolExecutor(1)
+    # The mat doubles as the AR ground plane: it is what tells a card how it is tilted.
+    plane = ar_overlay.MatPlane() if (args.ar and args.ar_plane and mat is not None) else None
 
     def produce():
         while True:
@@ -206,15 +213,16 @@ def main():
             # Registering to the mat needs no detections, so it overlaps the detector.
             mat_reg = mat_pool.submit(mat.register, frame) if mat is not None else None
             res = recognizer.detector(frame, conf=recognizer.yolo_conf, verbose=False)
+            reg = mat_reg.result() if mat_reg is not None else None
             if mat is not None and len(res[0]):
                 r = res[0]
                 cls = (r.obb if r.obb is not None else r.boxes).cls.cpu().numpy()
                 quads = _quads(r)
                 n_backs = int(sum(r.names[int(c)] == "card_back" for c in cls))
-                on_mat = mat.update(frame, quads, n_backs, mat_reg.result())
+                on_mat = mat.update(frame, quads, n_backs, reg)
                 if on_mat.any():
                     res = [r[~on_mat]]
-            item = (frame, res)
+            item = (frame, res, reg)
             if live and frames_q.full():
                 try:
                     frames_q.get_nowait()
@@ -234,7 +242,7 @@ def main():
         item = frames_q.get()
         if item is None:
             break
-        frame, yolo_res = item
+        frame, yolo_res, mat_reg = item
 
         # Run inference on every (skip_frames+1)-th frame
         if frame_idx % (args.skip_frames + 1) == 0:
@@ -288,7 +296,14 @@ def main():
 
         annotated = recognizer.annotate(frame, detections, show_score=True)
         if args.ar:
-            draw_ar(annotated, frame, detections, K)
+            if plane is not None and mat_reg is not None:
+                small, s, H = mat_reg
+                quads = [np.float32(d["quad"]) * s for d in detections
+                         if d.get("quad") is not None and d.get("show", True)]
+                plane.observe(H, ar_overlay.intrinsics(small.shape[1], small.shape[0],
+                                                       args.ar_hfov),
+                              np.concatenate(quads) if quads else None)
+            draw_ar(annotated, frame, detections, K, plane)
 
         # FPS overlay
         fps_counter += 1

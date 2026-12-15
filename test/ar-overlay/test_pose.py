@@ -139,6 +139,76 @@ def test_flip_decision_is_not_latched_by_one_bad_frame():
         "flip vote stayed stuck on the bad first frame"
 
 
+def _angle(a, b):
+    a, b = np.float64(a), np.float64(b)
+    cos = a @ b / (np.linalg.norm(a) * np.linalg.norm(b))
+    return float(np.degrees(np.arccos(np.clip(cos, -1, 1))))
+
+
+def _mat_homography(R_cur, t_cur, R_ref, t_ref):
+    """(homography to the mat reference view, mat points in this frame) as MatBaseline would give."""
+    pts = np.float32([[-150, -150, 0], [150, -150, 0], [150, 150, 0], [-150, 150, 0],
+                      [0, 80, 0], [-60, 20, 0]])
+    a = cv2.projectPoints(pts, R_cur.as_rotvec(), t_cur, K, None)[0].reshape(-1, 2)
+    b = cv2.projectPoints(pts, R_ref.as_rotvec(), t_ref, K, None)[0].reshape(-1, 2)
+    return cv2.findHomography(a, b, 0)[0], a
+
+
+def test_plane_is_held_through_a_registration_dropout():
+    """Mat registration drops out constantly; the plane must not drop out with it.
+
+    On the reference recording it failed on a third of frames, in runs of up to 6 s, and because
+    every card shares the one plane, gating the overlay on it made all the models vanish at once.
+    Holding costs little: the plane drifts only ~2.4 deg over 6 s (see EXPERIMENTS.md).
+    """
+    R_ref, t_ref = Rotation.from_euler("x", 35, degrees=True), np.float64([0, 0, 520])
+    plane = ar.MatPlane(hold_frames=30, min_cands=8)
+    for i in range(1, 41):
+        R_cur = Rotation.from_euler("xz", [35 + 0.25 * i, 0.1 * i], degrees=True)
+        t_cur = np.float64([0.4 * i, 0, 520])
+        Hm, on_mat = _mat_homography(R_cur, t_cur, R_ref, t_ref)
+        plane.observe(Hm, K, on_mat)
+    truth = -R_cur.as_matrix()[:, 2]            # out of the mat, back towards the camera
+    assert plane.normal is not None, "no plane from a clean run of homographies"
+    assert plane.normal[2] < 0, "plane normal must face the camera, or models render underground"
+    assert _angle(plane.normal, truth) < 10, f"plane off by {_angle(plane.normal, truth):.1f} deg"
+
+    for _ in range(25):                         # registration stops, camera keeps rolling
+        plane.observe(None, None)
+    assert plane.normal is not None, "plane dropped as soon as the mat stopped registering"
+    assert _angle(plane.normal, truth) < 15
+
+    for _ in range(30):                         # but a very stale plane is worse than none
+        plane.observe(None, None)
+    assert plane.normal is None, "a plane held this long is stale and should be given up"
+
+
+def test_plane_supplies_the_tilt_an_obb_cannot():
+    """A detected quad is a rectangle, so it cannot say how the card is tilted; the mat can.
+
+    On a sharp synthetic frame IPPE happens to pick the right one of its two solutions, so the
+    blur is the point: it is what makes the choice noise-driven, and it is what the real frames
+    have. The wrong solution lands ~2x the tilt away, which is the error seen in the field.
+    """
+    R = Rotation.from_euler("xz", [35, 12], degrees=True)
+    t = np.float64([0, 0, 520])
+    frame, q = render(cv2.imread(REF[0]), R, t, background=playmat(R, t))
+    frame = cv2.GaussianBlur(frame, (5, 5), 0)
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    obb = cv2.boxPoints(cv2.minAreaRect(q))     # what the detector actually emits
+    n_cam = -R.as_matrix()[:, 2]
+    free, on_plane = ar.CardPose(alpha=1.0), ar.CardPose(alpha=1.0)
+    for _ in range(5):
+        free.update(gray, obb, K)
+        on_plane.update(gray, obb, K, n_cam)
+    # The direction a model stands in, against the way the mat really faces.
+    err = {k: _angle(-p.matrix()[:3, :3] @ [0, 0, 1], n_cam) for k, p in
+           (("free", free), ("plane", on_plane))}
+    assert err["plane"] < 5, f"plane pose stands {err['plane']:.1f} deg off the mat"
+    assert err["free"] > 30, \
+        f"this is no longer a case the plane has to fix (free {err['free']:.1f} deg)"
+
+
 if __name__ == "__main__":
     assert REF, "card database not present"
     for turn in (0, 180):
@@ -147,4 +217,6 @@ if __name__ == "__main__":
     test_bad_first_estimate_is_not_locked_in()
     test_model_stands_on_card_facing_name_bar()
     test_flip_decision_is_not_latched_by_one_bad_frame()
+    test_plane_is_held_through_a_registration_dropout()
+    test_plane_supplies_the_tilt_an_obb_cannot()
     print("ok")

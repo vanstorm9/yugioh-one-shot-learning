@@ -116,6 +116,146 @@ def flip_margin(frame, q, ref_bgr):
     return _ncc(a, b[::-1, ::-1]) - _ncc(a, b)
 
 
+def plane_basis(n_cam):
+    """Right-handed (x0, y0, z) with z into the mat, from a normal pointing back at the camera."""
+    z = -np.float64(n_cam) / np.linalg.norm(n_cam)
+    tmp = np.float64([0, 0, 1]) if abs(z[2]) < 0.9 else np.float64([1, 0, 0])
+    x0 = np.cross(tmp, z)
+    x0 /= np.linalg.norm(x0)
+    y0 = np.cross(z, x0)            # so that x0 x y0 = z
+    return x0, y0, z
+
+
+def pose_on_plane(q, K, n_cam, d=1000.0):
+    """(Rotation, t) for a card lying on the mat plane, or None. q must already be corner-ordered.
+
+    A detected quad is a rotated rectangle, so it carries no perspective and cannot say how the
+    card is tilted -- IPPE's two solutions differ by twice the tilt and are picked between by
+    corner noise. The mat supplies those two dof instead, and the quad is left to say only where
+    the card sits and how it is turned (3 dof). `d` is any positive distance; the fitted scale
+    replaces it, so its value does not matter.
+    """
+    x0, y0, z = plane_basis(n_cam)
+    p0 = -d * np.float64(n_cam) / np.linalg.norm(n_cam)
+    H = K @ np.stack([x0, y0, p0], axis=1)
+    Q = cv2.perspectiveTransform(np.float64(q).reshape(1, 4, 2), np.linalg.inv(H))[0]
+    src = np.float64(CARD_OBJ[:, :2])
+    mu_s, mu_q = src.mean(0), Q.mean(0)
+    U, S, Vt = np.linalg.svd((Q - mu_q).T @ (src - mu_s))
+    D = np.diag([1.0, np.linalg.det(U @ Vt)])           # a reflection would mirror the card
+    rot = U @ D @ Vt                                    # card (u, v) -> plane (a, b)
+    s = float((S * np.diag(D)).sum() / ((src - mu_s) ** 2).sum())
+    if not np.isfinite(s) or s <= 1e-9:
+        return None
+    R = np.stack([rot[0, 0] * x0 + rot[1, 0] * y0,
+                  rot[0, 1] * x0 + rot[1, 1] * y0, z], axis=1)
+    return Rotation.from_matrix(R), (p0 + mu_q[0] * x0 + mu_q[1] * y0) / s
+
+
+class MatPlane:
+    """The playmat's plane normal in camera coordinates, from the mat registration homography.
+
+    Decomposing a single frame's homography is far too noisy to use as it stands (the normal moves
+    p50 19.6 and up to 137 deg between neighbouring frames, because frames near the reference view
+    have no parallax). The mat is rigid, so instead one normal in the reference view is pooled from
+    every frame and transported back into each frame, which is stable to p50 1.45 deg.
+
+    Pooling alone is not enough to pick the right normal, though: a homography's four solutions
+    include decoys just as steady frame to frame as the true one, so they form rival clusters of
+    similar size (the true one won by only 9.4% to 7.4% on the reference recording -- near enough
+    a coin flip). The card corners settle it, by ruling out the solutions that are not physically
+    possible for points known to lie on the mat; that takes the margin to 13.7% against 7.0%.
+
+    The result is then smoothed and held through registration dropouts. Both matter: dropouts are
+    common and long (a third of frames in the reference recording, in runs of up to 6 s) and
+    rendering nothing on those frames makes every model vanish at once, while the per-frame normal
+    still jumps p90 8.9 deg, which shows up as orientation flicker. Holding is nearly free because
+    the plane drifts only ~2.4 deg over 6 s in camera coordinates (see EXPERIMENTS.md).
+    """
+
+    def __init__(self, hold_frames=300, window=9, mode_deg=10.0, min_cands=40,
+                 refresh=30, max_cands=4000):
+        self.hold_frames, self.window, self.refresh = hold_frames, window, refresh
+        self.cos_mode, self.min_cands, self.max_cands = np.cos(np.radians(mode_deg)), min_cands, max_cands
+        self._cands = []        # (R, n, n_ref candidate) from each registered frame
+        self._recent = []       # transported normals of the last few registered frames
+        self._seen = 0
+        self._n_ref = None
+        self._n = None
+        self._age = None
+
+    def observe(self, H, K, pts=None):
+        """Feed one frame's mat homography, its intrinsics, and points lying on the mat.
+
+        `pts` are pixel coordinates in the same frame the homography was fitted in -- the detected
+        card corners, since a card on the mat is on the plane. They decide which of the
+        decomposition's four solutions are physically possible, which pooling on its own cannot:
+        the decoys are just as steady frame to frame as the true solution.
+        """
+        if self._age is not None:
+            self._age += 1
+        if H is None:
+            return
+        H = np.float64(H)
+        Rs, ns = cv2.decomposeHomographyMat(H, K)[1:4:2]
+        keep = range(len(Rs))
+        if pts is not None and len(pts) >= 4:
+            Ki = np.linalg.inv(K)
+            p = np.float64(pts).reshape(-1, 1, 2)
+            before = cv2.perspectiveTransform(p, Ki).astype(np.float32)
+            after = cv2.perspectiveTransform(cv2.perspectiveTransform(p, H), Ki).astype(np.float32)
+            sols = cv2.filterHomographyDecompByVisibleRefpoints(np.array(Rs), np.array(ns),
+                                                                before, after)
+            keep = [] if sols is None else [int(v) for v in np.ravel(sols)]
+        frame = []
+        for j in keep:
+            n = np.float64(ns[j]).ravel()
+            n /= np.linalg.norm(n)
+            n *= -np.sign(n[2] + 1e-12)     # OpenCV points it into the scene; face the camera
+            nr = np.float64(Rs[j]) @ n
+            frame.append((np.float64(Rs[j]), n, nr * -np.sign(nr[2] + 1e-12)))
+        if not frame:
+            return
+        self._cands.extend(frame)
+        del self._cands[:-self.max_cands]
+        self._seen += 1
+        if len(self._cands) < self.min_cands:
+            return
+        # The reference normal is the direction most of the candidates agree on. It is recomputed
+        # as evidence arrives, because an estimate pooled from only the first frames can be the
+        # mirror of the right one, and keeping that for the session puts every model ~38 deg out.
+        if self._n_ref is None or self._seen % self.refresh == 0:
+            refs = np.array([c[2] for c in self._cands])
+            seed = refs[(refs @ refs.T > self.cos_mode).sum(1).argmax()]
+            self._n_ref = refs[refs @ seed > self.cos_mode].mean(0)
+            self._n_ref /= np.linalg.norm(self._n_ref)
+        # Of this frame's solutions, trust the one whose own normal agrees with the pooled one.
+        def _transported(c):
+            R, n, _ = c
+            cur = R.T @ self._n_ref
+            cur /= np.linalg.norm(cur)
+            return abs(n @ cur), cur
+
+        cur = max((_transported(c) for c in frame), key=lambda s: s[0])[1]
+        cur *= -np.sign(cur[2] + 1e-12)     # the mat always faces the camera, never away
+        # A median over a short window, not a running average: 2.5% of frames still transport to a
+        # normal tens of degrees out, and a median ignores those outright, where an average has to
+        # be clamped against them -- and a clamp cannot tell a bad frame from a revised reference
+        # normal, so it makes a wrong estimate self-sustaining. A median simply forgets.
+        self._recent.append(cur)
+        del self._recent[:-self.window]
+        med = np.median(np.array(self._recent), axis=0)
+        self._n = med / np.linalg.norm(med)
+        self._age = 0
+
+    @property
+    def normal(self):
+        """The current plane normal, held for a while after registration stops, or None."""
+        if self._n is None or self._age is None or self._age > self.hold_frames:
+            return None
+        return self._n
+
+
 def solve_pose(q, K, prev_R=None):
     """IPPE pose of the card; of the two planar solutions keep the one nearest prev_R."""
     n, rvecs, tvecs, errs = cv2.solvePnPGeneric(CARD_OBJ, q.reshape(4, 1, 2), K, None,
@@ -149,7 +289,7 @@ class CardPose:
         self.flip_votes = 0
         self.flip_decided = False
 
-    def update(self, frame_gray, quad, K):
+    def update(self, frame_gray, quad, K, n_cam=None):
         q = refine_corners(frame_gray, _portrait_order(quad))
         rolls = [np.roll(q, k, axis=0) for k in range(4)]
         ready = self.n_agree >= self.confirm
@@ -169,6 +309,12 @@ class CardPose:
         if sol is None:
             return None
         R, t, _ = sol
+        if n_cam is not None:
+            # The quad still chose the corner order above (which edge is the card's top); the mat
+            # decides the tilt, which the quad cannot.
+            on_plane = pose_on_plane(q, K, n_cam)
+            if on_plane is not None:
+                R, t = on_plane
         if not ready:
             agrees = self.raw_R is not None and (R * self.raw_R.inv()).magnitude() < self.agree
             self.n_agree = self.n_agree + 1 if agrees else 1

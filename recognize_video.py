@@ -51,11 +51,11 @@ def draw_ar(canvas, frame, detections, K, plane=None):
         if not (d.get("show", True) and d["predictions"]):
             t.pop("pose", None)   # unshown cards may turn; redo the upright check when shown again
             continue
-        pose = t.setdefault("pose", ar_overlay.CardPose())
-        if pose.update(gray, d["quad"], K, n_cam) is None:
-            continue
         ref = ar_overlay.art_crop(d["predictions"][0]["path"])
         if ref is None:
+            continue
+        pose = t.setdefault("pose", ar_overlay.CardPose())
+        if pose.update(gray, d["quad"], K, n_cam, ref[0]) is None:
             continue
         pose.observe_flip(ar_overlay.flip_margin(frame, pose.q, ref[0]))
         glb = ar_overlay.model_path(d["predictions"][0]["card_name"])

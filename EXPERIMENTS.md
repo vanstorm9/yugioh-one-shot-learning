@@ -15,9 +15,25 @@ searched all four rolls for the one nearest the previous frame's corners. Once t
 faster than ~60 deg per frame that search can settle on a quarter-turn order, which leaves the
 model 90 deg out — and nothing downstream can see it, because `flip_margin` compares the crop
 against the reference upright and turned 180 deg, so a 90 deg crop matches neither: the margin read
-**+0.002**, no signal at all. Fixed by only ever considering the two orders that keep the short
-edge first; a portrait card's top is one of its two ends, never a side. Turns over 1, 3, 6, 12, 30
-and 60 frames now all track the full 180 deg.
+**+0.002**, no signal at all.
+
+The first attempt at this — only ever consider the two orders that keep the short edge first —
+was wrong, and building the demo video is what caught it. It stops a fast turn *entering* a
+quarter-turn order but equally stops it *leaving* one, and there is a case that starts in one:
+past about 47 deg of tilt a card projects landscape, because its 86 mm length foreshortens below
+its 59 mm width, so the shorter edge on screen is the card's long one and `_portrait_order` names
+the wrong corners as its ends. That bites at realistic angles — the mat in the reference recording
+sits at ~44 deg, right on the boundary — and at 55 and 64 deg of tilt the restricted version read
+the card 91 deg out with no way back.
+
+Geometry cannot arbitrate either: four corners and a known 59x86 rectangle fit exactly whichever
+pair is called the ends, so reprojection error is the same for both. What does arbitrate is the
+printed art, since a card read a quarter turn out matches its reference neither way round. So the
+corner order is now chosen by `art_match()` across all four rolls — it keeps those within
+`art_slack` of the best — and continuity only picks between the surviving 180 deg pair. That fixes
+both directions at once and removes the dependence on `_portrait_order` being right about the short
+edge. Turns over 1, 3, 6, 12, 30 and 60 frames all track the full 180 deg, and a card tilted 55 or
+64 deg is read the right way round.
 
 **A turn made by hand left the model backwards.** The realistic case is the card occluded for a few
 frames and then back the other way round. The margin says so loudly (**+0.465**) but the vote could
@@ -32,6 +48,22 @@ The decayed mean watches every frame, which is what the earlier running vote did
 oscillated, so `test_a_still_card_is_not_turned_by_the_watching_flip_vote` guards the other side:
 a still card must not be turned at all. That guard was checked against a deliberately thrashy vote
 (`flip_revisit=-1, flip_gap=0`) to confirm it actually fires.
+
+Measured recovery, in frames until the model follows the turn and stays followed (3 s hold):
+
+| condition | before | after |
+|---|---|---|
+| hand turn, 4 or 9 occluded frames | 6 | 2 |
+| hand turn, weak noisy margins (field-like) | 30 | 21 |
+| fast turn, 60 deg/frame | **never** | 1 |
+| fast turn, 60 deg/frame, weak noisy margins | **never** | 1 |
+| fast turn 36 deg/frame, or slow turn over 30 frames | 0 | 0 |
+
+`demo_ar/card_turn_ab.mp4` is the before/after on identical frames, sharing the detections and the
+renderer so only the pose logic differs, with the card's own facing drawn as an arrow on both. Note
+that arrow has to be drawn on the displayed copies only — drawing it on the frame the tracker reads
+puts a bright line across the very art the orientation check correlates against, which broke an
+earlier cut of the video and made both sides fail.
 
 This is independent of the plane work and applies to the default `--ar` path.
 

@@ -103,17 +103,32 @@ def _ncc(a, b):
     return float((a * b).sum() / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-6))
 
 
+_CROP = np.float32([[0, 0], [64, 0], [64, 92], [0, 92]])
+
+
+def art_match(gray, q, ref_gray):
+    """(upright, turned) correlation of the card under q against its reference art.
+
+    Both are low when q names the wrong pair of corners as the card's ends: a card's art is
+    portrait, so read a quarter turn out it matches neither way round.
+    """
+    crop = cv2.warpPerspective(gray, cv2.getPerspectiveTransform(np.float32(q), _CROP), (64, 92))
+    a = crop.astype(np.float32)
+    return _ncc(a, ref_gray), _ncc(a, ref_gray[::-1, ::-1])
+
+
+def _ref_gray(ref_bgr):
+    return cv2.cvtColor(cv2.resize(ref_bgr, (64, 92)), cv2.COLOR_BGR2GRAY).astype(np.float32)
+
+
 def flip_margin(frame, q, ref_bgr):
     """How much better the card under q matches its reference turned 180 deg: >0 means upside down.
 
     The margin, not just its sign, is what callers need: one blurred frame gives a near-zero
     margin either way, and acting on that sign alone is how a model ends up facing backwards.
     """
-    dst = np.float32([[0, 0], [64, 0], [64, 92], [0, 92]])
-    crop = cv2.warpPerspective(frame, cv2.getPerspectiveTransform(q, dst), (64, 92))
-    a = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY).astype(np.float32)
-    b = cv2.cvtColor(cv2.resize(ref_bgr, (64, 92)), cv2.COLOR_BGR2GRAY).astype(np.float32)
-    return _ncc(a, b[::-1, ::-1]) - _ncc(a, b)
+    up, turned = art_match(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), q, _ref_gray(ref_bgr))
+    return turned - up
 
 
 def plane_basis(n_cam):
@@ -277,9 +292,10 @@ class CardPose:
     """
 
     def __init__(self, alpha=0.5, confirm=3, agree_deg=5.0, flip_revisit=0.15,
-                 flip_weight=0.3, flip_gap=4):
+                 flip_weight=0.3, flip_gap=4, art_slack=0.08):
         self.alpha, self.confirm, self.agree = alpha, confirm, np.radians(agree_deg)
         self.flip_revisit, self.flip_weight, self.flip_gap = flip_revisit, flip_weight, flip_gap
+        self.art_slack = art_slack
         self.q = None
         self.R = None
         self.t = None
@@ -289,16 +305,22 @@ class CardPose:
         self.flip_decided = False
         self.since_flip = 0
 
-    def update(self, frame_gray, quad, K, n_cam=None):
+    def update(self, frame_gray, quad, K, n_cam=None, ref_bgr=None):
         q = refine_corners(frame_gray, _portrait_order(quad))
         rolls = [np.roll(q, k, axis=0) for k in range(4)]
         ready = self.n_agree >= self.confirm
         if ready:
-            # Only the two orders that keep the short edge first: a portrait card's top is one of
-            # its two ends, never a side. Searching all four lets a fast turn land on a 90 deg
-            # order, which leaves the model a quarter turn out and is invisible to the flip vote --
-            # a crop rotated 90 deg matches neither the upright reference nor the turned one.
-            q = min((q, np.roll(q, 2, axis=0)), key=lambda c: np.linalg.norm(c - self.q))
+            # Which pair of corners are the card's ends is settled by its printed art, and only the
+            # 180 deg turn within that pair is left to continuity. Continuity alone cannot do it:
+            # during a fast turn the nearest order can be a quarter turn out, which leaves the
+            # model sideways for good. Nor can geometry -- four corners and a 59x86 rectangle fit
+            # exactly either way round -- and `_portrait_order` cannot either, since past ~47 deg
+            # of tilt a card projects landscape and its long edge is the shorter one on screen.
+            cand = rolls
+            if ref_bgr is not None:
+                fit = [max(art_match(frame_gray, c, _ref_gray(ref_bgr))) for c in rolls]
+                cand = [c for c, f in zip(rolls, fit) if f >= max(fit) - self.art_slack] or rolls
+            q = min(cand, key=lambda c: np.linalg.norm(c - self.q))
         else:
             # Tilted ~45 deg a card looks square, so its short edge is no clue to its top: keep the
             # order whose 59x86 pose reprojects best (the 180 deg turn is settled by the flip vote).

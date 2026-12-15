@@ -139,6 +139,19 @@ def test_flip_decision_is_not_latched_by_one_bad_frame():
         "flip vote stayed stuck on the bad first frame"
 
 
+def test_a_steeply_tilted_card_is_not_read_a_quarter_turn_out():
+    """Past ~47 deg of tilt a card projects landscape: 86 mm foreshortens below its 59 mm width.
+
+    So the shorter edge on screen is the card's long one, and corner ordering by image geometry
+    names the wrong pair of corners as its ends -- a quarter turn out, which no amount of tracking
+    recovers. The printed art is what settles it, since read sideways it matches neither way round.
+    """
+    for tilt in (55, 64):
+        base = Rotation.from_euler("xz", [tilt, 8], degrees=True)
+        err = _turn_sequence(ar.CardPose(), [0.0] * 25, base=base, t=np.float64([0, 0, 420]))
+        assert err < 20, f"card tilted {tilt} deg: model read {err:.0f} deg out"
+
+
 def _turn_sequence(pose, thetas, skip=(), base=Rotation.from_euler("xz", [35, 10], degrees=True),
                    t=np.float64([0, 0, 520])):
     """Feed the card rendered at each in-plane angle; `skip` frames are occluded (no detection)."""
@@ -152,7 +165,7 @@ def _turn_sequence(pose, thetas, skip=(), base=Rotation.from_euler("xz", [35, 10
         frame, q = render(ref, R, t, background=playmat(R, t))
         frame = cv2.GaussianBlur(frame, (5, 5), 0)
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        if pose.update(gray, cv2.boxPoints(cv2.minAreaRect(q)), K, n_cam) is None:
+        if pose.update(gray, cv2.boxPoints(cv2.minAreaRect(q)), K, n_cam, art[0]) is None:
             continue
         pose.observe_flip(ar.flip_margin(frame, pose.q, art[0]))
     facing = pose.matrix()[:3, :3] @ np.float64([0, -1, 0])
@@ -271,4 +284,5 @@ if __name__ == "__main__":
     test_plane_supplies_the_tilt_an_obb_cannot()
     test_model_follows_a_card_turned_180_on_the_table()
     test_a_still_card_is_not_turned_by_the_watching_flip_vote()
+    test_a_steeply_tilted_card_is_not_read_a_quarter_turn_out()
     print("ok")

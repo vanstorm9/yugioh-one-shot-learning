@@ -66,49 +66,8 @@ if args.per_card:
 print(f"source pool: {len(pool)} crops correct when undegraded\n")
 
 
-# --- degradations -----------------------------------------------------------
-def deg_blur(bgr, s):
-    if s <= 0:
-        return bgr
-    k = int(s * 4) * 2 + 1
-    return cv2.GaussianBlur(bgr, (k, k), s)
-
-
-def deg_downscale(bgr, f):
-    if f <= 1.0:
-        return bgr
-    h, w = bgr.shape[:2]
-    small = cv2.resize(bgr, (max(8, int(w / f)), max(8, int(h / f))),
-                       interpolation=cv2.INTER_AREA)
-    return cv2.resize(small, (w, h), interpolation=cv2.INTER_LINEAR)
-
-
-def deg_jpeg(bgr, q):
-    if q >= 100:
-        return bgr
-    ok, buf = cv2.imencode(".jpg", bgr, [cv2.IMWRITE_JPEG_QUALITY, int(q)])
-    return cv2.imdecode(buf, cv2.IMREAD_COLOR) if ok else bgr
-
-
-def deg_glare(bgr, a):
-    if a <= 0:
-        return bgr
-    h, w = bgr.shape[:2]
-    m = np.zeros((h, w), np.float32)
-    cv2.ellipse(m, (w // 2, h // 3), (w // 3, h // 4), 20, 0, 360, 1.0, -1)
-    m = cv2.GaussianBlur(m, (0, 0), max(h, w) / 12.0) * a
-    return np.clip(bgr.astype(np.float32) + m[:, :, None] * 255, 0, 255).astype(np.uint8)
-
-
-LADDERS = [
-    ("blur",      deg_blur,      [0, 1, 2, 3, 4, 6, 8, 11]),
-    ("downscale", deg_downscale, [1.0, 1.5, 2, 3, 4, 6, 8, 12]),
-    ("jpeg",      deg_jpeg,      [100, 60, 40, 25, 15, 10, 7, 5]),
-    ("glare",     deg_glare,     [0, 0.1, 0.2, 0.3, 0.45, 0.6, 0.8, 1.0]),
-]
-
 records = []
-for dname, dfn, levels in LADDERS:
+for dname, dfn, levels in C.LADDERS:
     print(f"=== {dname} ===")
     print(f"{'level':>8} {'acc':>7} {'sim':>7} {'margin':>8} {'lap':>9} {'ten':>10}")
     print("-" * 54)

@@ -58,10 +58,20 @@ def run(cmd):
 
 
 def processed_ids():
+    """Ids not worth trying again: the last attempt neither errored nor was interrupted.
+
+    A download that failed on an expired cookie or a yt-dlp bug still writes a row, so keying
+    on presence alone would retire a video for a reason that has nothing to do with the video.
+    """
     p = os.path.join(a.root, "processed.jsonl")
     if not os.path.exists(p):
         return set()
-    return {json.loads(line)["id"] for line in open(p) if line.strip()}
+    last = {}
+    for line in open(p):
+        if line.strip():
+            r = json.loads(line)
+            last[r["id"]] = r.get("status", "")
+    return {vid for vid, st in last.items() if not st.startswith("error")}
 
 
 def mined_ids():
@@ -107,7 +117,8 @@ for rnd in range(1, a.rounds + 1):
         with open(ids_file, "w") as fh:
             fh.write("\n".join(batch) + "\n")
     run([sys.executable, "build_youtube_dataset.py", "--ids-file", ids_file,
-         "--root", a.root, "--ytdlp", ytdlp, "--min-free-gb", str(a.min_free_gb)])
+         "--root", a.root, "--ytdlp", ytdlp, "--min-free-gb", str(a.min_free_gb),
+         "--retry-status", "error"])
     run([sys.executable, "mine_broadcast_crops.py", "--root", a.root,
          "--out", MINED, "--detector", a.detector])
 

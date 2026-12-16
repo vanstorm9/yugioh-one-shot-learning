@@ -170,7 +170,8 @@ def broadcast(scan_bgr, defects=False):
     card = cv2.copyMakeBorder(card, t, t, t, t, cv2.BORDER_CONSTANT, value=col.tolist())
 
     # Size on screen, then a small perspective tilt.
-    H = _card_height(ar=defects and random.random() < AR_SCALE_P)
+    ar = defects and random.random() < AR_SCALE_P
+    H = _card_height(ar=ar)
     W = max(8, int(round(H * card.shape[1] / card.shape[0])))
     card = cv2.resize(card, (W, H), interpolation=cv2.INTER_AREA)
     pad = random.uniform(0.04, 0.14)
@@ -222,7 +223,13 @@ def broadcast(scan_bgr, defects=False):
     # crops, the old settings came out 5.5x softer than real broadcast footage by Laplacian
     # variance (28 vs 160) and half its high-frequency energy, i.e. training saw a harder
     # problem than inference. Blur and compression are eased to close that gap.
-    if random.random() < 0.45:
+    if ar:
+        # An AR card is soft however large it is: the overhead webcam sits ~30 cm off the mat
+        # and hunts for focus, so all four recordings' card-shaped crops sit at Laplacian
+        # variance ~47-56 where broadcast footage is ~157. Scaling renders up to AR size
+        # without this left them 1.8x too sharp for the domain they are meant to cover.
+        img = cv2.GaussianBlur(img, (0, 0), random.uniform(0.3, 1.1))
+    elif random.random() < 0.45:
         img = cv2.GaussianBlur(img, (0, 0), random.uniform(0.2, 0.8))
     if random.random() < 0.12:
         k = random.choice([3, 5, 7])
@@ -231,7 +238,7 @@ def broadcast(scan_bgr, defects=False):
         K = cv2.warpAffine(K, cv2.getRotationMatrix2D((k // 2, k // 2), random.uniform(0, 180), 1), (k, k))
         img = cv2.filter2D(img, -1, K)
     img = np.clip(img.astype(np.float32) + np.random.normal(0, random.uniform(0, 6), img.shape), 0, 255).astype(np.uint8)
-    if random.random() < 0.55:
+    if random.random() < (0.35 if ar else 0.55):
         # Camera ISPs and stream encoders sharpen; a pipeline that only ever softens cannot
         # reach the edge contrast of real crops, which stayed ~3x sharper than these renders
         # even after the blur was eased. Applied before JPEG, as in the real signal chain.

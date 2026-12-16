@@ -30,12 +30,28 @@ _pool = None
 _H_QUANTILES = [34, 72, 97, 116, 122, 127, 130, 134, 137, 140,
                 144, 148, 151, 157, 165, 188, 232, 337, 387, 492, 512]
 
+# The same, measured over the 2,534 card-shaped detections in the four AR recordings
+# (recordings/live_*.json re-detected with the OBB detector and rectified as inference does).
+# The overhead webcam sits much closer than a broadcast camera: AR cards are 259 px at the
+# median against the broadcast 144, and nothing below ~100 px occurs at all. Rendering only
+# the broadcast ladder meant every AR-scale card was UPSCALED to the backbone's 224 input
+# while a real one is downscaled, so training never saw the detail level AR actually has --
+# and 64% of card-shaped AR detections currently get a box but no label.
+_AR_H_QUANTILES = [103, 154, 164, 186, 196, 209, 223, 236, 245, 251,
+                   259, 267, 275, 282, 288, 293, 300, 311, 326, 351, 594]
 
-def _card_height():
+# Share of renders drawn at AR/webcam scale rather than broadcast scale. Both domains ship
+# (live.sh is the webcam, the mine is broadcast), so the engine has to cover both; the split
+# favours broadcast because the pseudo-labelled real crops are all broadcast.
+AR_SCALE_P = 0.35
+
+
+def _card_height(ar=False):
     """Draw a render height from the measured distribution, not a flat range."""
-    u = random.random() * (len(_H_QUANTILES) - 1)
-    i = min(int(u), len(_H_QUANTILES) - 2)
-    lo, hi = _H_QUANTILES[i], _H_QUANTILES[i + 1]
+    q = _AR_H_QUANTILES if ar else _H_QUANTILES
+    u = random.random() * (len(q) - 1)
+    i = min(int(u), len(q) - 2)
+    lo, hi = q[i], q[i + 1]
     return int(round(lo + (hi - lo) * (u - i)))
 
 
@@ -77,10 +93,23 @@ def _webcam_defects(img, H):
     white (the commonest buried miss), hands cross cards being placed.
     """
     ch, cw = img.shape[:2]
-    if random.random() < 0.2:
-        # Whole-card washout: overexposed top-loader reflection, faint art left.
+    if random.random() < 0.3:
+        # Whole-card washout, toward a slightly COLOURED highlight rather than neutral white:
+        # the AR crops that get a box but no label are mostly foil, washing out magenta or
+        # cyan under the top-loader rather than to grey.
         a = random.uniform(0.4, 0.85)
-        img[:] = img * (1 - a) + random.uniform(225, 255) * a
+        tint = np.float32([random.uniform(0.7, 1.0) for _ in range(3)])
+        tint[random.randrange(3)] = 1.0
+        img[:] = img * (1 - a) + random.uniform(225, 255) * tint * a
+    if random.random() < 0.3:
+        # Colour drain. Measured over recordings/live_20261214_223111_clean, every real AR
+        # crop at h>=200 sits near saturation 44-50, while these renders came out at 62 with
+        # washout alone -- the engine was systematically more colourful than the domain it is
+        # meant to cover, for cards that classified and cards that did not alike. Note the
+        # separation is in sharpness, not colour (gated lap 46 vs 65 at h 200-300), so this
+        # closes a domain gap and is not by itself what distinguishes a miss.
+        g = img.mean(axis=2, keepdims=True)
+        img[:] = g + (img - g) * random.uniform(0.35, 0.85)
     if random.random() < 0.3:
         # Top-loader: a clear, lighter rim and one or two hard-edged specular bands.
         t = max(2, int(min(cw, ch) * random.uniform(0.03, 0.08)))
@@ -127,7 +156,8 @@ def broadcast(scan_bgr, defects=False):
     """BGR scan -> BGR crop that looks like a padded detector crop from a broadcast frame.
 
     defects=True adds overhead-webcam failures (top-loader glare, hands, long motion blur,
-    truncation); validation renders leave it off so scores stay comparable across rounds.
+    truncation) and draws AR_SCALE_P of renders at the webcam's much closer card scale;
+    validation renders leave it off so scores stay comparable across rounds.
     """
     card = scan_bgr
     h0, w0 = card.shape[:2]
@@ -140,7 +170,7 @@ def broadcast(scan_bgr, defects=False):
     card = cv2.copyMakeBorder(card, t, t, t, t, cv2.BORDER_CONSTANT, value=col.tolist())
 
     # Size on screen, then a small perspective tilt.
-    H = _card_height()
+    H = _card_height(ar=defects and random.random() < AR_SCALE_P)
     W = max(8, int(round(H * card.shape[1] / card.shape[0])))
     card = cv2.resize(card, (W, H), interpolation=cv2.INTER_AREA)
     pad = random.uniform(0.04, 0.14)

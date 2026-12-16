@@ -155,6 +155,55 @@ def _iou(a, b):
     return inter / union if union > 0 else 0.0
 
 
+class FlipMemory:
+    """
+    Carries a card's name across the moment it is turned face-down.
+
+    A card back is not identifiable: every Yu-Gi-Oh back is the same picture, which is the
+    point of setting a card. The only honest source of a face-down card's name is having
+    watched it before it was turned, so this keeps position and identity and lets a later
+    card_back detection at that position reclaim them.
+
+    recognize_video's own tracks cannot do this. They are dropped three frames after a
+    detection stops matching, and the hand that turns a card hides it for far longer -- the
+    camera move in live_20261214_223111 drops every detection for ~60 frames. Hence a
+    separate store with a much longer time-to-live.
+
+    The result is always a belief, never a reading: nothing in the frame supports it, and a
+    player may put a different card down in the same place. Callers must mark it as such.
+    """
+
+    def __init__(self, ttl_frames=150, min_iou=0.4):
+        self.ttl = ttl_frames
+        self.min_iou = min_iou
+        self._slots = []
+
+    def saw_face_up(self, box, pred, frame_idx):
+        """Record, or refresh, the card just identified face-up at this position."""
+        slot = self._match(box, frame_idx)
+        if slot is None:
+            slot = {}
+            self._slots.append(slot)
+        slot.update(box=list(box), pred=dict(pred), frame=frame_idx, face_up=frame_idx)
+
+    def recall(self, box, frame_idx):
+        """Name last seen face-up at this position, or None. Keeps the slot alive."""
+        slot = self._match(box, frame_idx)
+        if slot is None:
+            return None
+        # A card that is still being detected has not gone anywhere, so follow it rather than
+        # time it out: a set card can sit on the mat for the rest of the duel.
+        slot["box"], slot["frame"] = list(box), frame_idx
+        return dict(slot["pred"])
+
+    def _match(self, box, frame_idx):
+        self._slots = [s for s in self._slots if frame_idx - s["frame"] <= self.ttl]
+        best = max(self._slots, key=lambda s: _iou(s["box"], box), default=None)
+        if best is None or _iou(best["box"], box) < self.min_iou:
+            return None
+        return best
+
+
 def _card_key(card_folder):
     """'Arcana-Knight-Joker-0-6150044' -> 'arcana-knight-joker' (variant-agnostic)"""
     parts = card_folder.split("-")
@@ -761,7 +810,13 @@ class CardRecognizer:
             if det.get("face_down"):
                 if det["yolo_conf"] >= hint_min_yolo_conf:
                     cv2.rectangle(img, (x1, y1), (x2, y2), (160, 160, 160), 2)
-                    cv2.putText(img, "face-down", (x1 + 2, y1 - 4),
+                    believed = det.get("believed")
+                    # Drawn in the same grey as an unknown back, and prefixed, because nothing
+                    # in this frame supports the name -- it is carried from before the card was
+                    # turned. It must not read like the green text of a card actually seen.
+                    text = (f"? {believed['card_name'].replace('-', ' ')}" if believed
+                            else "face-down")
+                    cv2.putText(img, text, (x1 + 2, y1 - 4),
                                 cv2.FONT_HERSHEY_SIMPLEX, 0.5, (160, 160, 160), 1, cv2.LINE_AA)
                 continue
 

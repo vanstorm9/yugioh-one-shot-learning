@@ -25,7 +25,7 @@ import cv2
 import numpy as np
 
 from recognize import (CardRecognizer, YOLO_WEIGHTS, INDEX_PATH, META_PATH,
-                       TOP_K, YOLO_CONF, LORA_CKPT, _card_key, _iou)
+                       TOP_K, YOLO_CONF, LORA_CKPT, FlipMemory, _card_key, _iou)
 import ar_overlay
 from mat_baseline import MatBaseline
 
@@ -108,6 +108,10 @@ def main():
                     help="Consecutive agreeing confident reads before a new name is shown (1=off)")
     ap.add_argument("--lock-confirm", type=int, default=3,
                     help="Agreeing confident reads a track needs before --lock holds its label")
+    ap.add_argument("--flip-memory", type=int, default=150,
+                    help="Frames a card's name survives at its position after it is turned "
+                         "face-down, so a set card keeps the name it had face-up (0=off). "
+                         "Shown greyed and prefixed '?', because the frame cannot confirm it")
     ap.add_argument("--log-json", help="Write each frame's displayed detections here")
     ap.add_argument("--frame-budget-ms", type=float, default=60,
                     help="Recognition time per frame to stay within (0=off); cards beyond it "
@@ -187,6 +191,7 @@ def main():
 
     detections   = []
     tracks       = []
+    flip_mem     = FlipMemory(args.flip_memory) if args.flip_memory else None
     K            = ar_overlay.intrinsics(w, h, args.ar_hfov)
     frame_log    = []
     frame_idx    = 0
@@ -256,6 +261,15 @@ def main():
             # Blurry frames of a card that was just identified often still rank it
             # top-3 at low similarity; reuse that label rather than flicker to "unclear".
             for d in detections:
+                if d.get("face_down"):
+                    # Kept out of `tracks` deliberately: a back claiming a face-up card's track
+                    # would overwrite its box, and the name it needs now lives in flip_mem,
+                    # which outlives a track by design.
+                    if flip_mem is not None:
+                        believed = flip_mem.recall(d["box"], frame_idx)
+                        if believed is not None:
+                            d["believed"] = believed
+                    continue
                 t = max((t for t in tracks if frame_idx - t["seen"] <= 3),
                         key=lambda t: _iou(t["box"], d["box"]), default=None)
                 if t is None or _iou(t["box"], d["box"]) <= 0.3:
@@ -293,6 +307,16 @@ def main():
                     d["predictions"].insert(0, t["pred"])
                     d["show"], d["gate"] = True, "lock"
             tracks = [t for t in tracks if frame_idx - t["seen"] <= 3]
+            if flip_mem is not None:
+                # Only a lock-confirmed identity is worth carrying. Recording every displayed
+                # read instead let one confident misread stamp itself onto every back at that
+                # position: on live_20261214_223111 that put "Gearbreed" -- a card not in the
+                # duel at all -- onto 11 face-down cards. A back cannot refute a name, so the
+                # bar to acquire one has to be higher than for a card that is still visible.
+                for d in detections:
+                    t = d.get("_track")
+                    if not d.get("face_down") and t is not None and t.get("pred"):
+                        flip_mem.saw_face_up(d["box"], t["pred"], frame_idx)
 
         annotated = recognizer.annotate(frame, detections, show_score=True)
         if args.ar:
@@ -318,9 +342,12 @@ def main():
         n_shown = sum(1 for d in detections if d.get("show", True))
         n_down = sum(1 for d in detections if d.get("face_down"))
         n_gated = len(detections) - n_shown - n_down
+        n_believed = sum(1 for d in detections if d.get("believed"))
         cv2.putText(annotated, f"Cards: {n_shown}" +
                     (f"  (+{n_gated} unclear)" if n_gated else "") +
-                    (f"  ({n_down} face-down)" if n_down else ""), (10, 56),
+                    (f"  ({n_down} face-down"
+                     + (f", {n_believed} remembered)" if n_believed else ")") if n_down else ""),
+                    (10, 56),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 80), 2, cv2.LINE_AA)
 
         if mat is not None:
@@ -331,9 +358,15 @@ def main():
         if writer:
             write_q.put((annotated, frame))
         if args.log_json:
-            frame_log.append([{"box": d["box"], "label": d["predictions"][0]["card_name"],
-                               "sim": d["sim"], "gate": d.get("gate")}
-                              for d in detections if d.get("show", True) and d["predictions"]])
+            frame_log.append(
+                [{"box": d["box"], "label": d["predictions"][0]["card_name"],
+                  "sim": d["sim"], "gate": d.get("gate")}
+                 for d in detections if d.get("show", True) and d["predictions"]]
+                # Carried names are logged too, but flagged: a reader counting recognitions
+                # must not mistake a belief about a back for a card that was actually read.
+                + [{"box": d["box"], "label": d["believed"]["card_name"], "sim": 0.0,
+                    "gate": "flip-belief", "face_down": True}
+                   for d in detections if d.get("believed")])
 
         cv2.imshow("YuGiOh Recognizer", annotated)
         key = cv2.waitKey(1) & 0xFF

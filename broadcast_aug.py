@@ -21,6 +21,23 @@ ROOT = os.path.expanduser("~/data/yt_tournament")
 POOL = os.path.join(ROOT, "cache", "broadcast_bg.npy")
 _pool = None
 
+# Card height in px, every 5th percentile, measured over all 99,137 mined broadcast crops
+# (mine_broadcast_crops.py output, which is the detector's own framing at inference). A flat
+# randint(80, 200) missed both tails: 6% of real crops are under 80 px and 23% are over 200,
+# so the engine never rendered the small cards it is most likely to be wrong about, nor the
+# close-ups it sees on table cams. The last bin is capped -- the real max is 1297 px, but the
+# backbone resizes to 224, so rendering beyond ~512 only costs time.
+_H_QUANTILES = [34, 72, 97, 116, 122, 127, 130, 134, 137, 140,
+                144, 148, 151, 157, 165, 188, 232, 337, 387, 492, 512]
+
+
+def _card_height():
+    """Draw a render height from the measured distribution, not a flat range."""
+    u = random.random() * (len(_H_QUANTILES) - 1)
+    i = min(int(u), len(_H_QUANTILES) - 2)
+    lo, hi = _H_QUANTILES[i], _H_QUANTILES[i + 1]
+    return int(round(lo + (hi - lo) * (u - i)))
+
 
 def build_pool(n_per_clip=12, size=320, seed=0):
     held = set(open(os.path.join(ROOT, "eval", "heldout_all.txt")).read().split())
@@ -123,7 +140,7 @@ def broadcast(scan_bgr, defects=False):
     card = cv2.copyMakeBorder(card, t, t, t, t, cv2.BORDER_CONSTANT, value=col.tolist())
 
     # Size on screen, then a small perspective tilt.
-    H = random.randint(80, 200)
+    H = _card_height()
     W = max(8, int(round(H * card.shape[1] / card.shape[0])))
     card = cv2.resize(card, (W, H), interpolation=cv2.INTER_AREA)
     pad = random.uniform(0.04, 0.14)
@@ -152,11 +169,12 @@ def broadcast(scan_bgr, defects=False):
     c = random.uniform(0.55, 1.0)
     img = (img - img.mean()) * c + img.mean() + random.uniform(-25, 25)
     gray = img.mean(axis=2, keepdims=True)
-    img = gray + (img - gray) * random.uniform(0.3, 1.0)
+    # Real crops keep more colour than the old ranges allowed (median saturation 70 vs 50).
+    img = gray + (img - gray) * random.uniform(0.55, 1.15)
     if random.random() < 0.3:
         # Single-hue stage wash (purple/blue/red mats): luminance survives, chroma mostly doesn't.
         tint = np.array([random.uniform(0.5, 1.3) for _ in range(3)], np.float32)
-        img = gray * tint * random.uniform(0.8, 1.1) + (img - gray) * random.uniform(0.0, 0.3)
+        img = gray * tint * random.uniform(0.8, 1.1) + (img - gray) * random.uniform(0.15, 0.5)
     img = img * random.uniform(0.7, 1.0) + random.uniform(0, 50) * np.array(
         [random.uniform(0.3, 1.0) for _ in range(3)], np.float32)
     if random.random() < 0.3:
@@ -170,17 +188,26 @@ def broadcast(scan_bgr, defects=False):
         img = _webcam_defects(img, H)
     img = np.clip(img, 0, 255).astype(np.uint8)
 
-    # Optics and transmission: blur, sensor noise, heavy compression.
-    if random.random() < 0.7:
-        img = cv2.GaussianBlur(img, (0, 0), random.uniform(0.3, 1.3))
-    if random.random() < 0.2:
+    # Optics and transmission: blur, sensor noise, compression. Measured against the mined
+    # crops, the old settings came out 5.5x softer than real broadcast footage by Laplacian
+    # variance (28 vs 160) and half its high-frequency energy, i.e. training saw a harder
+    # problem than inference. Blur and compression are eased to close that gap.
+    if random.random() < 0.45:
+        img = cv2.GaussianBlur(img, (0, 0), random.uniform(0.2, 0.8))
+    if random.random() < 0.12:
         k = random.choice([3, 5, 7])
         K = np.zeros((k, k), np.float32)
         K[k // 2] = 1 / k
         K = cv2.warpAffine(K, cv2.getRotationMatrix2D((k // 2, k // 2), random.uniform(0, 180), 1), (k, k))
         img = cv2.filter2D(img, -1, K)
     img = np.clip(img.astype(np.float32) + np.random.normal(0, random.uniform(0, 6), img.shape), 0, 255).astype(np.uint8)
-    q = random.randint(12, 60)
+    if random.random() < 0.55:
+        # Camera ISPs and stream encoders sharpen; a pipeline that only ever softens cannot
+        # reach the edge contrast of real crops, which stayed ~3x sharper than these renders
+        # even after the blur was eased. Applied before JPEG, as in the real signal chain.
+        blur = cv2.GaussianBlur(img, (0, 0), random.uniform(0.8, 1.6))
+        img = cv2.addWeighted(img, 1 + random.uniform(0.4, 1.3), blur, -random.uniform(0.4, 1.3), 0)
+    q = random.randint(30, 85)
     return cv2.imdecode(cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, q])[1], cv2.IMREAD_COLOR)
 
 

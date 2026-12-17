@@ -127,3 +127,38 @@ Titles are legible more often than the similarity score suggests, including non-
 (`ESSENZA ANTI MAGIA` = Anti-Spell Fragrance). Foil glare shifts hue drastically and is not
 evidence of a different card. The low-sim tail of an otherwise clean group is usually a card
 back, a hand, a fanned stack, or an object — check it before accepting `all`.
+
+## Always run the negative control
+
+A screener that returns 100% `match` is indistinguishable from a screener that cannot see, so an
+audit without a control measures nothing. `audit_control.py` re-renders already-screened groups
+with the *wrong* card in the LABELLED tile, shuffles the ids, and mixes them with honest sheets;
+`audit_rollup.py` reports the clean rate only alongside that measured sensitivity.
+
+```shell
+python3 audit_pool.py       # reconstruct groups, replay accept_rule, profile the confirmed pool
+python3 audit_sample.py     # certainty stratum + stratified random sample -> sheets
+python3 audit_control.py    # planted-mislabel sheets for the same screeners
+python3 audit_rollup.py     # crop-weighted rate, with the control's recall beside it
+```
+
+`audit_pool.py` must report `group reconstruction mismatches: 0 (exact)` and a crop count equal to
+the dataset jsonl's row count. If either disagrees, the sample is not drawn from the training data
+and nothing downstream is valid.
+
+## What a group-level audit can and cannot prove
+
+Each sheet shows 8 crops spread across a group's accepted similarity range, so a verdict is an
+inference about the whole group from 8 samples. That geometry decides what the number means:
+
+| contamination within a group | chance 8 spread samples catch it |
+|---|---|
+| 50% | 99.6% |
+| 30% | 94.2% |
+| 20% | 83.2% |
+| 10% | 57.0% |
+| 5% | 33.7% |
+
+So this design rules out whole-group mislabels and gross pooling, and is weak against a small
+localised pocket. Report the extrapolated rate *and* the rule-of-three bound on the group count —
+0 errors in N groups bounds the whole-group rate at 3/N, not at zero.

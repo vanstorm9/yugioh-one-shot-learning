@@ -3,37 +3,37 @@
     "0.86": {
       "n_clusters": 4965,
       "n_multi": 164,
-      "cards_in_multi": 9682,
+      "cards_in_multi": 9680,
       "max_size": 9280,
-      "mean_multi": 59.03658536585366
+      "mean_multi": 59.02439024390244
     },
     "0.88": {
       "n_clusters": 7017,
       "n_multi": 183,
-      "cards_in_multi": 7649,
+      "cards_in_multi": 7647,
       "max_size": 7223,
-      "mean_multi": 41.797814207650276
+      "mean_multi": 41.78688524590164
     },
     "0.9": {
-      "n_clusters": 9531,
+      "n_clusters": 9532,
       "n_multi": 184,
-      "cards_in_multi": 5136,
+      "cards_in_multi": 5133,
       "max_size": 4696,
-      "mean_multi": 27.91304347826087
+      "mean_multi": 27.89673913043478
     },
     "0.92": {
       "n_clusters": 12465,
       "n_multi": 198,
-      "cards_in_multi": 2216,
+      "cards_in_multi": 2214,
       "max_size": 1743,
-      "mean_multi": 11.191919191919192
+      "mean_multi": 11.181818181818182
     },
     "0.94": {
       "n_clusters": 14277,
       "n_multi": 137,
-      "cards_in_multi": 343,
+      "cards_in_multi": 341,
       "max_size": 18,
-      "mean_multi": 2.5036496350364965
+      "mean_multi": 2.489051094890511
     }
   },
   "routing": {

@@ -10,7 +10,7 @@ Usage: python3 -I rebuild_all.py <decisions.jsonl>
 import json, os, shutil, sys
 from collections import defaultdict
 
-ROOT = os.environ.get("ADJ_ROOT") or os.path.expanduser("~/data/yt_tournament")
+ROOT = os.path.expanduser("~/data/yt_tournament")
 SRC = os.path.join(ROOT, "mined")
 REVIEW = os.path.join(ROOT, "unlabelled_cards_review")
 R6 = os.path.join(ROOT, "final_dataset_r6")
@@ -36,18 +36,51 @@ for p in list(TARGETS.values()) + [R7]:
     readme = os.path.join(p, "README.md")
     keep = open(readme).read() if os.path.exists(readme) else None
     if os.path.isdir(p):
-        shutil.rmtree(p)
+        # Finder recreates .DS_Store mid-walk while the user browses these dirs,
+        # which makes a single rmtree fail with ENOTEMPTY.
+        for _ in range(3):
+            shutil.rmtree(p, ignore_errors=True)
+            if not os.path.isdir(p):
+                break
+        else:
+            shutil.rmtree(p)
     os.makedirs(p)
     if keep:
         open(readme, "w").write(keep)
 
 
+# True identities recovered by the gallery sweep. A group listed here is a real card whose
+# prediction was wrong, so it files under the recovered name instead of the disproven prediction —
+# and it belongs in the training set, not in the unidentified pile.
+_rp = os.path.join(ROOT, "unmatched_resolved.json")
+RESOLVED = {k: v for k, v in json.load(open(_rp)).items()
+            if not k.startswith("_")} if os.path.exists(_rp) else {}
+
+
+def resolved_card(d, r):
+    """The crop's true card, if one was recovered. Resolved per source video, because a group can
+    pool two different cards and only one of them may be identified."""
+    e = RESOLVED.get(d["card"])
+    if not e:
+        return None
+    if "by_video" in e:
+        hit = e["by_video"].get(r["id"])
+        return hit["card"] if hit else None
+    return e["card"]
+
+
 def bucket(d, r):
     v, rule = d["verdict"], d.get("accept_rule", "all")
+    if v == "relabel":
+        if rule.startswith("sim>="):
+            return "confirmed" if r["sim"] >= float(rule[5:]) else "unreadable"
+        if rule.startswith("h>="):
+            return "confirmed" if r["h"] >= int(rule[3:]) else "unreadable"
+        return "confirmed"
     if v == "not_a_card":
         return "not_a_card"
     if v == "unmatched":
-        return "unmatched"
+        return "confirmed" if resolved_card(d, r) else "unmatched"
     if v == "probable":
         return "probable"
     if v == "confirmed_partial" and rule.startswith("h>="):
@@ -79,12 +112,17 @@ for d in decisions:
         src = os.path.join(SRC, r["file"])
         if not os.path.exists(src):
             continue
-        dd = os.path.join(TARGETS[b], card)
+        label = (order[d["true_card_i"]] if d["verdict"] == "relabel"
+                 else resolved_card(d, r) or card)
+        dd = os.path.join(TARGETS[b], label)
         os.makedirs(dd, exist_ok=True)
         os.link(src, os.path.join(dd, r["file"]))
         counts[b] += 1
         if b == "confirmed":
-            confirmed_rows.append({"file": r["file"], "card": card, "source": "adjudicated-r7"})
+            confirmed_rows.append({"file": r["file"], "card": label,
+                                   "source": "relabelled-r7" if d["verdict"] == "relabel"
+                                   else "sweep-resolved-r7" if resolved_card(d, r)
+                                   else "adjudicated-r7"})
 
 # r7 = r6 carryover + confirmed
 train = []
@@ -119,7 +157,10 @@ for k in TARGETS:
     print(f"  {k:<12} {counts[k]:6}")
 print(f"  {'TOTAL':<12} {sum(counts.values()):6}  (adjudicated crops: {adjudicated})")
 assert sum(counts.values()) == adjudicated, "bucket total != adjudicated crops"
-print(f"\nfinal_dataset_r7: {len(train)} rows "
-      f"({sum(1 for m in train if m['source']=='carried-r6')} r6 + "
-      f"{sum(1 for m in train if m['source']=='adjudicated-r7')} new)")
+src = defaultdict(int)
+for m in train:
+    src[m["source"]] += 1
+print(f"\nfinal_dataset_r7: {len(train)} rows (" +
+      " + ".join(f"{v} {k}" for k, v in sorted(src.items())) + ")")
+assert len(train) == sum(src.values())
 print("reconciliation OK")

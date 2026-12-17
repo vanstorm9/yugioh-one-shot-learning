@@ -41,6 +41,46 @@ Set `ADJ_ROOT` to point the scripts at a different dataset root (defaults to
 `accept_rule` is `all`, `none`, `h>=N`, or `sim>=F`. The `sim>=` / `h>=` forms keep a good group
 while dropping its junk tail; everything they drop lands in `unreadable/`.
 
+## Crop ledger
+
+```shell
+python3 -I build_ledger.py <decisions.jsonl>   # -> <ADJ_ROOT>/crop_ledger_r7.csv
+```
+
+One row per crop keyed `<card-name>/<file-name>`, joining the manifest (sim/h/w/p_card/top-5), the
+decision log (verdict/accept_rule/group) and `final_dataset_r7/train_r7.jsonl` (tier + source). It
+survives directory merges: the key identifies a crop no matter which delivery directory it ends up
+in. Asserts `tier1 + tier2 + r6 == len(train_r7.jsonl)`.
+
+`tier1` = whole-group confirm, `tier2` = the accepted slice of a `confirmed_partial`/`relabel`,
+`r6` = carried over from the previous round. `unadjudicated` rows are the crops below the
+adjudicated groups — the pile the MIN_SIM re-measurement targets.
+
+## Resolving `UNMATCHED_art` against the whole gallery
+
+A group whose art does not match its prediction still has a true identity somewhere in the 14,697
+gallery cards. Three stages, because one judge cannot read 14k tiles:
+
+```shell
+python3 -I unmatched_queries.py   # 6 seeded-random crops per unmatched group -> queries_N.png
+python3 -I unmatched_shards.py 42 # gallery -> 42 alphabetical shards, 104 tiles/sheet, 4 sheets each
+#   one subagent per shard, each carrying all queries -> nominated tile ids
+python3 -I unmatched_finalists.py # one sheet per query, crops beside only its nominees
+```
+
+Verdicts land in `<ADJ_ROOT>/unmatched_resolved.json`, keyed by the *wrong* predicted name, with
+`card`, `confidence` and `evidence`. `rebuild_all.py` and `build_ledger.py` both read it, so a
+rebuild files the group under its true card while `predicted_card` keeps the wrong prediction.
+
+- **One judge per gallery shard, not per query.** Per-query fan-out makes each judge read all 14k
+  tiles; per-shard sweeps the gallery exactly once no matter how many queries there are.
+- **Judges return tile ids (`S07-042`), never names**, resolved via `shardNN.json` — a hand-typed
+  name can rename a directory to a card that does not exist.
+- **"No candidate" is the expected answer** from 40 of 42 shards. A judge that nominates something
+  from every shard is not discriminating.
+- The sweep resolved 4 of 14 groups (3 strong, 1 moderate). Frame colour plus pip count did the
+  work; palette alone never settled one.
+
 ## Rules learned the hard way
 
 - **Never hand-type a card name.** Resolve it from the manifest by group index. Typing a numeric
@@ -54,6 +94,32 @@ while dropping its junk tail; everything they drop lands in `unreadable/`.
 - **Don't run the full 14k-class fallback scan.** Rank-depth measurement (`rank_depth.py`) showed
   recall saturates at top-77 (89.7%) and reaches only 93.8% by top-1000, so scanning the whole
   gallery buys ~4 points for ~200x the tokens.
+
+## Auditing `CONFIRMED` for mislabels
+
+`verify_sheet.py <groups.txt> <outdir>` renders one sheet per group for a second opinion: the
+labelled gallery art, 2 crops as-mined, the same 2 rotated 180, and 3 distractors from the group's
+own rank-2..5. Sample stratified by best-crop similarity, screen with subagents, then re-read every
+`mismatch`/`mixed`/`unsure` yourself before believing a number.
+
+The last run (59 groups, 3,008 crops) put the crop-weighted mislabel rate at **0.73% provable,
+3.3% worst case**, and every provable error sat in the `sim < 0.25` band — 3.1% of `CONFIRMED`
+but essentially all of its bad labels. Dropping that band wholesale is the cheapest cleanup
+available.
+
+- **Caption the effective label, not the prediction.** The sheet shows `d["card"]`, but a group with
+  verdict `relabel` or a `unmatched_resolved.json` entry carries a different label. Four "errors"
+  in that run were corrections the data already had; check the effective label before filing one.
+- **The `confirmed_partial` sim cutoffs work.** In all three pooled groups found, the contaminating
+  card's crops fell below the group's own `accept_rule` and were already excluded.
+
+## Duplicate groups are a real failure mode
+
+One video (`dh4prPjIGqc`) produced three *pairs* of groups holding the same physical card under two
+different labels — g0153/g0233, g0103/g0383, g0228/g0524 — all in the sub-0.25 band. The original
+pass caught three such merges with `relabel` and missed two. When two low-sim groups from one video
+show the same art, compare their crops directly; if they are the same card and neither name can be
+read, send both to `unmatched` rather than guessing which label to keep.
 
 ## Verdict cues that keep showing up
 

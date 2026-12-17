@@ -125,6 +125,36 @@ def _card_shaped(quad):
     return _ASPECT_MIN <= long_ / short <= _ASPECT_MAX
 
 
+# Minimum |upright_score| to act on. Below it the card's top is genuinely unreadable (the disc
+# is 0.9% of the card by area and the rules panel washes out), so leaving the crop alone beats
+# guessing: 81% of mined crops clear this, and broadcast_aug's ROT180_P covers the rest.
+ORIENT_MARGIN = 0.04
+
+
+def upright_score(card_bgr):
+    """>0 if a rectified card is upright, <0 if rotated 180. Magnitude is confidence.
+
+    A detector quad says nothing about which end is the top, so a card seen from across the
+    table rectifies upside down -- 45-48% of the YouTube mine does. Two cues vote, both cheap
+    and both measured on a card whose borders are already known:
+
+      * the attribute/spell disc at the top-right of the name bar (brightest thing in that band),
+      * the rules panel in the lower third, which is a large uniform bright region.
+
+    The panel is read through a heavy blur on purpose: at crop resolution its fine print
+    aliases into high-frequency texture, which is what makes a sharpness-based reading of it
+    point the wrong way. Together they are 99.3% accurate on gallery scans, which are upright
+    by construction, against 91.7% for reading the disc's hue (test/attribute-symbol).
+    """
+    g = cv2.cvtColor(cv2.resize(card_bgr, (100, 146), interpolation=cv2.INTER_AREA),
+                     cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
+    disc = (np.percentile(g[6:22, 78:96], 90) / (g[6:22, :].mean() + 1e-6)
+            - np.percentile(g[124:140, 4:22], 90) / (g[124:140, :].mean() + 1e-6))
+    s = cv2.GaussianBlur(g, (0, 0), 3.0)
+    panel = s[100:134, :].mean() - s[12:46, :].mean()
+    return float(disc + 0.5 * panel)
+
+
 def _rectify(img_bgr, quad):
     """Warp an oriented-box quad to an upright portrait crop (long side vertical)."""
     q = np.float32(quad)
@@ -136,7 +166,11 @@ def _rectify(img_bgr, quad):
     w = int(round(np.linalg.norm(q[0] - q[1])))
     h = int(round(np.linalg.norm(q[1] - q[2])))
     dst = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
-    return cv2.warpPerspective(img_bgr, cv2.getPerspectiveTransform(q, dst), (max(w, 1), max(h, 1)))
+    out = cv2.warpPerspective(img_bgr, cv2.getPerspectiveTransform(q, dst), (max(w, 1), max(h, 1)))
+    # The quad fixes the card's edges but not its top, so turn it the right way up.
+    if upright_score(out) < -ORIENT_MARGIN:
+        out = cv2.rotate(out, cv2.ROTATE_180)
+    return out
 
 
 def gallery_sha256(index, meta):

@@ -61,7 +61,11 @@ DISTILL_LAMBDA    = 0.5
 EMBEDDING_DIM     = 768
 # Fraction of training samples rendered as tournament-broadcast crops (broadcast_aug.py)
 # instead of ROBUST_TRANSFORM; >0 also switches validation queries to broadcast renders.
-BROADCAST_P       = 0.0
+# Was 0.0, which silently disabled the whole broadcast engine: nothing in the repo or the work
+# log ever passed --broadcast-p, so every checkpoint named dino_lora_broadcast_rN was in fact
+# trained without it, on ROBUST_TRANSFORM alone. Half the batch is the smallest share that
+# actually exercises the engine while leaving the clean-scan path well represented.
+BROADCAST_P       = 0.5
 EXTRA_JSONL       = None    # pseudo.jsonl of real broadcast crops, or None
 POOLING           = 'cls+patch'   # must match DINOv2Extractor.pooling
 
@@ -246,11 +250,23 @@ class CardDataset(Dataset):
             keep = {self.folder.classes[c]: c for c in range(len(self.folder.classes))
                     if c not in self.held_out_classes}
             remap = remap if holdout_frac > 0 else {c: c for c in keep.values()}
+            missing = 0
             for line in open(EXTRA_JSONL):
                 r = json.loads(line)
-                if r["card"] in keep:
-                    self.imgs.append((os.path.join(mined, r["file"]), remap[keep[r["card"]]]))
-            print(f'{len(self.imgs) - self.n_scans} real broadcast crops added')
+                if r["card"] not in keep:
+                    continue
+                # pseudo_label_mined.py writes its crops flat beside the jsonl; the adjudication
+                # rig's rebuild_all.py files the same "file" field under <card>/. Accept either,
+                # so a dataset built by the rig can be trained on without rewriting it.
+                p = os.path.join(mined, r["file"])
+                if not os.path.exists(p):
+                    p = os.path.join(mined, r["card"], r["file"])
+                if not os.path.exists(p):
+                    missing += 1
+                    continue
+                self.imgs.append((p, remap[keep[r["card"]]]))
+            print(f'{len(self.imgs) - self.n_scans} real broadcast crops added'
+                  + (f' ({missing} listed but not on disk)' if missing else ''))
 
     def __len__(self):
         return len(self.imgs)

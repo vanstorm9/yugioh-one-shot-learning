@@ -45,6 +45,16 @@ _AR_H_QUANTILES = [103, 154, 164, 186, 196, 209, 223, 236, 245, 251,
 # favours broadcast because the pseudo-labelled real crops are all broadcast.
 AR_SCALE_P = 0.35
 
+# Share of renders turned upside down. A detector quad does not say which end of a card is the
+# top, so a card played from the far side of the table rectifies inverted: 45-48% of the mined
+# crops are, by two independent cues, while every gallery scan is upright. Rendering only
+# upright cards left the synthetic half of the training set 0% inverted against a real half at
+# ~46%, which is by far the largest render-to-reality gap -- every photometric axis measured
+# (luminance, saturation, contrast, sharpness, blowout) is already covered or wider than real.
+# Drop this toward recognize.ORIENT_MARGIN's ~19% abstention rate once the mine has been
+# re-run with the rectifier that turns crops upright at detection time.
+ROT180_P = 0.5
+
 
 def _card_height(ar=False):
     """Draw a render height from the measured distribution, not a flat range."""
@@ -160,6 +170,10 @@ def broadcast(scan_bgr, defects=False):
     validation renders leave it off so scores stay comparable across rounds.
     """
     card = scan_bgr
+    if random.random() < ROT180_P:
+        # Before the sleeve and the tilt, so the border and the lighting land on top of the
+        # flip exactly as they do on a real card played from the other side of the table.
+        card = cv2.rotate(card, cv2.ROTATE_180)
     h0, w0 = card.shape[:2]
 
     # Sleeve: a thin coloured border with a slight sheen.
@@ -215,6 +229,11 @@ def broadcast(scan_bgr, defects=False):
                     random.randint(0, 180), 0, 360, 1.0, -1)
         g = cv2.GaussianBlur(g, (0, 0), max(1.0, cw / 8))
         img += g[..., None] * random.uniform(40, 140)
+    # White balance, applied last because a camera ISP applies it last. The gain at the top of
+    # this function was being undone by the additive terms above -- adding a similar constant to
+    # R and to B pulls their ratio toward 1 -- so renders bottomed out at R/B 0.80 while real
+    # crops reach 0.63 under a blue stage wash. That was the one photometric axis still missing.
+    img *= np.array([random.uniform(0.72, 1.28) for _ in range(3)], np.float32)
     if defects:
         img = _webcam_defects(img, H)
     img = np.clip(img, 0, 255).astype(np.uint8)

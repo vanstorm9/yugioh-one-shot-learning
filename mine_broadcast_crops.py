@@ -61,17 +61,25 @@ for mp in sorted(glob.glob(os.path.join(a.root, "clips", "*", "meta.json"))):
             res = det(fr, conf=a.conf, verbose=False)[0]
             if res.obb is None:
                 continue
-            for k, (q, c) in enumerate(zip(res.obb.xyxyxyxy.cpu().numpy(), res.obb.conf.cpu().numpy())):
+            for k, (q, c, cl) in enumerate(zip(res.obb.xyxyxyxy.cpu().numpy(),
+                                               res.obb.conf.cpu().numpy(),
+                                               res.obb.cls.cpu().numpy().astype(int))):
                 cx, cy = q.mean(0)
                 if any(x0 <= cx <= x1 and y0 <= cy <= y1 for x0, y0, x1, y1 in panels):
                     continue      # the spotlight render itself, not a table card
+                if res.names.get(int(cl)) == "card_back":
+                    # recognize.py returns these as face-down without embedding; mining them
+                    # anyway put 21,137 card backs in the pool, where they matched whichever
+                    # gallery entry carried a back image and then Raging Cloudian's swirl.
+                    continue
                 up = _rectify(fr, q)
                 if min(up.shape[:2]) < 24:
                     continue
                 fn = f"{vid}_e{ei:03d}_t{int(off):02d}_{k}.jpg"
                 cv2.imwrite(os.path.join(a.out, fn), up, [cv2.IMWRITE_JPEG_QUALITY, 92])
                 rows.append({"id": vid, "event": ei, "card": ev["card"], "t": round(t, 2), "file": fn,
-                             "quad": q.round(1).tolist(), "conf": round(float(c), 3)})
+                             "quad": q.round(1).tolist(), "conf": round(float(c), 3),
+                             "cls": res.names.get(int(cl))})
     for cap in caps.values():
         cap.release()
     with open(rows_path, "a") as fh:

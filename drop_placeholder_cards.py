@@ -36,11 +36,15 @@ import numpy as np
 ap = argparse.ArgumentParser()
 ap.add_argument("--index", default="savedModels/dino_index_lora.faiss")
 ap.add_argument("--meta",  default="savedModels/dino_meta_lora.json")
-ap.add_argument("--reference", default="Fireworks-Celebration",
-                help="A card known to carry the placeholder back image")
-ap.add_argument("--threshold", type=float, default=0.99,
-                help="Cosine similarity to the reference above which an entry is "
-                     "treated as a card-back placeholder")
+ap.add_argument("--reference", default="Fireworks-Celebration,Ilios-the-Black-Sun-Dragon",
+                help="Comma-separated cards known to carry a placeholder back image. More than "
+                     "one is needed because the back is served at several croppings, which sit "
+                     "well below --threshold of each other.")
+ap.add_argument("--threshold", type=float, default=0.90,
+                help="Cosine similarity to the nearest reference above which an entry is "
+                     "treated as a card-back placeholder. On b6 the back entries sit at "
+                     "0.970-1.000 of each other while no other card of 14,695 exceeds 0.70, "
+                     "so 0.90 is inside that gap; 0.99 was not, and left two backs in.")
 ap.add_argument("--dry-run", action="store_true")
 args = ap.parse_args()
 
@@ -79,16 +83,24 @@ for i, m in enumerate(meta):
     seen.add(m["abs_path"])
     first_rows.append(i)
 
-ref_row = next((i for i in first_rows
-                if meta[i]["card_name"].startswith(args.reference)), None)
-if ref_row is None:
-    print(f"reference card {args.reference!r} not found in the index")
-    sys.exit(1)
+refs = []
+for name in args.reference.split(","):
+    name = name.strip()
+    row = next((i for i in first_rows if meta[i]["card_name"].startswith(name)), None)
+    if row is None:
+        # Expected on re-runs: an earlier pass already dropped this reference.
+        print(f"reference card {name!r} not in the index, skipping")
+        continue
+    refs.append(np.asarray(VEC[row], dtype=np.float32))
+if not refs:
+    # Every reference already dropped: the index is clean, so this is success, not failure.
+    print("no reference cards left in the index — already clean")
+    sys.exit(0)
+R = np.stack(refs)
 
-ref = np.asarray(VEC[ref_row], dtype=np.float32)
 bad_keys = set()
 for i in first_rows:
-    if float(np.asarray(VEC[i], dtype=np.float32) @ ref) >= args.threshold:
+    if float((R @ np.asarray(VEC[i], dtype=np.float32)).max()) >= args.threshold:
         bad_keys.add(card_key(meta[i]["card_name"]))
 
 print(f"\n{len(bad_keys)} cards whose image is a card back:")

@@ -70,7 +70,8 @@ def main():
     backbone.load_state_dict(ck['backbone'], strict=False)
     backbone.eval()
 
-    classes = sorted(os.listdir(a.gallery))
+    classes = sorted(f for f in os.listdir(a.gallery)
+                     if os.path.isdir(os.path.join(a.gallery, f)))   # skips .DS_Store
     heldset = set(held)
     trained = [c for c in classes if c not in heldset]
     rng = random.Random(a.seed)

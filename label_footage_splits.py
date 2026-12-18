@@ -33,7 +33,12 @@ ap.add_argument('--split', required=True, choices=('train', 'val', 'test'))
 ap.add_argument('--prepare', action='store_true', help='write crops/crops.jsonl with `id`')
 ap.add_argument('--file-by-card', action='store_true', help='hardlink accepted crops by card')
 ap.add_argument('--emit-sheets', action='store_true', help='write an adjudication manifest')
-ap.add_argument('--min-sim', type=float, default=0.40)
+ap.add_argument('--min-sim', type=float, default=0.25,
+                help='floor for a crop whose card is already anchored in its own video')
+ap.add_argument('--anchor-sim', type=float, default=0.45,
+                help='a sighting this confident anchors (source, card) on its own')
+ap.add_argument('--min-anchors', type=int, default=2,
+                help='anchor sightings needed before the floor applies to that card')
 ap.add_argument('--min-gap-ratio', type=float, default=0.0)
 ap.add_argument('--require-gate', action='store_true',
                 help="accept only rows the shipped gate passes, not just --min-sim")
@@ -59,12 +64,26 @@ def prepare():
     print(f'{a.split}: wrote {dst} ({n} rows)')
 
 
-def accepted(r):
+def accepted(r, anchors):
+    """Admit a crop, trading the similarity floor for evidence that the card is really there.
+
+    Raising recall by lowering the threshold alone also admits attractors -- mining produced
+    316 crops predicted Diana-the-Light-Spirit, 97 Kageningen, 92 Wetlands, all at low
+    similarity. So the floor only applies to a card already anchored in the *same* source
+    video by --min-anchors confident sightings. A real card sits on the field across many
+    sampled frames and earns anchors; an attractor is weak in every frame and earns none, so
+    its low-similarity crops stay out. One video's evidence never licenses another's.
+    """
     if a.min_h and r.get('h', 0) < a.min_h:
         return False
     if a.require_gate and not r.get('gate'):
         return False
-    return r.get('sim', 0.0) >= a.min_sim and r.get('gap_ratio', 0.0) >= a.min_gap_ratio
+    if r.get('gap_ratio', 0.0) < a.min_gap_ratio:
+        return False
+    sim = r.get('sim', 0.0)
+    if sim >= a.anchor_sim:                    # its own evidence
+        return True
+    return sim >= a.min_sim and anchors.get((r['_src'], r['pred']), 0) >= a.min_anchors
 
 
 def file_by_card():
@@ -74,15 +93,29 @@ def file_by_card():
     by_source = {json.loads(l)['file']: json.loads(l)['source']
                  for l in open(os.path.join(BASE, 'crops.jsonl'))}
 
-    rows, kept = [], 0
-    per_src_total = collections.Counter()
-    per_src_kept = collections.Counter()
+    # Pass 1: which (source, card) pairs are anchored by confident sightings.
+    anchors = collections.Counter()
+    preds = []
     for line in open(pred):
         r = json.loads(line)
-        src = by_source.get(r['file'], r.get('id', '?'))
+        r['_src'] = by_source.get(r['file'], r.get('id', '?'))
+        preds.append(r)
+        if r.get('sim', 0.0) >= a.anchor_sim:
+            anchors[(r['_src'], r['pred'])] += 1
+    anchored = {k for k, v in anchors.items() if v >= a.min_anchors}
+    print(f'{a.split}: {len(anchored)} (source, card) pairs anchored at sim>={a.anchor_sim} '
+          f'x{a.min_anchors}')
+
+    rows, kept, by_floor = [], 0, 0
+    per_src_total = collections.Counter()
+    per_src_kept = collections.Counter()
+    for r in preds:
+        src = r['_src']
         per_src_total[src] += 1
-        if not accepted(r):
+        if not accepted(r, anchors):
             continue
+        if r.get('sim', 0.0) < a.anchor_sim:
+            by_floor += 1
         card = r['pred']
         dd = os.path.join(BASE, card)
         os.makedirs(dd, exist_ok=True)
@@ -92,7 +125,9 @@ def file_by_card():
                 os.link(os.path.join(CROPS, r['file']), dst)
             except FileNotFoundError:
                 continue
-        rows.append({'file': r['file'], 'card': card, 'sim': r['sim'],
+        # "<card>/<fn>" resolves under this split for both finetune_arcface's first join and
+        # combine_datasets.py, which joins against the jsonl's own directory.
+        rows.append({'file': os.path.join(card, r['file']), 'card': card, 'sim': r['sim'],
                      'gap_ratio': r.get('gap_ratio'), 'source': src, 'h': r.get('h')})
         per_src_kept[src] += 1
         kept += 1
@@ -103,8 +138,11 @@ def file_by_card():
             fh.write(json.dumps(m) + '\n')
 
     cards = len({m['card'] for m in rows})
-    print(f'{a.split}: {kept}/{sum(per_src_total.values())} crops accepted '
-          f'(sim>={a.min_sim}), {cards} distinct cards -> {out}')
+    tot = sum(per_src_total.values())
+    print(f'{a.split}: {kept}/{tot} crops accepted ({100 * kept / max(1, tot):.1f}%), '
+          f'{cards} distinct cards -> {out}')
+    print(f'  {kept - by_floor} by confidence alone, {by_floor} rescued by an anchored card '
+          f'(sim {a.min_sim}-{a.anchor_sim})')
     print(f'{"source":44s} {"mined":>7s} {"kept":>7s} {"rate":>6s}')
     dropped = []
     for src in sorted(per_src_total):

@@ -55,6 +55,14 @@ AR_SCALE_P = 0.35
 # re-run with the rectifier that turns crops upright at detection time.
 ROT180_P = 0.5
 
+# Share of renders drawn as a crisp, lightly-compressed source rather than soft broadcast. The
+# mine now spans two optics: YouTube spotlight-panel crops at Laplacian p90 ~376 and Houston
+# full-resolution no-panel crops at ~878. One blur range fitted to the soft source left renders
+# topping out at ~527, short of Houston's real sharpness, so the distribution is bimodal here
+# too. Houston is 61% of the real crops but renders also have to cover the older soft footage,
+# so this sits below that share.
+CRISP_P = 0.68
+
 
 def _card_height(ar=False):
     """Draw a render height from the measured distribution, not a flat range."""
@@ -209,31 +217,45 @@ def broadcast(scan_bgr, defects=False):
         img[sl] = other[sl]
 
     # Stage light: per-channel gain (white balance), gamma, washed-out contrast, tint.
-    img *= np.array([random.uniform(0.6, 1.4) for _ in range(3)], np.float32)
-    img = 255 * (np.clip(img, 0, 255) / 255) ** random.uniform(0.7, 1.4)
+    img *= np.array([random.uniform(0.75, 1.25) for _ in range(3)], np.float32)
+    img = 255 * (np.clip(img, 0, 255) / 255) ** random.uniform(0.80, 1.25)
     c = random.uniform(0.55, 1.0)
-    img = (img - img.mean()) * c + img.mean() + random.uniform(-25, 25)
+    img = (img - img.mean()) * c + img.mean() + random.uniform(-15, 15)
     gray = img.mean(axis=2, keepdims=True)
     # Real crops keep more colour than the old ranges allowed (median saturation 70 vs 50).
-    img = gray + (img - gray) * random.uniform(0.55, 1.15)
-    if random.random() < 0.3:
-        # Single-hue stage wash (purple/blue/red mats): luminance survives, chroma mostly doesn't.
-        tint = np.array([random.uniform(0.5, 1.3) for _ in range(3)], np.float32)
-        img = gray * tint * random.uniform(0.8, 1.1) + (img - gray) * random.uniform(0.15, 0.5)
-    img = img * random.uniform(0.7, 1.0) + random.uniform(0, 50) * np.array(
-        [random.uniform(0.3, 1.0) for _ in range(3)], np.float32)
+    img = gray + (img - gray) * random.uniform(0.70, 1.15)
+    if random.random() < 0.22:
+        # Single-hue stage wash (purple/blue/red mats). Three independent gains here turned a blue
+        # link frame pink, green or grey in 4 of 7 sample renders while every real crop of the same
+        # card stayed blue -- global luminance/saturation/R-B statistics all still "fitted", because
+        # none of them see hue. So the wash rides the same blue-amber axis as the white balance, and
+        # keeps most of the card's own chroma instead of crushing it to 15%.
+        u = random.uniform(-1.0, 1.0)
+        tint = np.array([1.0 - 0.18 * u, 1.0, 1.0 + 0.18 * u], np.float32)
+        img = gray * tint * random.uniform(0.85, 1.1) + (img - gray) * random.uniform(0.45, 0.85)
+    # Additive haze, kept near-neutral: a strongly coloured additive term is a second hue cast.
+    hz = random.uniform(0, 24)
+    img = img * random.uniform(0.85, 1.0) + hz * np.array(
+        [random.uniform(0.75, 1.0) for _ in range(3)], np.float32)
     if random.random() < 0.3:
         g = np.zeros(img.shape[:2], np.float32)
         cv2.ellipse(g, (random.randrange(cw), random.randrange(ch)),
                     (random.randint(cw // 6, cw // 2), random.randint(ch // 6, ch // 2)),
                     random.randint(0, 180), 0, 360, 1.0, -1)
         g = cv2.GaussianBlur(g, (0, 0), max(1.0, cw / 8))
-        img += g[..., None] * random.uniform(40, 140)
-    # White balance, applied last because a camera ISP applies it last. The gain at the top of
-    # this function was being undone by the additive terms above -- adding a similar constant to
-    # R and to B pulls their ratio toward 1 -- so renders bottomed out at R/B 0.80 while real
-    # crops reach 0.63 under a blue stage wash. That was the one photometric axis still missing.
-    img *= np.array([random.uniform(0.72, 1.28) for _ in range(3)], np.float32)
+        img += g[..., None] * random.uniform(30, 95)
+    # White balance, applied last because a camera ISP applies it last. Three INDEPENDENT channel
+    # gains only reach R/B 0.63 when R and B happen to land at opposite extremes together, which
+    # is rare -- renders stalled at a p10 of 0.76 against real crops at 0.63 (YouTube) and 0.68
+    # (Houston). Stage light shifts along one blue-amber temperature axis, so draw that axis
+    # directly: one parameter reaches both tails at full rate. Small independent jitter stays for
+    # sensor variation.
+    # 0.30 still only reached a p10 of 0.715 against YouTube's 0.63: the additive glare and
+    # background terms above compress the ratio back toward 1, so the gain has to overshoot.
+    t = random.uniform(-1.0, 0.60)
+    img *= np.array([1.0 - 0.22 * t,                      # B
+                     1.0 + 0.04 * random.uniform(-1, 1),  # G
+                     1.0 + 0.22 * t], np.float32)         # R
     if defects:
         img = _webcam_defects(img, H)
     img = np.clip(img, 0, 255).astype(np.uint8)
@@ -242,28 +264,36 @@ def broadcast(scan_bgr, defects=False):
     # crops, the old settings came out 5.5x softer than real broadcast footage by Laplacian
     # variance (28 vs 160) and half its high-frequency energy, i.e. training saw a harder
     # problem than inference. Blur and compression are eased to close that gap.
+    # Two mining sources now, with genuinely different optics, so one blur range cannot serve
+    # both: YouTube panel crops run Laplacian p90 ~376 while Houston full-resolution no-panel
+    # crops reach ~878. Tuned for the soft source alone, renders topped out at ~527 and a card
+    # with no real crops -- 92.9% of them -- would only ever learn that cards look soft.
+    crisp = not ar and random.random() < CRISP_P
     if ar:
         # An AR card is soft however large it is: the overhead webcam sits ~30 cm off the mat
         # and hunts for focus, so all four recordings' card-shaped crops sit at Laplacian
         # variance ~47-56 where broadcast footage is ~157. Scaling renders up to AR size
         # without this left them 1.8x too sharp for the domain they are meant to cover.
         img = cv2.GaussianBlur(img, (0, 0), random.uniform(0.3, 1.1))
-    elif random.random() < 0.45:
-        img = cv2.GaussianBlur(img, (0, 0), random.uniform(0.2, 0.8))
-    if random.random() < 0.12:
-        k = random.choice([3, 5, 7])
+    elif not crisp and random.random() < 0.28:
+        img = cv2.GaussianBlur(img, (0, 0), random.uniform(0.2, 0.6))
+    if random.random() < 0.05:
+        k = random.choice([3, 5])
         K = np.zeros((k, k), np.float32)
         K[k // 2] = 1 / k
         K = cv2.warpAffine(K, cv2.getRotationMatrix2D((k // 2, k // 2), random.uniform(0, 180), 1), (k, k))
         img = cv2.filter2D(img, -1, K)
     img = np.clip(img.astype(np.float32) + np.random.normal(0, random.uniform(0, 6), img.shape), 0, 255).astype(np.uint8)
-    if random.random() < (0.35 if ar else 0.55):
+    if crisp or random.random() < (0.35 if ar else 0.55):
         # Camera ISPs and stream encoders sharpen; a pipeline that only ever softens cannot
         # reach the edge contrast of real crops, which stayed ~3x sharper than these renders
         # even after the blur was eased. Applied before JPEG, as in the real signal chain.
+        amt = random.uniform(0.9, 1.6) if crisp else random.uniform(0.4, 1.3)
         blur = cv2.GaussianBlur(img, (0, 0), random.uniform(0.8, 1.6))
-        img = cv2.addWeighted(img, 1 + random.uniform(0.4, 1.3), blur, -random.uniform(0.4, 1.3), 0)
-    q = random.randint(30, 85)
+        img = cv2.addWeighted(img, 1 + amt, blur, -amt, 0)
+    # A crisp source is also a lightly-compressed one: at q<=85 the DCT discards the very
+    # high-frequency detail that puts Houston crops at Laplacian 878 in the first place.
+    q = random.randint(78, 97) if crisp else random.randint(48, 90)
     return cv2.imdecode(cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, q])[1], cv2.IMREAD_COLOR)
 
 

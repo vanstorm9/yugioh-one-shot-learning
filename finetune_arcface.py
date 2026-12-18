@@ -66,6 +66,19 @@ EMBEDDING_DIM     = 768
 # trained without it, on ROBUST_TRANSFORM alone. Half the batch is the smallest share that
 # actually exercises the engine while leaving the clean-scan path well represented.
 BROADCAST_P       = 0.5
+# Augmented views drawn of each gallery scan per epoch. 1 leaves a card with no real crops a
+# single view per epoch, of which only BROADCAST_P are harsh -- about 15 harsh views over a
+# 30-epoch run, for 92.9% of the trained classes. Raising this is the only lever that reaches them.
+SCAN_VARIANTS     = 1
+HOLDOUT_N         = None    # absolute card holdout, drawn from cards with no real crops
+# Share of broadcast renders that also get the overhead-webcam defect block (top-loader glare,
+# hands, long motion blur, truncation). Measured against the real crops in the model's own
+# embedding space: a plain render sits on the tier-1/2+Houston distribution (median ratio 1.11,
+# IQR 0.96, 2.8% below the real p5), a defect render does not (0.85 / 1.58 / 24.4%). Applying
+# defects to every render -- what this did before -- made the synthetic half systematically
+# harsher than the footage it imitates. The AR webcam has no labelled crops to fit, so this
+# keeps a fifth of renders hard for it without dragging the broadcast fit off.
+DEFECT_P          = 0.20
 EXTRA_JSONL       = None    # pseudo.jsonl of real broadcast crops, or None
 POOLING           = 'cls+patch'   # must match DINOv2Extractor.pooling
 
@@ -219,12 +232,24 @@ class CardDataset(Dataset):
         # of the same cards scored -3pp.  Held-out cards have no prototype, but
         # retrieval uses the embedding, not the classifier head, so they can
         # still be embedded and ranked — which is the one-shot question.
+        # Cards carrying real crops, read before the holdout is drawn: holding one of these out
+        # costs its whole crop pile (a 0.2 fraction hid 200 labelled cards and 21,862 crops), and
+        # a card with no real crops answers the one-shot question just as well.
+        labelled = set()
+        if EXTRA_JSONL:
+            labelled = {json.loads(l)["card"] for l in open(EXTRA_JSONL)}
+
         self.held_out_classes = set()
-        if holdout_frac > 0:
+        if holdout_frac > 0 or HOLDOUT_N:
             rng = random.Random(holdout_seed)
             classes = sorted(range(len(self.folder.classes)))
-            n_hold = int(len(classes) * holdout_frac)
-            self.held_out_classes = set(rng.sample(classes, n_hold))
+            n_hold = HOLDOUT_N or int(len(classes) * holdout_frac)
+            unlabelled = [c for c in classes if self.folder.classes[c] not in labelled]
+            pool = unlabelled if len(unlabelled) >= n_hold else classes
+            if pool is unlabelled and labelled:
+                print(f'Holdout drawn from the {len(unlabelled)} cards with no real crops, '
+                      f'so all {len(labelled)} labelled cards train')
+            self.held_out_classes = set(rng.sample(pool, n_hold))
             self.imgs = [(p, c) for p, c in self.imgs
                          if c not in self.held_out_classes]
             # Relabel the surviving classes to a contiguous 0..K-1 range so the
@@ -241,6 +266,13 @@ class CardDataset(Dataset):
 
         self.transform = ROBUST_TRANSFORM if augment else CLEAN_TRANSFORM
         self.broadcast_p = BROADCAST_P
+
+        # One scan per gallery card means a card with no real crops got one view per epoch, and
+        # only broadcast_p of those were harsh renders. Repeating the entry draws an independent
+        # render each time, so N entries is N different harsh views of that card per epoch --
+        # the only domain signal the 92.9% of cards with no real crops ever get.
+        if SCAN_VARIANTS > 1:
+            self.imgs = [e for e in self.imgs for _ in range(SCAN_VARIANTS)]
 
         # Real broadcast crops (pseudo_label_mined.py) join as extra samples of their card's class;
         # crops of held-out cards are dropped so the held-out validation stays unseen.
@@ -279,7 +311,8 @@ class CardDataset(Dataset):
         if idx >= self.n_scans:
             return REAL_TRANSFORM(img), label
         if random.random() < self.broadcast_p:
-            bgr = broadcast(cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR), defects=True)
+            bgr = broadcast(cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR),
+                            defects=random.random() < DEFECT_P)
             return CLEAN_TRANSFORM(Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))), label
         tensor = self.transform(img)          # (3, 224, 224)
         return tensor, label
@@ -577,8 +610,18 @@ if __name__ == '__main__':
     ap.add_argument('--init', help='Start from this checkpoint (backbone; head if class count matches)')
     ap.add_argument('--lr', type=float, default=LR)
     ap.add_argument('--extra-jsonl', help='pseudo_label_mined.py output: real crops added as training samples')
+    ap.add_argument('--scan-variants', type=int, default=SCAN_VARIANTS,
+                    help='Independent augmented views of each gallery scan per epoch. Default '
+                         '%(default)s. Raise it to give cards with no real crops more than one.')
+    ap.add_argument('--holdout-n', type=int, default=None,
+                    help='Hold out this many CARDS instead of a fraction, drawn from cards with '
+                         'no real crops so no labelled crop is wasted.')
+    ap.add_argument('--defect-p', type=float, default=DEFECT_P,
+                    help='Share of renders also given the overhead-webcam defect block. Default '
+                         '%(default)s; 1.0 reproduces the pre-measurement behaviour.')
     a = ap.parse_args()
     BROADCAST_P, LR, EXTRA_JSONL = a.broadcast_p, a.lr, a.extra_jsonl
+    SCAN_VARIANTS, HOLDOUT_N, DEFECT_P = a.scan_variants, a.holdout_n, a.defect_p
     train(holdout_frac=a.holdout_frac, holdout_seed=a.holdout_seed,
           save_path=a.save_path, distill_lambda=a.distill_lambda,
           epochs=a.epochs, max_steps=a.max_steps, init=a.init)

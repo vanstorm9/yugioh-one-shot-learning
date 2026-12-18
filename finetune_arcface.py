@@ -79,6 +79,11 @@ HOLDOUT_N         = None    # absolute card holdout, drawn from cards with no re
 # harsher than the footage it imitates. The AR webcam has no labelled crops to fit, so this
 # keeps a fifth of renders hard for it without dragging the broadcast fit off.
 DEFECT_P          = 0.20
+# Each worker holds its own copy of the dataset's image list and decode buffers -- about 1.4 GB
+# apiece here, so 4 of them cost ~5.6 GB. On MPS the forward/backward pass, not decoding, is the
+# bottleneck, and that RAM is worth more to the evaluation and adjudication passes that have to
+# run alongside a 20+ hour finetune.
+NUM_WORKERS       = 2
 EXTRA_JSONL       = None    # pseudo.jsonl of real broadcast crops, or None
 POOLING           = 'cls+patch'   # must match DINOv2Extractor.pooling
 
@@ -479,7 +484,7 @@ def train(holdout_frac=0.0, holdout_seed=0, save_path=SAVE_PATH,
     dataset    = CardDataset(TARGET_DIR, holdout_frac=holdout_frac,
                              holdout_seed=holdout_seed)
     dataloader = DataLoader(dataset, batch_size=BATCH_SIZE, shuffle=True,
-                            num_workers=4, pin_memory=True)
+                            num_workers=NUM_WORKERS, pin_memory=True)
 
     backbone, arcface = build_model(dataset.num_classes, device)
     if init:
@@ -619,9 +624,12 @@ if __name__ == '__main__':
     ap.add_argument('--defect-p', type=float, default=DEFECT_P,
                     help='Share of renders also given the overhead-webcam defect block. Default '
                          '%(default)s; 1.0 reproduces the pre-measurement behaviour.')
+    ap.add_argument('--num-workers', type=int, default=NUM_WORKERS,
+                    help='DataLoader workers. Each costs ~1.4 GB. Default %(default)s.')
     a = ap.parse_args()
     BROADCAST_P, LR, EXTRA_JSONL = a.broadcast_p, a.lr, a.extra_jsonl
     SCAN_VARIANTS, HOLDOUT_N, DEFECT_P = a.scan_variants, a.holdout_n, a.defect_p
+    NUM_WORKERS = a.num_workers
     train(holdout_frac=a.holdout_frac, holdout_seed=a.holdout_seed,
           save_path=a.save_path, distill_lambda=a.distill_lambda,
           epochs=a.epochs, max_steps=a.max_steps, init=a.init)

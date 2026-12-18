@@ -91,6 +91,7 @@ SEVERITY_MIX      = ("normal", "moderate", "harsh")
 # run alongside a 20+ hour finetune.
 NUM_WORKERS       = 2
 EXTRA_JSONL       = None    # pseudo.jsonl of real broadcast crops, or None
+VAL_JSONL         = None    # real crops from held-out clips; selects the checkpoint when set
 POOLING           = 'cls+patch'   # must match DINOv2Extractor.pooling
 
 assert os.path.exists(TARGET_DIR)
@@ -282,8 +283,30 @@ class CardDataset(Dataset):
         # only broadcast_p of those were harsh renders. Repeating the entry draws an independent
         # render each time, so N entries is N different harsh views of that card per epoch --
         # the only domain signal the 92.9% of cards with no real crops ever get.
-        if SCAN_VARIANTS > 1:
-            self.imgs = [e for e in self.imgs for _ in range(SCAN_VARIANTS)]
+        # Which classes real footage already covers. Tier-1, tier-2, Houston and the clean
+        # directory between them label only ~1k of the 14,697 cards; those cards have hundreds
+        # of genuine views each and gain nothing from synthetic ones, so the render budget goes
+        # to the cards real footage never shows. A covered card still keeps one scan as its
+        # gallery anchor. Entries carry their tier explicitly because replication is no longer
+        # uniform, so a positional `idx % 3` would no longer line the tiers up per card.
+        covered = set()
+        if EXTRA_JSONL:
+            name_to_label = {}
+            for p, c in self.imgs:
+                name_to_label.setdefault(os.path.basename(os.path.dirname(p)), c)
+            covered = {name_to_label[n] for n in labelled if n in name_to_label}
+
+        tiered = []
+        for p, c in self.imgs:
+            if c in covered:
+                tiered.append((p, c, 'moderate'))
+            else:
+                for sev in SEVERITY_MIX:
+                    tiered.append((p, c, sev))
+        self.imgs = tiered
+        print(f'{len(covered)} classes carry real crops (one scan each); '
+              f'{len(self.imgs) - len(covered)} renders cover the rest at '
+              f'{"/".join(SEVERITY_MIX)}')
 
         # Real broadcast crops (pseudo_label_mined.py) join as extra samples of their card's class;
         # crops of held-out cards are dropped so the held-out validation stays unseen.
@@ -307,7 +330,7 @@ class CardDataset(Dataset):
                 if not os.path.exists(p):
                     missing += 1
                     continue
-                self.imgs.append((p, remap[keep[r["card"]]]))
+                self.imgs.append((p, remap[keep[r["card"]]], None))   # None == a real crop
             print(f'{len(self.imgs) - self.n_scans} real broadcast crops added'
                   + (f' ({missing} listed but not on disk)' if missing else ''))
 
@@ -315,17 +338,16 @@ class CardDataset(Dataset):
         return len(self.imgs)
 
     def __getitem__(self, idx):
-        path, label = self.imgs[idx]
+        path, label, sev = self.imgs[idx]
         img = Image.open(path).convert("RGB")
         if DINO_USE_ART_CROP:                 # off: whole card beats art-only
             img = imgArtCropper(img)
-        if idx >= self.n_scans:
+        if sev is None:                       # a real crop: already in-domain
             return REAL_TRANSFORM(img), label
         if random.random() < self.broadcast_p:
-            # SCAN_VARIANTS replicates each scan consecutively, so the replica index cycles the
-            # tiers: every card is shown in normal, moderate and harsh conditions rather than
-            # only the worst one. Defects are the harsh tier's own failure block.
-            sev = SEVERITY_MIX[idx % len(SEVERITY_MIX)]
+            # The tier is carried on the entry, so each uncovered card gets one render in each
+            # of normal, moderate and harsh rather than only the worst case. Defects are the
+            # harsh tier's own failure block.
             bgr = broadcast(cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR),
                             defects=sev == "harsh" and random.random() < DEFECT_P,
                             severity=sev)
@@ -455,6 +477,68 @@ def build_val_set(dataset, n_cards=300, n_distractors=1200, seed=0):
     }
 
 
+def build_real_val_set(jsonl, n_queries=1500, n_distractors=3000, seed=0):
+    """Validation whose queries are real crops, retrieved against the clean card database.
+
+    The synthetic validation above renders its own queries with broadcast(), so it measures
+    how well the model reads its own augmentation. r10 scored 99.0% on it while real-footage
+    top-1 fell to 76.0% -- the metric moved opposite to the thing it was supposed to predict.
+    This instead queries with crops cut from held-out CLIPS of final-footage/clean, which
+    contains the Houston days and the tier-1/tier-2 tournament videos, so the queries are the
+    actual deployment distribution and no frame of them was trained on.
+
+    Labels for these crops are the labeller's top-1, not adjudicated truth, so the absolute
+    number is agreement with that labeller; across epochs of one run it is still a far better
+    ordering signal for checkpoint choice than a score on the model's own renders.
+    """
+    if not jsonl or not os.path.exists(jsonl):
+        return None
+    base = os.path.dirname(os.path.abspath(jsonl))
+    rows = []
+    for line in open(jsonl):
+        r = json.loads(line)
+        p = r['file'] if os.path.isabs(r['file']) else os.path.join(base, r['file'])
+        rows.append((r['card'], p))
+    if not rows:
+        return None
+
+    rng = random.Random(seed)
+    rng.shuffle(rows)
+    qs = [(c, p) for c, p in rows[:n_queries] if os.path.exists(p)]
+    if not qs:
+        return None
+
+    def key(folder):
+        parts = folder.split('-')
+        while parts and parts[-1].isdigit():
+            parts.pop()
+        return '-'.join(parts).lower()
+
+    def first(folder):
+        fd = os.path.join(TARGET_DIR, folder)
+        if not os.path.isdir(fd):
+            return None
+        for fn in sorted(os.listdir(fd)):
+            if fn.lower().endswith(('.jpg', '.jpeg', '.png')):
+                return os.path.join(fd, fn)
+
+    # Index: the clean gallery scan of every queried card, plus distractors -- production
+    # searches the whole database, so the distractors are what make the number meaningful.
+    want = {c for c, _ in qs}
+    others = [c for c in os.listdir(TARGET_DIR)
+              if os.path.isdir(os.path.join(TARGET_DIR, c)) and c not in want]
+    idx_folders = sorted(want) + rng.sample(others, min(n_distractors, len(others)))
+    idx = [(key(f), first(f)) for f in idx_folders]
+    idx = [(k, p) for k, p in idx if p]
+
+    return {
+        'index_keys': np.array([k for k, _ in idx]),
+        'index_imgs': [cv2.imread(p) for _, p in idx],
+        'query_keys': [key(c) for c, _ in qs],
+        'query_imgs': [cv2.imread(p) for _, p in qs],   # real crops, no augmentation
+    }
+
+
 @torch.no_grad()
 def validate(backbone, val, device, bs=48):
     """Top-1 held-out retrieval accuracy, in percent."""
@@ -510,8 +594,9 @@ def train(holdout_frac=0.0, holdout_seed=0, save_path=SAVE_PATH,
             with torch.no_grad():
                 for s in range(0, dataset.n_scans, 64):
                     chunk = dataset.imgs[s:min(s + 64, dataset.n_scans)]
-                    x = torch.stack([CLEAN_TRANSFORM(Image.open(p).convert('RGB')) for p, _ in chunk]).to(device)
-                    arcface.weight[[c for _, c in chunk]] = extract_cls(backbone, x)
+                    x = torch.stack([CLEAN_TRANSFORM(Image.open(p).convert('RGB'))
+                                     for p, _, _ in chunk]).to(device)
+                    arcface.weight[[c for _, c, _ in chunk]] = extract_cls(backbone, x)
             backbone.train()
         print(f'Initialised from {init} (epoch {ck.get("epoch")})')
 
@@ -524,7 +609,15 @@ def train(holdout_frac=0.0, holdout_seed=0, save_path=SAVE_PATH,
         print(f'Anchor distillation ON: L = L_arc + {distill_lambda} * MSE(f_ft, f_base)')
     if max_steps:
         print(f'SMOKE TEST: capping at {max_steps} steps/epoch')
-    val = None
+    val = real_val = None
+    if VAL_JSONL:
+        print(f'Building real-crop validation from {VAL_JSONL} ...')
+        real_val = build_real_val_set(VAL_JSONL)
+        if real_val:
+            print(f'  {len(real_val["query_imgs"])} real crops vs '
+                  f'{len(real_val["index_imgs"])} gallery scans — this selects the checkpoint')
+        else:
+            print('  WARNING: produced no queries; falling back to the synthetic metric')
     if dataset.held_out_names:
         print(f'Holding out {len(dataset.held_out_names)} cards for evaluation')
         print('Building validation set for checkpoint selection...')
@@ -581,12 +674,22 @@ def train(holdout_frac=0.0, holdout_seed=0, save_path=SAVE_PATH,
               f'(arc={epoch_arc/max(1,n_steps):.4f}  mse={epoch_mse/max(1,n_steps):.4f})  '
               f'({time()-begin:.1f}s)')
 
-        val_acc = validate(backbone, val, device) if val else float('nan')
-        if val:
+        syn_acc = validate(backbone, val, device) if val else float('nan')
+        real_acc = validate(backbone, real_val, device) if real_val else float('nan')
+        # The real-crop score decides, because the synthetic one moved opposite to real
+        # performance in r10 (99.0% synthetic against 76.0% real). The synthetic number is
+        # still printed: the two diverging is itself the signal that renders have drifted.
+        val_acc = real_acc if real_val else syn_acc
+        if val or real_val:
             mark = ''
             if val_acc > best_val:
                 best_val, mark = val_acc, '  <- best so far'
-            print(f'Epoch {epoch}  held-out retrieval top1={val_acc:.1f}%{mark}')
+            parts = []
+            if real_val:
+                parts.append(f'real-crop top1={real_acc:.1f}%')
+            if val:
+                parts.append(f'synthetic held-out top1={syn_acc:.1f}%')
+            print(f'Epoch {epoch}  ' + '  |  '.join(parts) + mark)
             if val_acc < best_val:
                 continue          # keep the better earlier checkpoint on disk
 
@@ -626,6 +729,9 @@ if __name__ == '__main__':
     ap.add_argument('--init', help='Start from this checkpoint (backbone; head if class count matches)')
     ap.add_argument('--lr', type=float, default=LR)
     ap.add_argument('--extra-jsonl', help='pseudo_label_mined.py output: real crops added as training samples')
+    ap.add_argument('--val-jsonl',
+                    help='real crops from held-out clips (label_footage_splits.py labels.jsonl); '
+                         'when given, this picks the checkpoint instead of the synthetic score')
     ap.add_argument('--scan-variants', type=int, default=SCAN_VARIANTS,
                     help='Independent augmented views of each gallery scan per epoch. Default '
                          '%(default)s. Raise it to give cards with no real crops more than one.')
@@ -640,6 +746,7 @@ if __name__ == '__main__':
     a = ap.parse_args()
     BROADCAST_P, LR, EXTRA_JSONL = a.broadcast_p, a.lr, a.extra_jsonl
     SCAN_VARIANTS, HOLDOUT_N, DEFECT_P = a.scan_variants, a.holdout_n, a.defect_p
+    VAL_JSONL = a.val_jsonl
     NUM_WORKERS = a.num_workers
     train(holdout_frac=a.holdout_frac, holdout_seed=a.holdout_seed,
           save_path=a.save_path, distill_lambda=a.distill_lambda,

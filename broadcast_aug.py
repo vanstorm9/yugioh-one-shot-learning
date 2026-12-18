@@ -21,14 +21,17 @@ ROOT = os.path.expanduser("~/data/yt_tournament")
 POOL = os.path.join(ROOT, "cache", "broadcast_bg.npy")
 _pool = None
 
-# Card height in px, every 5th percentile, measured over all 99,137 mined broadcast crops
-# (mine_broadcast_crops.py output, which is the detector's own framing at inference). A flat
-# randint(80, 200) missed both tails: 6% of real crops are under 80 px and 23% are over 200,
-# so the engine never rendered the small cards it is most likely to be wrong about, nor the
-# close-ups it sees on table cams. The last bin is capped -- the real max is 1297 px, but the
-# backbone resizes to 224, so rendering beyond ~512 only costs time.
-_H_QUANTILES = [34, 72, 97, 116, 122, 127, 130, 134, 137, 140,
-                144, 148, 151, 157, 165, 188, 232, 337, 387, 492, 512]
+# Card height in px, every 5th percentile of the 99,083 real crops the model actually TRAINS on
+# (train_r9.jsonl: tier-1/2 + Houston), divided by the 1.18 mean padding factor this function
+# adds back. The previous table came from all 99,137 raw detections instead -- a different
+# population, since the big table-cam close-ups the detector frames mostly never survive
+# labelling. Fitting the wrong one gave renders 8.3x the real height spread (IQR 151 px against
+# 18 px, median 176 against 135). The real shape is bimodal, not a ramp: ~90% of crops sit in a
+# narrow 100-150 px band and the rest jump to ~490 px, which is Houston's full-resolution
+# no-panel framing. The last bin is capped -- the real max is 1297 px, but the backbone resizes
+# to 224, so rendering beyond ~512 only costs time.
+_H_QUANTILES = [46, 98, 103, 105, 107, 108, 109, 110, 111, 112,
+                113, 114, 114, 116, 118, 120, 124, 127, 131, 413, 512]
 
 # The same, measured over the 2,534 card-shaped detections in the four AR recordings
 # (recordings/live_*.json re-detected with the OBB detector and rectified as inference does).

@@ -79,6 +79,12 @@ HOLDOUT_N         = None    # absolute card holdout, drawn from cards with no re
 # harsher than the footage it imitates. The AR webcam has no labelled crops to fit, so this
 # keeps a fifth of renders hard for it without dragging the broadcast fit off.
 DEFECT_P          = 0.20
+
+# Conditions each gallery scan is shown in, cycled over its SCAN_VARIANTS replicas, so keep
+# SCAN_VARIANTS a multiple of 3 to get equal instances of each. r10 rendered every synthetic
+# view at full harshness and real-footage top-1 fell to 76.0% against r6's 93.3% while its
+# synthetic held-out score rose -- it learned the renders, not the footage.
+SEVERITY_MIX      = ("normal", "moderate", "harsh")
 # Each worker holds its own copy of the dataset's image list and decode buffers -- about 1.4 GB
 # apiece here, so 4 of them cost ~5.6 GB. On MPS the forward/backward pass, not decoding, is the
 # bottleneck, and that RAM is worth more to the evaluation and adjudication passes that have to
@@ -316,8 +322,13 @@ class CardDataset(Dataset):
         if idx >= self.n_scans:
             return REAL_TRANSFORM(img), label
         if random.random() < self.broadcast_p:
+            # SCAN_VARIANTS replicates each scan consecutively, so the replica index cycles the
+            # tiers: every card is shown in normal, moderate and harsh conditions rather than
+            # only the worst one. Defects are the harsh tier's own failure block.
+            sev = SEVERITY_MIX[idx % len(SEVERITY_MIX)]
             bgr = broadcast(cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR),
-                            defects=random.random() < DEFECT_P)
+                            defects=sev == "harsh" and random.random() < DEFECT_P,
+                            severity=sev)
             return CLEAN_TRANSFORM(Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))), label
         tensor = self.transform(img)          # (3, 224, 224)
         return tensor, label

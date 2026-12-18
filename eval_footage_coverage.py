@@ -42,8 +42,17 @@ ap.add_argument('--yolo',  default='./savedModels/detector_obb_round8.pt')
 ap.add_argument('--stride-s', type=float, default=2.0, help='seconds between sampled frames')
 ap.add_argument('--limit', type=int, default=0, help='only the first N clips (0 = all)')
 ap.add_argument('--max-frames', type=int, default=30, help='cap sampled frames per clip')
+ap.add_argument('--whiten', action='store_true',
+                help='PCA-whiten the gallery, as the shipped b6 configuration does. This also '
+                     'switches the gate to <index>.whiten.calib.json; without it recognize.py '
+                     'falls back to DEFAULT_CALIB (sim>=0.7), which is far stricter than the '
+                     'validated 0.40 and makes show_rate incomparable between indexes.')
 ap.add_argument('--out', default='')
 ap.add_argument('--tag', default='')
+ap.add_argument('--dump-bucket', default='',
+                help='Save crops from this height bucket (e.g. ">160") so the bucket can be eyeballed')
+ap.add_argument('--dump-dir', default='')
+ap.add_argument('--dump-max', type=int, default=40)
 a = ap.parse_args()
 
 
@@ -63,7 +72,7 @@ def iou(b1, b2):
 def main():
     from recognize import CardRecognizer
     rec = CardRecognizer(yolo_path=a.yolo, index_path=a.index, meta_path=a.meta,
-                         lora_checkpoint=a.ckpt)
+                         lora_checkpoint=a.ckpt, whiten=a.whiten)
     files = sorted(glob.glob(a.clips))
     if a.limit:
         files = files[:a.limit]
@@ -71,13 +80,20 @@ def main():
         sys.exit(f'no files matched {a.clips!r}')
     print(f'{len(files)} clips | ckpt={os.path.basename(a.ckpt)} '
           f'index={os.path.basename(a.index)} {a.tag}', flush=True)
+    if a.dump_bucket:
+        os.makedirs(a.dump_dir, exist_ok=True)
 
     rows = []
+    dumped = [0]
     for n, path in enumerate(files, 1):
         cap = cv2.VideoCapture(path)
         fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
         step = max(1, int(round(fps * a.stride_s)))
         det_n = fd_n = show_n = 0
+        # Bucketed by on-screen card height, because a 30 px card in a wide room shot carries no
+        # resolvable art and abstaining on it is correct, not a failure. Only the >=100 px buckets
+        # are in the regime the training crops cover (real crop heights are p25 127 / p50 134).
+        buckets = {k: {'n': 0, 'show': 0, 'sims': []} for k in ('<60', '60-100', '100-160', '>160')}
         sims, gates, prev = [], {}, None
         agree = disagree = 0
         t0, f = time.time(), 0
@@ -97,6 +113,23 @@ def main():
                 if d.get('show'):
                     show_n += 1
                 sims.append(d.get('sim', 0.0))
+                bx = d['box']
+                h = bx[3] - bx[1]
+                key = '<60' if h < 60 else '60-100' if h < 100 else '100-160' if h < 160 else '>160'
+                b = buckets[key]
+                b['n'] += 1
+                b['show'] += 1 if d.get('show') else 0
+                b['sims'].append(d.get('sim', 0.0))
+                if a.dump_bucket and key == a.dump_bucket and dumped[0] < a.dump_max:
+                    x1, y1, x2, y2 = [int(v) for v in bx]
+                    sub = frame[max(0, y1):y2, max(0, x1):x2]
+                    if sub.size:
+                        nm = (d['predictions'][0]['card_name'][:24] if d.get('predictions')
+                              else 'none')
+                        cv2.imwrite(os.path.join(a.dump_dir,
+                                                 f"{dumped[0]:03d}_h{h}_sim{d.get('sim', 0):.2f}"
+                                                 f"_{nm}.jpg"), sub)
+                        dumped[0] += 1
                 name = d['predictions'][0]['card_name'] if d.get('predictions') else None
                 cur.append((d['box'], name))
             if prev:
@@ -125,11 +158,21 @@ def main():
             'agree_rate': round(agree / (agree + disagree), 3) if (agree + disagree) else None,
             'agree_n': agree + disagree,
             'gates': gates, 'secs': round(time.time() - t0, 1),
+            'buckets': {k: {'n': b['n'],
+                            'show_rate': round(b['show'] / b['n'], 3) if b['n'] else None,
+                            'sim_p50': round(statistics.median(b['sims']), 3) if b['sims'] else None}
+                        for k, b in buckets.items()},
         }
         rows.append(row)
-        print(f"[{n}/{len(files)}] {row['clip'][:44]:44s} live={live:4d} "
+        big = row['buckets']['100-160']['n'] + row['buckets']['>160']['n']
+        big_show = sum(buckets[k]['show'] for k in ('100-160', '>160'))
+        print(f"[{n}/{len(files)}] {row['clip'][:40]:40s} live={live:4d} "
               f"show={row['show_rate']} simp50={row['sim_p50']} "
-              f"agree={row['agree_rate']} ({row['agree_n']}) {row['secs']}s", flush=True)
+              f"agree={row['agree_rate']} | >=100px n={big:3d} "
+              f"show={big_show / big:.3f}" if big else
+              f"[{n}/{len(files)}] {row['clip'][:40]:40s} live={live:4d} "
+              f"show={row['show_rate']} simp50={row['sim_p50']} "
+              f"agree={row['agree_rate']} | >=100px n=0", flush=True)
 
     ok_rows = [r for r in rows if r['live']]
     if ok_rows:
@@ -143,6 +186,18 @@ def main():
         print(f"show_rate  min={min(sr):.3f} median={statistics.median(sr):.3f} max={max(sr):.3f}")
         if ar:
             print(f"agree_rate min={min(ar):.3f} median={statistics.median(ar):.3f} max={max(ar):.3f}")
+        print('\n=== pooled by on-screen card height ===')
+        for k in ('<60', '60-100', '100-160', '>160'):
+            n = sum(r['buckets'][k]['n'] for r in ok_rows)
+            if not n:
+                print(f"  {k:8s} n=0")
+                continue
+            sh = sum(r['buckets'][k]['show_rate'] * r['buckets'][k]['n']
+                     for r in ok_rows if r['buckets'][k]['n'])
+            s50 = [r['buckets'][k]['sim_p50'] for r in ok_rows if r['buckets'][k]['sim_p50']]
+            print(f"  {k:8s} n={n:5d}  show_rate={sh / n:.3f}  "
+                  f"sim_p50(median over clips)={statistics.median(s50):.3f}" if s50 else
+                  f"  {k:8s} n={n:5d}  show_rate={sh / n:.3f}")
     if a.out:
         with open(a.out, 'w') as fh:
             json.dump(rows, fh, indent=2)

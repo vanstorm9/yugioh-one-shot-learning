@@ -14,6 +14,7 @@ difficulty, since a single aggregate hides which regime regressed.
   python eval_heldout.py --ckpt savedModels/dino_lora_broadcast_r10.pth --renders 5
 """
 import argparse
+import json
 import os
 import random
 
@@ -29,6 +30,8 @@ ap.add_argument('--distractors', type=int, default=3000)
 ap.add_argument('--seed', type=int, default=0)
 ap.add_argument('--batch', type=int, default=48)
 ap.add_argument('--tag', default='')
+ap.add_argument('--only-names', default='',
+                help='JSON list of card names; score only those of this ckpt\'s holdout')
 a = ap.parse_args()
 
 
@@ -63,6 +66,18 @@ def main():
     held = sorted(ck.get('held_out_names') or [])
     if not held:
         raise SystemExit(f'{a.ckpt} records no held_out_names; cannot evaluate generalisation')
+    if a.only_names:
+        # Comparing two checkpoints needs cards held out from BOTH, or the scores describe
+        # different tasks: r6 holds out 2,939 cards and r11b 500, overlapping in only 116.
+        # Intersecting here keeps the per-checkpoint holdout as the source of truth -- a name
+        # absent from this ckpt's holdout is dropped, never silently scored as generalisation.
+        want = set(json.load(open(a.only_names)))
+        held = [c for c in held if c in want]
+        missing = len(want) - len(held)
+        if not held:
+            raise SystemExit(f'none of the {len(want)} requested names are held out by {a.ckpt}')
+        print(f'  restricted to {len(held)} of {len(want)} requested names'
+              + (f' ({missing} not held out by this ckpt)' if missing else ''))
     print(f'{os.path.basename(a.ckpt)} epoch={ck.get("epoch")} '
           f'val_top1_at_train={ck.get("val_top1")} held_out={len(held)} {a.tag}')
 

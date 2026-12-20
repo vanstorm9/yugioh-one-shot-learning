@@ -42,6 +42,10 @@ ap.add_argument("--bg", default="", nargs="?",
 ap.add_argument("--real-roots", default="train,cam_train,mat_train,sleeve_train",
                 help="detection_stream subdirs holding the real train frames, so relabelled "
                      "copies can be swapped in for the pseudo-labelled originals.")
+# Promotion otherwise re-pseudo-labels train/ from the new model, which discards any
+# curated labels and is what let false positives accumulate over rounds.
+ap.add_argument("--no-relabel", action="store_true",
+                help="Do not re-pseudo-label train/ after a promotion.")
 args = ap.parse_args()
 CLASS_NAMES = [n.strip() for n in args.names.split(",") if n.strip()]
 
@@ -149,5 +153,7 @@ rounds.append({"round": n, "teacher": args.teacher, "model": best, "synthetic": 
 json.dump(rounds, open(ROUNDS, "w"), indent=1)
 print(f"round {n}: real-val AP50 {baseline:.1f} -> {ap50:.1f}  "
       f"{'PROMOTED' if promoted else 'kept old teacher'}", flush=True)
-if promoted:
+if promoted and not args.no_relabel:
     subprocess.run([sys.executable, "stream_detector_data.py", "relabel", "--teacher", best], check=True)
+elif promoted:
+    print("  skipping relabel: --no-relabel", flush=True)

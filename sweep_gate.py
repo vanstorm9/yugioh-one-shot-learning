@@ -38,6 +38,10 @@ ap.add_argument('--limit', type=int, default=8, help='clips to probe')
 ap.add_argument('--max-frames', type=int, default=40)
 ap.add_argument('--whiten', action='store_true', default=True)
 ap.add_argument('--out', default='sweep_gate.json')
+# The grid only scores single conjunctions, so a disjunctive gate (conditions OR alt_conditions)
+# cannot be evaluated from --out alone. Dumping the raw rows makes any gate shape scorable
+# offline from one GPU pass, which is the whole point of collecting them.
+ap.add_argument('--dump-rows', default='', help='write raw per-detection records as JSON')
 a = ap.parse_args()
 
 SIM_GRID = [0.18, 0.20, 0.22, 0.25, 0.28, 0.30, 0.33, 0.36, 0.40]
@@ -57,8 +61,14 @@ def iou(b1, b2):
     return inter / max(1e-6, ua)
 
 
-def collect(rec, path, stride_s, max_frames):
-    """[(frame_idx, box, top1, sim, gap_ratio, height)] for every non-face-down detection."""
+def collect(rec, path, stride_s, max_frames, clip_id=0):
+    """[((clip_id, frame_idx), box, top1, sim, gap_ratio, height)] per non-face-down detection.
+
+    The frame key carries clip_id because frame indices restart at 0 for every clip: keying
+    agreement on the bare index let a detection in one clip pair with one in another at the
+    same screen position, and since these clips share a camera framing those boxes overlap.
+    Cross-clip pairs are near-random, so they silently depressed every agreement figure.
+    """
     cap = cv2.VideoCapture(path)
     if not cap.isOpened():
         return []
@@ -76,9 +86,13 @@ def collect(rec, path, stride_s, max_frames):
             preds = d.get('predictions') or []
             if not preds:
                 continue
-            top1 = preds[0][0] if isinstance(preds[0], (list, tuple)) else preds[0]
+            p0 = preds[0]
+            # recognize.py returns dicts keyed card_name; stringifying the dict compares the
+            # per-frame score too, so every pair looks like a disagreement.
+            top1 = (p0['card_name'] if isinstance(p0, dict)
+                    else p0[0] if isinstance(p0, (list, tuple)) else p0)
             x1, y1, x2, y2 = d['box']
-            rows.append((fi, (float(x1), float(y1), float(x2), float(y2)), str(top1),
+            rows.append(((clip_id, fi), (float(x1), float(y1), float(x2), float(y2)), str(top1),
                          float(d.get('sim') or 0.0),
                          float((d.get('conf') or {}).get('gap_ratio') or 0.0),
                          float(y2 - y1)))
@@ -97,8 +111,9 @@ def score(rows, sim_t, ratio_t):
         by_frame[r[0]].append(r)
     pairs = agree = 0
     for fi in sorted(by_frame):
+        nxt = by_frame.get((fi[0], fi[1] + 1), [])
         for r in by_frame[fi]:
-            for q in by_frame.get(fi + 1, []):
+            for q in nxt:
                 if iou(r[1], q[1]) >= 0.5:
                     pairs += 1
                     agree += r[2] == q[2]
@@ -116,11 +131,11 @@ def main():
     if not vids:
         raise SystemExit(f'no videos matched {a.clips}')
 
-    rec = CardRecognizer(index_path=a.index, meta_path=a.meta, lora_ckpt=a.ckpt,
+    rec = CardRecognizer(index_path=a.index, meta_path=a.meta, lora_checkpoint=a.ckpt,
                          yolo_path=a.yolo, whiten=a.whiten, gate_enabled=False)
     rows = []
     for i, v in enumerate(vids, 1):
-        got = collect(rec, v, a.stride_s, a.max_frames)
+        got = collect(rec, v, a.stride_s, a.max_frames, clip_id=i)
         rows += got
         print(f'[{i}/{len(vids)}] {os.path.basename(v)[:46]:46s} {len(got):5d} detections',
               flush=True)
@@ -143,6 +158,12 @@ def main():
         if cov > base_c and ag >= base_a - 0.02:
             flag = '  <- more coverage, agreement held'
         print(f'{st:6.2f} {rt:6.2f} {cov:9.3f} {ag:10.3f} {n:7d} {pr:7d}{flag}')
+
+    if a.dump_rows:
+        with open(a.dump_rows, 'w') as fh:
+            json.dump([{'clip': r[0][0], 'frame': r[0][1], 'box': list(r[1]), 'top1': r[2],
+                        'sim': r[3], 'gap_ratio': r[4], 'height': r[5]} for r in rows], fh)
+        print(f'wrote {len(rows)} raw rows to {a.dump_rows}')
 
     with open(a.out, 'w') as fh:
         json.dump({'index': a.index, 'ckpt': a.ckpt, 'n_detections': len(rows),

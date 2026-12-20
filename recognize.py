@@ -101,6 +101,17 @@ def load_calibration(index_path):
             calib.update(c)
         except Exception as e:
             print(f"  Warning: unreadable calibration {side}: {e}")
+    else:
+        # Falling back here is silent and looks exactly like a model that cannot recognise
+        # anything: DEFAULT_CALIB wants sim >= 0.70 where real footage measures ~0.21 median,
+        # so nearly every detection abstains. b8/b9/b10 carry only a .whiten sidecar, so any
+        # run of them without --whiten lands here with the frozen-DINOv2 gate.
+        alt = str(index_path) + ".whiten.calib.json"
+        hint = ("" if str(index_path).endswith(".whiten") or not os.path.exists(alt)
+                else f"\n  A calibrated gate exists at {alt} -- pass --whiten to use it.")
+        print(f"  Warning: no calibration at {side}; using DEFAULT_CALIB "
+              f"(frozen-DINOv2 sim>=0.70 AND margin>=0.027), which is wrong for a "
+              f"fine-tuned embedding and will abstain on almost every card.{hint}")
     return calib
 
 

@@ -127,8 +127,16 @@ def main():
                     help="Take card tilt from the playmat plane rather than from each card's quad. "
                          "Off by default: it needs real intrinsics, because which plane the mat "
                          "homography decomposes to depends on --ar-hfov (see EXPERIMENTS.md)")
-    ap.add_argument("--whiten", action="store_true",
-                    help="PCA-whiten gallery and queries; gate from <index>.whiten.calib.json")
+    # On by default: every ArcFace checkpoint ships only a .whiten.calib.json, so running without
+    # this fell through to DEFAULT_CALIB, whose margin>=0.027 leg a correct ArcFace top-1 cannot
+    # satisfy (it measures 0.0074). Measured over 600 tournament detections, that dropped the
+    # share of detected cards actually named from 95.2% to 23.6%.
+    ap.add_argument("--whiten", action="store_true", default=True,
+                    help="PCA-whiten gallery and queries; gate from <index>.whiten.calib.json. "
+                         "On by default. --no-whiten restores the raw embedding, which needs a "
+                         "plain <index>.calib.json or it falls back to frozen-DINOv2 thresholds.")
+    ap.add_argument("--no-whiten", dest="whiten", action="store_false",
+                    help="Disable PCA whitening (see --whiten)")
     ap.add_argument("--mat-baseline", choices=["on", "off"], default="on",
                     help="Learn the empty playmat (auto, or press 'b') and drop detections of its "
                          "printed card zones while they still look empty")

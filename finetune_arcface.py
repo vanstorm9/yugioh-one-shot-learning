@@ -66,10 +66,16 @@ EMBEDDING_DIM     = 768
 # trained without it, on ROBUST_TRANSFORM alone. Half the batch is the smallest share that
 # actually exercises the engine while leaving the clean-scan path well represented.
 BROADCAST_P       = 0.5
-# Augmented views drawn of each gallery scan per epoch. 1 leaves a card with no real crops a
-# single view per epoch, of which only BROADCAST_P are harsh -- about 15 harsh views over a
-# 30-epoch run, for 92.9% of the trained classes. Raising this is the only lever that reaches them.
-SCAN_VARIANTS     = 1
+# Render rows per card with no real crops, cycled over SEVERITY_MIX -- keep it a multiple of 3
+# so the difficulty levels stay equally represented. Each row is a fresh random render, since
+# broadcast() runs per __getitem__, so 3 gives a tail card 3 distinct views an epoch, not 3 fixed
+# images. 3 holds the real-to-artificial split at 81.3/18.7: 13,086*3 + 1,111 covered scans +
+# 175,369 real crop rows = 215,738. The other rungs, should the tail score argue for them, are
+# 6 -> 68.8% real and 12 -> 52.6%; each halves the 53:1 per-class gradient imbalance between a
+# card with real crops (159 rows) and a render-only one. Keep it a multiple of 3 so SEVERITY_MIX
+# stays evenly represented -- r10's regression came from rendering every view at full harshness,
+# not from their number.
+SCAN_VARIANTS     = 3
 HOLDOUT_N         = None    # absolute card holdout, drawn from cards with no real crops
 # Share of broadcast renders that also get the overhead-webcam defect block (top-loader glare,
 # hands, long motion blur, truncation). Measured against the real crops in the model's own
@@ -301,12 +307,12 @@ class CardDataset(Dataset):
             if c in covered:
                 tiered.append((p, c, 'moderate'))
             else:
-                for sev in SEVERITY_MIX:
-                    tiered.append((p, c, sev))
+                for i in range(SCAN_VARIANTS):
+                    tiered.append((p, c, SEVERITY_MIX[i % len(SEVERITY_MIX)]))
         self.imgs = tiered
         print(f'{len(covered)} classes carry real crops (one scan each); '
               f'{len(self.imgs) - len(covered)} renders cover the rest at '
-              f'{"/".join(SEVERITY_MIX)}')
+              f'{SCAN_VARIANTS // len(SEVERITY_MIX)}x each of {"/".join(SEVERITY_MIX)}')
 
         # Real broadcast crops (pseudo_label_mined.py) join as extra samples of their card's class;
         # crops of held-out cards are dropped so the held-out validation stays unseen.
@@ -676,10 +682,17 @@ def train(holdout_frac=0.0, holdout_seed=0, save_path=SAVE_PATH,
 
         syn_acc = validate(backbone, val, device) if val else float('nan')
         real_acc = validate(backbone, real_val, device) if real_val else float('nan')
-        # The real-crop score decides, because the synthetic one moved opposite to real
-        # performance in r10 (99.0% synthetic against 76.0% real). The synthetic number is
-        # still printed: the two diverging is itself the signal that renders have drifted.
-        val_acc = real_acc if real_val else syn_acc
+        # Both halves get an equal vote. The real-crop set covers the 181 cards with labelled
+        # footage, nearly all of them among the 1,111 that carry real crops; the synthetic
+        # held-out set covers the 500 render-only cards held back from training. Letting the
+        # real score decide alone -- what this did before -- meant an epoch could be saved for
+        # winning on 7.8% of the classes while the other 92.2% regressed, unseen. r10 is why
+        # neither is trusted alone: its synthetic score rose to 99.0% as real fell to 76.0%,
+        # and an even average turns that divergence into a flat score rather than a new best.
+        if real_val and val:
+            val_acc = 0.5 * real_acc + 0.5 * syn_acc
+        else:
+            val_acc = real_acc if real_val else syn_acc
         if val or real_val:
             mark = ''
             if val_acc > best_val:
@@ -689,9 +702,16 @@ def train(holdout_frac=0.0, holdout_seed=0, save_path=SAVE_PATH,
                 parts.append(f'real-crop top1={real_acc:.1f}%')
             if val:
                 parts.append(f'synthetic held-out top1={syn_acc:.1f}%')
+            if real_val and val:
+                parts.append(f'selection={val_acc:.1f}%')
             print(f'Epoch {epoch}  ' + '  |  '.join(parts) + mark)
-            if val_acc < best_val:
-                continue          # keep the better earlier checkpoint on disk
+            # Deliberately no `continue` here. Skipping the save when an epoch failed to beat
+            # best_val froze r11b on disk at epoch 4: both scores saturate (real-crop pinned at
+            # 99.9% = 1499/1500, synthetic held-out at 100.0%), so best_val reached 100.0 and
+            # could only be matched, never beaten -- every later epoch was discarded while real
+            # footage was still improving (agree_rate 0.758 -> 0.815 over the same epochs). A
+            # metric at its ceiling cannot choose checkpoints, so it must not veto them either;
+            # keep the latest and let offline evaluation pick.
 
         torch.save({
             'epoch':        epoch,

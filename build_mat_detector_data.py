@@ -161,6 +161,18 @@ def label_line(cls, q, w, h):
     return f"{cls} " + " ".join(f"{x / w:.6f} {y / h:.6f}" for x, y in q)
 
 
+def clip_quad(q, w, h, min_keep=0.0):
+    """Clamp a quad to the frame. Ultralytics drops the whole image/label pair when any
+    coordinate falls outside 0..1, so an overhanging box costs every other label in that
+    frame. Returns None when clamping would keep less than min_keep of the area."""
+    q = np.float32(q)
+    before = abs(cv2.contourArea(q))
+    out = np.clip(q, [0, 0], [w - 1, h - 1]).astype(np.float32)
+    if min_keep and (before <= 0 or abs(cv2.contourArea(out)) / before < min_keep):
+        return None
+    return out
+
+
 n_img = n_card = n_zone = 0
 for video, f0, f1 in EMPTY:
     cap = cv2.VideoCapture(video)
@@ -198,8 +210,10 @@ for video, f0, f1 in EMPTY:
         cv2.imwrite(os.path.join(a.out, "images", name + ".jpg"), frame)
         with open(os.path.join(a.out, "labels", name + ".txt"), "w") as fh:
             if a.zone_class >= 0 and len(zone_quads):
-                fh.write("\n".join(label_line(a.zone_class, q, W, H) for q in zone_quads) + "\n")
-                n_zone += len(zone_quads)
+                clipped = [c for c in (clip_quad(q, W, H, 0.5) for q in zone_quads) if c is not None]
+                if clipped:
+                    fh.write("\n".join(label_line(a.zone_class, q, W, H) for q in clipped) + "\n")
+                n_zone += len(clipped)
         n_img += 1
         for k in range(a.composites if len(zones) else 0):
             img, lines = frame.copy(), []
@@ -215,7 +229,9 @@ for video, f0, f1 in EMPTY:
                                                     (240, 350)), is_back)
                 q = paste(img, card, alpha, zones[i], motion, gain, is_back)
                 cls = a.sleeve_class if (opaque and a.sleeve_class >= 0) else int(is_back)
-                lines.append(label_line(cls, q, W, H))
+                # Always clamp rather than skip: the card is already in the pixels, so
+                # dropping its label would teach a real card as background.
+                lines.append(label_line(cls, clip_quad(q, W, H), W, H))
             # A zone left bare is still printed mat art. Without this the same zone would be a
             # labelled object in one composite and unlabelled background in the next, which
             # teaches the detector to both find and suppress it. A zone now under a pasted card
@@ -226,7 +242,10 @@ for video, f0, f1 in EMPTY:
                     side = np.linalg.norm(q[0] - q[1]) + 1e-6
                     if any(np.linalg.norm(q.mean(0) - c) < 0.5 * side for c in covered):
                         continue
-                    lines.append(label_line(a.zone_class, q, W, H))
+                    c = clip_quad(q, W, H, 0.5)
+                    if c is None:
+                        continue
+                    lines.append(label_line(a.zone_class, c, W, H))
                     n_zone += 1
             img = cv2.imdecode(cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, int(u("jpeg"))])[1], 1)
             cv2.imwrite(os.path.join(a.out, "images", f"{name}_c{k}.jpg"), img)

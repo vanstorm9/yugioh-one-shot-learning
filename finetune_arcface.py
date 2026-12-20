@@ -33,6 +33,7 @@ from time import time
 
 from yugioh_utils import (imgArtCropper, DINO_USE_ART_CROP,
                           _IMAGENET_MEAN, _IMAGENET_STD)
+import broadcast_aug
 from broadcast_aug import broadcast
 
 # ---------------------------------------------------------------------------
@@ -62,6 +63,10 @@ EMBEDDING_DIM     = 768
 # Fraction of training samples rendered as tournament-broadcast crops (broadcast_aug.py)
 # instead of ROBUST_TRANSFORM; >0 also switches validation queries to broadcast renders.
 BROADCAST_P       = 0.0
+# Which render profiles the broadcast fraction draws from, comma-separated (aug_profiles/*.json,
+# fitted by tune_broadcast_aug.py against real crops of that capture domain). One is picked per
+# sample, so a mix teaches every domain at once. None keeps the hand-tuned DEFAULTS.
+BROADCAST_PROFILES = None
 EXTRA_JSONL       = None    # pseudo.jsonl of real broadcast crops, or None
 POOLING           = 'cls+patch'   # must match DINOv2Extractor.pooling
 
@@ -72,6 +77,32 @@ os.makedirs('./savedModels', exist_ok=True)
 # ---------------------------------------------------------------------------
 # Robust augmentation pipeline
 # ---------------------------------------------------------------------------
+
+def _resolve_profiles(spec):
+    """'webcam,duel' -> [(cfg, defects), ...] for broadcast(); None -> the hand-tuned DEFAULTS.
+
+    Returned as a list so __getitem__ can pick one per sample: a model that has to work on
+    broadcast footage, the duel capture and the overhead webcam should see all three.
+    """
+    if not spec:
+        return [(None, True)]
+    import json as _json
+    out = []
+    for name in (s.strip() for s in spec.split(",") if s.strip()):
+        if name == "default":
+            out.append((None, True))
+            continue
+        path = name if os.path.isfile(name) else \
+            os.path.join(broadcast_aug.PROFILE_DIR, f"{name}.json")
+        if not os.path.isfile(path):
+            raise SystemExit(f"no augmentation profile {path} — run tune_broadcast_aug.py")
+        meta = _json.load(open(path))
+        out.append(({**broadcast_aug.DEFAULTS, **meta["params"]}, meta.get("defects", True)))
+        print(f"aug profile {name}: c2st "
+              f"{meta.get('metrics_holdout', {}).get('before', {}).get('c2st', float('nan')):.3f}"
+              f" -> {meta.get('metrics_holdout', {}).get('after', {}).get('c2st', float('nan')):.3f}")
+    return out
+
 
 class _GlareTransform:
     """Soft specular highlight — simulates foil/holographic cards."""
@@ -240,6 +271,7 @@ class CardDataset(Dataset):
 
         self.transform = ROBUST_TRANSFORM if augment else CLEAN_TRANSFORM
         self.broadcast_p = BROADCAST_P
+        self.profiles = _resolve_profiles(BROADCAST_PROFILES)
 
         # Real broadcast crops (pseudo_label_mined.py) join as extra samples of their card's class;
         # crops of held-out cards are dropped so the held-out validation stays unseen.
@@ -266,7 +298,9 @@ class CardDataset(Dataset):
         if idx >= self.n_scans:
             return REAL_TRANSFORM(img), label
         if random.random() < self.broadcast_p:
-            bgr = broadcast(cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR), defects=True)
+            cfg, defects = random.choice(self.profiles)
+            bgr = broadcast(cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR),
+                            defects=defects, cfg=cfg)
             return CLEAN_TRANSFORM(Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))), label
         tensor = self.transform(img)          # (3, 224, 224)
         return tensor, label
@@ -578,8 +612,12 @@ if __name__ == '__main__':
     ap.add_argument('--init', help='Start from this checkpoint (backbone; head if class count matches)')
     ap.add_argument('--lr', type=float, default=LR)
     ap.add_argument('--extra-jsonl', help='pseudo_label_mined.py output: real crops added as training samples')
+    ap.add_argument('--aug-profile', default=BROADCAST_PROFILES,
+                    help='comma-separated aug_profiles/*.json fitted to real crops '
+                         '(e.g. webcam,duel,tournament). Default: hand-tuned DEFAULTS.')
     a = ap.parse_args()
     BROADCAST_P, LR, EXTRA_JSONL = a.broadcast_p, a.lr, a.extra_jsonl
+    BROADCAST_PROFILES = a.aug_profile
     train(holdout_frac=a.holdout_frac, holdout_seed=a.holdout_seed,
           save_path=a.save_path, distill_lambda=a.distill_lambda,
           epochs=a.epochs, max_steps=a.max_steps, init=a.init)

@@ -39,6 +39,9 @@ ap.add_argument("--names", default="card,card_back",
                 help="Comma-separated class names; sets nc in the round yaml.")
 ap.add_argument("--bg", default="", nargs="?",
                 help="Extra directory of background (empty-label) images to mix in.")
+ap.add_argument("--train-root", default="train",
+                help="Subdirectory of detection_stream holding the pseudo-labelled real train "
+                     "frames, so a relabelled copy can be swapped in.")
 args = ap.parse_args()
 CLASS_NAMES = [n.strip() for n in args.names.split(",") if n.strip()]
 
@@ -75,7 +78,7 @@ n = len(rounds) + 1
 random.seed(n)
 synth = sorted(glob.glob(os.path.abspath(os.path.join(SYNTH, "images", "train", "*.jpg"))))
 synth = random.sample(synth, min(args.synth, len(synth)))
-real = labelled(os.path.join(STREAM, "train")) + labelled(os.path.join(STREAM, "cam_train")) \
+real = labelled(os.path.join(STREAM, args.train_root)) + labelled(os.path.join(STREAM, "cam_train")) \
     + labelled(os.path.join(STREAM, "mat_train")) + labelled(os.path.join(STREAM, "sleeve_train"))
 if args.bg:
     bg = labelled(args.bg)

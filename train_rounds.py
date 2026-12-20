@@ -33,7 +33,14 @@ ap.add_argument("--imgsz", type=int, default=1024)
 # optimizer=auto picks AdamW at lr 0.001667 for these runs and ignores --lr0.
 ap.add_argument("--optimizer", default="auto")
 ap.add_argument("--lr0", type=float, default=0.002)
+# Adding a class reinitialises the head's classification branch (the DFL/box branch is
+# nc-independent and still transfers), so expect AP50 to dip for an epoch or two.
+ap.add_argument("--names", default="card,card_back",
+                help="Comma-separated class names; sets nc in the round yaml.")
+ap.add_argument("--bg", default="", nargs="?",
+                help="Extra directory of background (empty-label) images to mix in.")
 args = ap.parse_args()
+CLASS_NAMES = [n.strip() for n in args.names.split(",") if n.strip()]
 
 
 def labelled(root):
@@ -68,7 +75,12 @@ n = len(rounds) + 1
 random.seed(n)
 synth = sorted(glob.glob(os.path.abspath(os.path.join(SYNTH, "images", "train", "*.jpg"))))
 synth = random.sample(synth, min(args.synth, len(synth)))
-real = labelled(os.path.join(STREAM, "train")) + labelled(os.path.join(STREAM, "cam_train"))
+real = labelled(os.path.join(STREAM, "train")) + labelled(os.path.join(STREAM, "cam_train")) \
+    + labelled(os.path.join(STREAM, "mat_train")) + labelled(os.path.join(STREAM, "sleeve_train"))
+if args.bg:
+    bg = labelled(args.bg)
+    print(f"  + {len(bg)} background images from {args.bg}", flush=True)
+    real += bg
 val = [p for root in VAL_ROOTS for p in labelled(root)]
 print(f"round {n}: {len(synth)} synthetic + {len(real)} real train, {len(val)} real val", flush=True)
 
@@ -76,7 +88,7 @@ yaml_path = os.path.join(STREAM, f"round{n}.yaml")
 with open(yaml_path, "w") as f:
     f.write(f"train: {write_list(f'round{n}_train', synth + real)}\n")
     f.write(f"val: {write_list(f'round{n}_val', val)}\n")
-    f.write("nc: 2\nnames: ['card', 'card_back']\n")
+    f.write(f"nc: {len(CLASS_NAMES)}\nnames: {CLASS_NAMES!r}\n")
 
 baseline, _ = real_val_ap(args.teacher)
 

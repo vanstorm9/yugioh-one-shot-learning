@@ -103,7 +103,9 @@ def evaluate(items, iou_fn):
     mpre = np.maximum.accumulate(mpre[::-1])[::-1]
     ap50 = float(np.sum((mrec[1:] - mrec[:-1]) * mpre[1:]))
     return {"ap50": 100 * ap50, "recall": 100 * tp_at / max(n_gt, 1),
-            "precision": 100 * tp_at / max(tp_at + fp_at, 1), "n_gt": n_gt}
+            "precision": 100 * tp_at / max(tp_at + fp_at, 1), "n_gt": n_gt,
+            "n_img": len(items), "fp": fp_at,
+            "fp_per_img": fp_at / max(len(items), 1)}
 
 
 from ultralytics import YOLO
@@ -119,7 +121,13 @@ for root in args.data:
         h, w = cv2.imread(path).shape[:2]
         preds = predict(model, path)
         is_obb = is_obb or model.task == "obb"
-        item = (load_gt(label_path, w, h), preds)
+        gt = load_gt(label_path, w, h)
+        item = (gt, preds)
+        # Card-free frames score their own row: AP50/R/P are undefined with no GT,
+        # and mixing them into wcs/yt/cam would break comparison with earlier rounds.
+        if not gt:
+            groups["bg"].append(item)
+            continue
         src = "cam" if stem.startswith("cam_") else "wcs" if stem.startswith(("wcs_", "ax8AUgBOhQw")) else "yt"
         groups[src].append(item)
         groups["all"].append(item)
@@ -134,6 +142,11 @@ for g in ["wcs", "yt", "cam", "all"]:
         line += f"   AP50(obb) {r['ap50_obb']:5.1f}"
     result["rows"][g] = r
     print(line)
+if groups["bg"]:
+    r = evaluate(groups["bg"], iou_aabb)
+    result["rows"]["bg"] = r
+    print(f"  bg   {r['n_img']:>3} card-free frames  "
+          f"FP {r['fp']:>5}  FP/frame {r['fp_per_img']:6.2f}   (lower is better)")
 if args.out:
     with open(args.out, "a") as f:
         f.write(json.dumps(result) + "\n")

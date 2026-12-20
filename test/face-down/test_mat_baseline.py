@@ -26,7 +26,7 @@ for i in range(30 * 30):
     frame = cap.read()[1]
     r = det(frame, conf=YOLO_CONF, verbose=False)[0]
     quads, cls = r.obb.xyxyxyxy.cpu().numpy(), r.obb.cls.cpu().numpy()
-    on_mat = mat.update(frame, quads, int((cls == 1).sum()))
+    on_mat = mat.update(frame, quads, cls == 1)
     if not mat.ready or mat.learning or i % 15:
         continue
     n_back += int((cls == 1).sum())
@@ -44,7 +44,7 @@ for i in range(30 * 30):
         reg = mat.register(placed)
         assert reg[2] is not None, f"frame {i}: placed card back failed to register"
         n_placed += 1
-        n_kept += not mat.update(placed, quads[k:k + 1], 0, reg=reg)[0]
+        n_kept += not mat.update(placed, quads[k:k + 1], np.ones(1, bool), reg=reg)[0]
 
 assert mat.ready and not mat.learning, "baseline never learned"
 assert n_dropped >= 0.6 * n_back, (n_dropped, n_back)

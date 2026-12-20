@@ -213,8 +213,8 @@ def main():
                 r = res[0]
                 cls = (r.obb if r.obb is not None else r.boxes).cls.cpu().numpy()
                 quads = _quads(r)
-                n_backs = int(sum(r.names[int(c)] == "card_back" for c in cls))
-                on_mat = mat.update(frame, quads, n_backs, mat_reg.result())
+                is_back = np.array([r.names[int(c)] == "card_back" for c in cls])
+                on_mat = mat.update(frame, quads, is_back, mat_reg.result())
                 if on_mat.any():
                     res = [r[~on_mat]]
             item = (frame, res)

@@ -75,11 +75,17 @@ class MatBaseline:
         small, s = _small(frame)
         return small, s, self._homography(small) if self.ready else None
 
-    def update(self, frame, quads, n_backs, reg=None):
-        """quads: (N, 4, 2) full-res corners. Returns one bool per quad, True for unchanged mat art."""
+    def update(self, frame, quads, is_back, reg=None):
+        """quads: (N, 4, 2) full-res corners; is_back: one bool per quad, True for the detector's
+        card_back class. Returns one bool per quad, True for unchanged mat art.
+
+        Only card_back quads are learned as zones: a face-up card present while the mat is learned
+        would otherwise be stored as mat art and subtracted before it could be recognised.
+        """
         out = np.zeros(len(quads), dtype=bool)
+        back_quads = np.asarray(quads)[np.asarray(is_back, dtype=bool)]
         if not self.ready:
-            self._observe(frame, quads, n_backs)
+            self._observe(frame, back_quads)
             return out
         small, s, H = reg or self.register(frame)
         if H is None:
@@ -96,14 +102,14 @@ class MatBaseline:
                 break
         if self.learning:
             self._learn_left -= 1
-            self._grow(small, s, quads, H)
+            self._grow(small, s, back_quads, H)
         return out
 
-    def _observe(self, frame, quads, n_backs):
-        if n_backs < self.min_zones:
+    def _observe(self, frame, back_quads):
+        if len(back_quads) < self.min_zones:
             self._run = []
             return
-        self._run.append((_sharpness(cv2.cvtColor(_small(frame)[0], cv2.COLOR_BGR2GRAY)), frame, quads))
+        self._run.append((_sharpness(cv2.cvtColor(_small(frame)[0], cv2.COLOR_BGR2GRAY)), frame, back_quads))
         if len(self._run) < self.steady_frames:
             return
         self._sharp, frame, quads = max(self._run, key=lambda r: r[0])
@@ -129,12 +135,12 @@ class MatBaseline:
             return None
         return H
 
-    def _grow(self, small, s, quads, H):
+    def _grow(self, small, s, back_quads, H):
         # A zone learned from a motion-blurred view never matches a sharp one later.
         if _sharpness(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)) < 0.5 * self._sharp:
             return
         h, w = small.shape[:2]
-        for q in quads:
+        for q in back_quads:
             q = np.float32(q).reshape(4, 2) * s
             if (q < 0).any() or (q[:, 0] >= w).any() or (q[:, 1] >= h).any():
                 continue        # only whole zones: a cut-off one would be learned cut off

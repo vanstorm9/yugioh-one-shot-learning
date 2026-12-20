@@ -4,6 +4,82 @@ All methods, implementations, and results for the Yu-Gi-Oh one-shot card recogni
 
 ---
 
+## 2026-12-20 — Matching broadcast augmentation to real card crops (and the per-session scale wall)
+
+**Idea:** training renders and real detector crops may be different distributions, so measure the
+gap with drift / OOD metrics and fit the augmenter's magnitudes to close it.
+
+**Harness:**
+- `build_crop_banks.py` mines real crops per domain through the *exact* inference geometry —
+  `detector_obb_round8` OBB → `recognize._rectify` → upright crop, class `card` only (so face-down
+  backs stay out), saved as PNG so the reference carries no extra JPEG artifact. Banks after a
+  conf ≥ 0.70 filter: webcam 1065, duel 1062, tournament 2185.
+- `aug_drift.py` scores 25 identity-robust style features at 224×224 — the space
+  `CLEAN_TRANSFORM` actually feeds the model — with W1, KS, energy, per-feature AUC and a
+  gradient-boosting classifier two-sample test (c2st).
+- **Null floor** (real-vs-real split) is what makes the numbers mean anything: c2st 0.49–0.52,
+  mean W1/σ 0.067–0.104.
+- `tune_broadcast_aug.py` fits 58 named magnitudes by cross-entropy method with common random
+  numbers. Default renders stay byte-identical to the pre-refactor augmenter.
+
+**Three real defects found and fixed:**
+1. Card height ~2.5× too small for webcam (real p50 307 px vs 80–200 px rendered). This also
+   explained the apparent *sharpness* gap, which was a resolution artifact of upscaling to 224,
+   not missing detail — adding grain/sharpening overshot (hf_resid 7.97 vs real 3.77).
+2. Aspect ratio near-constant: syn 1.436±**0.010** vs real 1.366±0.137, because all four sides were
+   padded from one draw. Added `pad_aniso` / `pad_jit` / `pad_y_delta`.
+3. Every effect was a symmetric draw around neutral, so the renderer could match a *variance* but
+   never a systematic *offset* — E[log(B/G)] was pinned at exactly 0. Added `gain_b_mul`/`gain_r_mul`.
+
+**Metric bug found in our own objective:** scaling W1 by the *pooled* σ puts the synthetic spread in
+the denominator, so a render carrying a mean offset can lower its own score by becoming *more*
+variable. Measured: at a 1σ mean offset, widening synthetic spread 1σ→2σ drops pooled-scaled
+distance 0.892→0.703, while real-σ-scaled distance rises monotonically 0.996→1.176→1.784→2.532.
+Fixed (scale by the real set's σ) and added an explicit `var_ratio` term. Regression-tested.
+
+**Results — holdout = whole held-out recordings, not a random split:**
+
+| domain | holdout | c2st before → after | mean W1/σ | energy | worst-feature AUC | floor c2st |
+|---|---|---|---|---|---|---|
+| webcam | 2 recordings | 0.997 → 0.991 | 0.836 → 0.721 | 2.99 → 1.77 | 0.998 → 0.892 | 0.513 |
+| duel | *random split only* | 0.994 → 0.994 | 1.317 → 0.906 | 5.53 → 2.20 | 0.978 → 0.749 | 0.519 |
+| tournament | 64 recordings | 0.961 → 0.936 | 0.474 → 0.378 | 1.09 → 0.69 | 0.863 → 0.725 | 0.516 |
+
+Distances roughly halve; **c2st barely moves**. An earlier pass that scored much better
+(webcam c2st 0.967, energy 0.344) used a *random* 50/50 split of the pooled bank — both halves
+contain the same cameras, so it was not a generalisation number.
+
+**Why c2st will not reach the floor — the per-session scale wall.** Card height per webcam
+recording (conf ≥ 0.70):
+
+| recording | n | p10 | median | p90 |
+|---|---|---|---|---|
+| `live_20261201_145133` | 258 | 510 | **651** | 759 |
+| `live_20261208_154619` | 195 | 267 | 286 | 304 |
+| `live_20261208_000505` | 239 | 262 | 307 | 351 |
+| `live_20261214_223111` | 134 | 196 | 227 | 308 |
+
+Camera distance varies **2.9×** between sessions. A profile fitted on the 227–307 px recordings
+renders ~246 px and cannot also match a 651 px session. Correspondingly, two *real* webcam
+recordings score c2st 0.95–0.996 and energy 0.67–5.73 **against each other** — so "real webcam" is a
+mixture of per-session distributions, and pooled c2st → 0.5 is unreachable in principle, not a
+tuning failure. Judge against the session-to-session band, not against 0.5.
+
+**Findings:**
+1. **Distribution distances close ~2× and the worst per-feature separability drops a lot**
+   (webcam 0.998 → 0.892, duel 0.978 → 0.749, tournament 0.863 → 0.725); joint separability (c2st)
+   does not, because per-session nuisance factors remain.
+2. **The augmenter is over-dispersed**, not just mis-centred: it draws all 58 parameters i.i.d. per
+   crop where a real camera holds them fixed for a session (e.g. duel `bg_ratio` real 0.064±0.044 vs
+   syn −0.002±0.181). `var_ratio` penalises this but cannot create per-sample correlation.
+3. **For training, matching the pooled mean is the wrong target anyway** — covering the *union* of
+   session scales is. Use `--aug-profile webcam,duel,tournament,default` so matched profiles are
+   mixed with the broad hand-tuned ones rather than replacing them.
+4. Not yet measured: whether any of this improves recognition accuracy. The gap numbers are a
+   proxy, and the only verdict that counts is a recognition A/B.
+
+---
+
 ## 2026-09-07 — Temporal aggregation beats per-frame blur (Tier 1)
 
 **Idea:** the pipeline runs on video; a card is visible across dozens of frames and

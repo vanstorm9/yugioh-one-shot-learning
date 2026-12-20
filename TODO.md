@@ -93,6 +93,21 @@ zones are not detected at all.
   (IoU / ByteTrack) to associate detections across frames, pool a rolling buffer
   (W≈5, mean or qmean), recalibrate the confidence gate on the pooled `sim`, re-run the
   video end-to-end.
+- [ ] **[aug]** Decide the augmentation target: **match** the pooled real distribution, or
+  **cover** the union of per-session scales. They conflict — webcam card height varies 2.9×
+  between recordings (median 227 → 651 px), so a profile fitted to the pooled mean renders
+  ~246 px and cannot serve a 651 px session. Matching minimises drift metrics; covering is
+  what a *training* augmenter wants. See `EXPERIMENTS.md` 2026-12-20.
+- [ ] **[aug]** Fix the aspect regression in `aug_profiles/pass4/webcam.json`: the tuner drove
+  `pad_aniso` to 0.034, so with `pad_jit ∈ [−0.215, 0.010]` side-to-side padding differs by
+  under 1% and aspect collapsed back to near-constant (syn 1.314±0.011 vs real 1.419±0.119).
+  Floor `pad_aniso` in `SPACE` so aspect variation can't be optimised away — the top-k AUC
+  term only covers 5 features and aspect fell outside it on the fit set.
+- [ ] **[aug]** Run the recognition A/B. Every number so far is a distribution proxy;
+  `--aug-profile webcam,duel,tournament,default` vs the current default is the only verdict
+  that counts. Nothing else in this block is worth doing until it says the profiles help.
+- [ ] **[data]** Capture more duel footage. The duel bank is **one** recording (531 crops,
+  stored as two byte-identical copies), so duel has no out-of-session validation at all.
 
 ## Mode B — blur near-tie (rank 2–9)
 

@@ -51,6 +51,10 @@ ap.add_argument("--no-relabel", action="store_true",
 ap.add_argument("--val-roots", default="./detection_val," + os.path.join(STREAM, "val"),
                 help="Comma-separated roots holding the val frames used both for "
                      "in-training validation and for the promotion decision.")
+# Round 10 lost epoch0-7 to an external cleanup of detection_stream/runs mid-run and could
+# only score 2 of its 10 checkpoints; round 9's best epoch was epoch1, so that sample matters.
+ap.add_argument("--project", default=os.path.join(STREAM, "runs"),
+                help="Where Ultralytics writes per-epoch checkpoints.")
 args = ap.parse_args()
 CLASS_NAMES = [n.strip() for n in args.names.split(",") if n.strip()]
 VAL_ROOTS = [r.strip() for r in args.val_roots.split(",") if r.strip()]
@@ -130,7 +134,7 @@ tal.TaskAlignedAssigner.get_box_metrics = get_box_metrics
 model = YOLO(args.teacher)
 res = model.train(data=yaml_path, epochs=args.epochs, imgsz=args.imgsz, batch=16, device="mps",
                   workers=8, optimizer=args.optimizer, lr0=args.lr0, warmup_epochs=1, close_mosaic=3,
-                  project=os.path.abspath(os.path.join(STREAM, "runs")), name=f"round{n}",
+                  project=os.path.abspath(args.project), name=f"round{n}",
                   exist_ok=True, plots=False, save_period=1)
 
 # Ultralytics' best.pt is chosen by class-aware mAP50-95 on the few reviewed frames

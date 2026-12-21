@@ -23,7 +23,6 @@ from model_registry import register
 STREAM   = "./detection_stream"
 SYNTH    = "./detection_dataset_v3"
 ROUNDS   = os.path.join(STREAM, "rounds.json")
-VAL_ROOTS = ["./detection_val", os.path.join(STREAM, "val")]
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--teacher", required=True)
@@ -46,8 +45,15 @@ ap.add_argument("--real-roots", default="train,cam_train,mat_train,sleeve_train"
 # curated labels and is what let false positives accumulate over rounds.
 ap.add_argument("--no-relabel", action="store_true",
                 help="Do not re-pseudo-label train/ after a promotion.")
+# Rounds 1-9 validated and promoted against pseudo-labelled val roots, which label 257
+# cards where a hand-adjudicated pass finds 504 - so the metric deciding promotion was
+# itself contaminated. Point this at a reviewed val set to measure honestly.
+ap.add_argument("--val-roots", default="./detection_val," + os.path.join(STREAM, "val"),
+                help="Comma-separated roots holding the val frames used both for "
+                     "in-training validation and for the promotion decision.")
 args = ap.parse_args()
 CLASS_NAMES = [n.strip() for n in args.names.split(",") if n.strip()]
+VAL_ROOTS = [r.strip() for r in args.val_roots.split(",") if r.strip()]
 
 
 def labelled(root):

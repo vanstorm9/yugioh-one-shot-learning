@@ -18,43 +18,47 @@ and a live webcam script (`live.sh`).
 - While a round runs, keep a watch that reruns the updater every 5 minutes.
 - Reading real-time training logs with `tail` (`tail -f <live_log>`, `tail -c`) is explicitly allowed at any time.
 
-## Bulk downloads run on Sonnet, not Opus
+## Downloads are delegated to Sonnet subagents — always
 
-**Rule, repo-wide, all agents:** any *massive downloading spree* runs on Sonnet. Switch back to Opus
-for the analysis that follows. A downloading spree means **≥20 videos, or any download batch expected
-to run longer than ~30 minutes** — e.g. the `downloads_dec22` / `downloads_dec23` batches.
+**Rule, repo-wide, all agents: every download runs in a Sonnet subagent. Large or small, one video or
+two hundred. There is no size threshold and no judgment call to make.**
 
-Driving `yt-dlp` is mechanical: launch, watch a log, retry failures. It needs no Opus-grade judgment.
+```
+Agent(subagent_type: "general-purpose", model: "sonnet", prompt: <the download brief>)
+```
 
-**How to actually do it** — an agent cannot change its own session model, so pick by situation:
+Fetching is mechanical — launch `yt-dlp`, watch a log, retry failures. It needs no Opus-grade
+judgment. Keep **selection, dedupe, adjudication and evaluation** on Opus in the parent session; hand
+the subagent only the fetch loop and the list of ids.
 
-- **Agent, mid-session (the usual case):** delegate the batch to a Sonnet subagent —
-  `Agent(subagent_type: "general-purpose", model: "sonnet", prompt: <the download brief>)`.
-  Keep the queue-building, dedupe and evaluation on Opus in the parent session.
-- **User driving interactively:** `/model sonnet` before kicking the batch off, `/model opus` after.
-- Never hand a Sonnet subagent the *selection* or *adjudication* work — only the fetch loop.
+If the user is driving interactively instead, `/model sonnet` before, `/model opus` after. An agent
+cannot change its own session model, which is why delegation is the agent-side form of this rule.
 
-**Why (measured 2026-12-23, on the real 789-turn dec23 download session, 345.6M tokens):**
+**Why it applies to small downloads too — the rate gap is the lesser reason.** Sonnet 5.5 is exactly
+2× cheaper per token than Opus 5.5 and 3.1× cheaper than Opus 5. But the dominant cost in a long
+session is *re-reading its own context every turn*, and a fresh subagent does not carry that context:
 
-| model | cost for that batch |
-|---|---|
-| Opus 5 | $406.74 |
-| Opus 5.5 | $263.80 |
-| **Sonnet 5.5** | **$131.90** |
+| | context re-read per turn | cost per supervision turn |
+|---|---|---|
+| download turn inside a big Opus session | ~200K tokens (measured: 624.5M cache reads / 3,119 turns) | **$0.100** on Opus 5, **$0.040** on Opus 5.5 |
+| same turn in a fresh Sonnet subagent | ~20K tokens | **$0.002** |
 
-Sonnet 5.5 is exactly 2× cheaper than Opus 5.5 (every rate line is 2:1) and 3.1× cheaper than Opus 5.
+That is **50× against Opus 5, 20× against Opus 5.5** — an order of magnitude more than the 2× the rate
+card alone gives you. So even a single-video download is cheaper delegated than run inline, because an
+inline download turn drags the whole parent context through cache on every poll.
 
-**The bigger lever is poll frequency, so do this as well.** 93% of that bill was cache traffic
-(writes $183.74 + reads $61.59); output was $18.47. Cost tracks *how many turns supervise the batch*,
-not how many GB arrive — the per-video cost is the same for a 2-minute and a 2-hour video. So:
+Measured on the real 789-turn dec23 download batch (345.6M tokens): Opus 5 **$406.74**, Opus 5.5
+**$263.80**, Sonnet 5.5 **$131.90**. 93% of that was cache traffic (writes $183.74 + reads $61.59)
+against just $18.47 of output — cost tracks *supervision turns*, not GB, so per-video cost is identical
+for a 2-minute and a 2-hour video.
+
+**Inside the subagent, poll discipline still matters more than the model:**
 
 - Run the batch detached as a shell loop (`run_in_background`), never a per-video agent turn.
-- Poll the log rarely — once every 20-30+ minutes, not every minute. Halving the model rate saves 50%;
-  cutting the poll rate can save 10×.
+- Poll the log every 20-30+ minutes, not every minute.
 - Keep long jobs under `caffeinate -i -m -s`, as everywhere else in this repo.
 
-These dollar figures are API list prices; on a subscription plan the same 2× ratio applies to quota
-rather than cash.
+Dollar figures are API list prices; on a subscription plan the same ratios apply to quota, not cash.
 
 ## Mining and labelling
 

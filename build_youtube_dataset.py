@@ -357,7 +357,11 @@ def main():
         with open(log_path) as fh:
             for r in (json.loads(line) for line in fh if line.strip()):
                 last[r["id"]] = r.get("status", "")
-        done = {i for i, st in last.items() if not any(st.startswith(rs) for rs in args.retry_status)}
+        # `st and`: the finally block logs rec whether or not a status was set, so an
+        # exception outside the handled tuple leaves a status-less row. "" starts with
+        # nothing, so such an id counted as done and no --retry-status could reach it again.
+        done = {i for i, st in last.items()
+                if st and not any(st.startswith(rs) for rs in args.retry_status)}
     ids = [i for i in dict.fromkeys(ids) if i not in done or args.local]
     if args.limit:
         ids = ids[:args.limit]

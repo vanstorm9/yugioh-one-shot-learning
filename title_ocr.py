@@ -313,7 +313,13 @@ def match_database(ocr_text, all_names, min_ratio=0.80, min_margin=0.06):
     # character-set overlap.
     # The prefilters are derived from min_ratio, so a caller asking for an
     # unfiltered ranking (min_ratio=0) must not divide by it.
-    prefilter = max(0.30, min_ratio)
+    # The bound has to cover the runner up, not just the winner: acceptance needs
+    # margin >= min_margin, so a name scoring anywhere above best_r - min_margin
+    # decides the outcome. Bounding at min_ratio dropped exactly that band, which
+    # inflated the margin and opened the gate on ambiguous reads - "CRUCDEOFENDYPION"
+    # hid ROGUEOFENDYMION at 0.774 behind CRUSADEROFENDYMION at 0.824 and reported
+    # margin 0.357 instead of 0.049. Costs ~8% more per call.
+    prefilter = max(0.30, min_ratio - min_margin)
     qc = Counter(q)
     lo = len(q) * prefilter / 2.0
     hi = len(q) * 2.0 / prefilter
@@ -413,6 +419,12 @@ def identify(crop_bgr, candidate_names, all_names=None, prior=None):
 
     best = {"text": decodes[0] if decodes else "", "ratio": 0.0, "index": -1}
     for text in decodes:
+        # Same floor the database pass applies. Without it the case MIN_DECODE_CHARS was
+        # written for is the one that slips through: 'REE' scores 0.857 against the card
+        # REEX and 'DARK' 0.889 against DDARK, which sets trusted and opens the stage-3
+        # display gate on noise. 176 card names are 6 characters or shorter.
+        if len(normalise(text)) < MIN_DECODE_CHARS:
+            continue
         idx, ratio, _ = match_candidates(text, candidate_names)
         if ratio > best["ratio"]:
             best = {"text": text, "ratio": ratio, "index": idx}
@@ -439,7 +451,10 @@ def identify(crop_bgr, candidate_names, all_names=None, prior=None):
                     _DB_MATCHES.clear()
                 _DB_MATCHES[ck] = match_database(text, all_names)
             nm, r, mg, tr = _DB_MATCHES[ck]
-            if r > out["db_ratio"]:
+            # `tr or` because trusted is the decision, not the ratio: a trusted decode
+            # scoring below an earlier ambiguous one never reached the break, so a correct
+            # identification was dropped in favour of the read the margin test rejected.
+            if tr or r > out["db_ratio"]:
                 out.update(db_name=nm, db_ratio=r, db_margin=mg, db_trusted=tr)
                 if tr:
                     out["text"] = text

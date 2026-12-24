@@ -37,7 +37,10 @@ def imgPathToTensor(absPath, dim=DIM):
 
 def imgPathToNormalizedTensor(absPath, dim=DIM):
     img = imgArtCropper(cv2.resize(cv2.imread(absPath, 0), dim, interpolation=cv2.INTER_AREA))
-    img = cv2.equalizeHist(img)
+    # /255 like imgPathToTensor: the gallery embeddings in featureMap*.pkl were built from
+    # /255-scaled crops (dictScripts/dictCreate.py), and equalizeHist returns uint8, so
+    # without this the query goes in 255x brighter than every row it is compared against.
+    img = cv2.equalizeHist(img) / 255.0
     img = [img] * 3
     img = expand_img_dim(img, 1)
     return torch.from_numpy(img).type('torch.FloatTensor')

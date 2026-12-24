@@ -53,10 +53,18 @@ ARCFACE_SCALE     = 64
 # Anchor distillation: L = L_arc + DISTILL_LAMBDA * MSE(f_finetuned, f_frozen_base).
 # The frozen-base embedding is obtained through the SAME model with PEFT's
 # disable_adapter() (LoRA deltas zeroed; base weights are frozen), so it costs one extra
-# no-grad forward and no second model. Since both embeddings are L2-normalised, the MSE
-# equals cosine distance — it anchors the fine-tuned DIRECTION to the base direction,
-# which is what cosine retrieval uses, and counteracts the ArcFace variance squash
-# (effective dim 41.5 -> 17) at source. 0 disables it (baseline ArcFace-only run).
+# no-grad forward and no second model. It anchors the fine-tuned DIRECTION to the base
+# direction, which is what cosine retrieval uses, and counteracts the ArcFace variance
+# squash (effective dim 41.5 -> 17) at source. 0 disables it (baseline ArcFace-only run).
+# NOTE the scale, before planning another run: both embeddings being L2-normalised makes
+# the MSE *proportional* to cosine distance, not equal to it. F.mse_loss averages over all
+# B*768 elements, so it is cosine distance / 384 (verified: ratio 384.0 at D=768) and is
+# bounded by 4/768 = 0.0052 even for antipodal embeddings. At lambda 0.5 the anchor term
+# therefore contributes at most 0.0026 against an ArcFace loss running 1-42, so the runs
+# recorded as "distill" in DIARY.md/EXPERIMENTS.md differ from ArcFace-only by far less
+# than their labels suggest. Making the term bite means using cosine distance directly
+# ((1 - (embeddings * base_emb).sum(1)).mean()), which is a real objective change and
+# would need its own A/B, so the code is left as measured.
 DISTILL_LAMBDA    = 0.5
 EMBEDDING_DIM     = 768
 # Fraction of training samples rendered as tournament-broadcast crops (broadcast_aug.py)

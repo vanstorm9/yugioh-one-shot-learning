@@ -532,7 +532,11 @@ def _generate_table(card_paths, img_w, img_h, mat_paths=None, card_back_paths=No
         dst = src + np.float32([[img_w * s, 0], [-img_w * s, 0], [0, 0], [0, 0]]) \
                   * random.uniform(0.6, 1.0)
         M = cv2.getPerspectiveTransform(src, dst)
-        canvas = cv2.warpPerspective(canvas, M, (img_w, img_h), borderMode=cv2.BORDER_REFLECT)
+        # REPLICATE, not REFLECT: the tilt leaves two triangles (up to ~18% of the frame at
+        # s=0.18) outside the warped rectangle, and reflecting mirrors whatever sits near the
+        # mat's side edge into them - a card-shaped, card-textured object with no label, i.e.
+        # the detector is taught to suppress a card there. Replicating smears the edge column.
+        canvas = cv2.warpPerspective(canvas, M, (img_w, img_h), borderMode=cv2.BORDER_REPLICATE)
         objects = [(c, cv2.perspectiveTransform(q[None], M)[0]) for c, q in objects]
 
     canvas = _table_capture(canvas)

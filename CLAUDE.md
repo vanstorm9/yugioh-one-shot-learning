@@ -113,6 +113,30 @@ Before stage 8 touches a finetune, render a few labelled frames and `open` them 
 (`adjudication/confirm_audit/`) measures how much mislabelled data sits in the confirmed set; its
 brief's standing instruction is **check the label, do not agree with it**.
 
+### Stages 9-11: reclaim the disk, then refill the queue
+
+Full videos are scratch space, not corpus. Once a video's crops are extracted, the only things worth
+keeping from it are the crops and a handful of short clips.
+
+9. **Cut evaluation clips before deleting anything.** A small set of ~1-minute clips per video
+   (dec22 precedent: 899 clips from 198 sources, `~/data/yt_tournament/eval_clips_dec22/` with
+   `clip_manifest.jsonl`). Cut and verify the clips are non-empty *first* — a deleted source cannot
+   be re-cut without re-downloading.
+10. **Delete the full videos.** Only once, for a given video, both (a) `crops.jsonl` and `.done`
+    exist for it under `mined_<batch>/`, and (b) its clips are on disk. Then:
+    - **Never delete a held-out source.** `HELDOUT_IDS.txt` ids and anything marked `heldout` in
+      `CLAIMS.tsv` stay forever (dec22 kept 5 of 198 for exactly this reason).
+    - Use `trash`, never `rm -rf`, and guard every path variable with `${VAR:?}` — an empty variable
+      once made `trash` move the whole repo.
+11. **Refill from the link records.** With disk free, download the next batch from
+    `~/data/yt_tournament/discovery_dec23c/ALL_LINKS.tsv` (5,433 de-duplicated URLs; see that
+    directory's `README.md`). **Read the `caution` column first**: 1 row is
+    `DO_NOT_DOWNLOAD:already_ingested` (`uWOd7TkOu_A`, 11.72 h, already in the corpus as
+    `ycsHoustonD3`) and 62 are `verify_first` duplicate suspects. Safe extraction:
+    `awk -F'\t' 'NR>1 && $7 !~ /DO_NOT_DOWNLOAD/ {print $2}' ALL_LINKS.tsv`. Append a `CLAIMS.tsv`
+    row per video before fetching, and skip any id another channel has already claimed. Then the
+    loop returns to stage 1 — and the download, as always, runs in a Sonnet subagent.
+
 ## Mining and labelling
 
 - Any model used to mine proposals or label data (detectors, MediaPipe hands, recognisers) runs at its lowest

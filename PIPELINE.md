@@ -233,8 +233,11 @@ download, as always, runs in a Sonnet subagent.
 `refill_watch.sh` closes the loop without a human in it. **Deletion is the trigger, and it is a real
 signal rather than a proxy**: stage 10 only trashes a video once its crops are extracted *and* its
 clips are on disk, so `pipeline_dec23/DELETED` appearing means that footage has been fully harvested
-and the disk it occupied is genuinely reclaimable. The watcher waits for that marker, refills, then
-renames it to `DELETED.cycle<N>` and waits for the next harvest.
+and the disk it occupied is genuinely reclaimable. The watcher polls for that marker and exits 0
+without fetching anything if the pipeline finishes having trashed nothing.
+
+It is **single-shot**: one refill per launch, logging to `pipeline_dec23/refill.log`. Re-launch it
+after each harvest cycle, or wrap it in a loop if you want it to run unattended across many.
 
 - **Round-robin, not sequential.** `refill_order.py` buckets eligible links by the venue or event
   named in the title (a ~150-token dictionary of cities, countries and series, longest-match first)
@@ -243,17 +246,19 @@ renames it to `DELETED.cycle<N>` and waits for the next harvest.
   pass, bucket order reshuffled each pass, so **consecutive downloads are always different
   tournaments or locations**. Within a bucket the pick is random, so re-running samples the catalogue
   differently. Measured on the current records: 4,932 eligible rows across **602 groups**, 1,942 rows
-  under a real location/event and 2,990 under a channel fallback.
-- **Limits are inherited from `dl_dec23b.sh`, the last ones implemented.** Hard stop at **60 GB free
-  disk** (dec23b raised this from dec23's 20 GB because r18 training, frame sampling and the frozen
-  test set all need headroom), plus a per-cycle budget of **104 GB**, the size dec23 actually occupied,
-  so one cycle cannot run away. Both are env-overridable (`DISK_FLOOR_GB`, `BUDGET_GB`, `MAX_HOURS`).
-- The order is **rebuilt every cycle**, so anything downloaded, claimed or excluded since the last
-  cycle drops out automatically; `--exclude pipeline_dec23/exclude_ids.txt` keeps the 30 test-set and
-  held-out ids out of every refill.
-- Same yt-dlp invocation as dec23b (1080p avc1 preferred, remux to mp4, `--sleep-requests 1.5`,
-  `--limit-rate 8M`, shared `--download-archive`), same backoff: pause 30 minutes on a 429 / bot
-  check, or after five consecutive failures.
+  under a real location/event and 2,990 under a channel fallback. The watcher then partitions that
+  order — venue/event buckets first, `ch:` fallbacks after — so named tournaments are drained before
+  the channel-only tail, while consecutive picks within each block stay different groups.
+- **The limit is inherited from `dl_dec23b.sh`, the last one implemented**: stop at **60 GB free disk**
+  (`FLOOR_GB`, env-overridable), which dec23b raised from dec23's 20 GB because r18 training, frame
+  sampling and the frozen test set all need headroom. Hitting it leaves `pipeline_dec23/REFILL_FLOOR_HIT`.
+  `MAX_HOURS` (default 6) keeps single 11-hour streams from eating the whole budget in one fetch.
+- The order is **rebuilt on each launch**, so anything downloaded, claimed or excluded since last time
+  drops out automatically. `refill_order.py` is given the quarantine and held-out lists directly, so
+  the 30 protected ids can never enter a refill; it also drops the one `DO_NOT_DOWNLOAD` row and holds
+  back the 62 `verify_first` duplicate suspects unless `--include-verify-first` is passed.
+- One `CLAIMS.tsv` row per video *before* it is fetched, then a second on success or failure, so a
+  crashed run leaves evidence of what it had started.
 
 ---
 

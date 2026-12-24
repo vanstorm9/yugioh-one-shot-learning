@@ -5,6 +5,9 @@ and a live webcam script (`live.sh`).
 
 ## Where things are recorded
 
+- `PIPELINE.md` — **the** repo-wide labelling pipeline: the 11 stages that turn video into training
+  data, with exact scripts, flags, artifacts and guards. Read it before mining, labelling, adjudicating
+  or deleting any footage. The short form is in *The labelling pipeline* below.
 - `DIARY.md` — dated narrative of investigations and decisions (newest first).
 - `EXPERIMENTS.md` — detailed method and result tables.
 - `TODO.md` — open work.
@@ -62,9 +65,14 @@ Dollar figures are API list prices; on a subscription plan the same ratios apply
 
 ## The labelling pipeline — this is THE established procedure for turning video into training data
 
-Repo-wide, for every agent. When new footage lands, do not invent a labelling scheme: run these eight
-stages in order. Each stage has run for real (dec22 batch, `~/data/yt_tournament/mined_dec22`;
-Houston batch, `~/data/yt_tournament/houston`) and has artifacts on disk to copy from.
+Repo-wide, for every agent, not per-session and not one of several options. When new footage lands, do
+not invent a labelling scheme: run these stages in order. Each has run for real (dec22 batch,
+`~/data/yt_tournament/mined_dec22`; Houston batch, `~/data/yt_tournament/houston`) and has artifacts on
+disk to copy from.
+
+**`PIPELINE.md` is the full runbook** — exact flags, artifacts, judging rules and the delete guards.
+What follows is the summary; when the two disagree, `PIPELINE.md` is the one that was checked against
+the scripts.
 
 1. **Download** — delegated to a Sonnet subagent, always (see the section above). Output:
    `~/data/yt_tournament/downloads_<batch>/`, with held-out ids listed in `HELDOUT_IDS.txt` and

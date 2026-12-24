@@ -236,23 +236,45 @@ clips are on disk, so `pipeline_dec23/DELETED` appearing means that footage has 
 and the disk it occupied is genuinely reclaimable. The watcher polls for that marker and exits 0
 without fetching anything if the pipeline finishes having trashed nothing.
 
-It is **single-shot**: one refill per launch, logging to `pipeline_dec23/refill.log`. Re-launch it
-after each harvest cycle, or wrap it in a loop if you want it to run unattended across many.
+**Run `refill_watch_120.sh`.** It loops across harvest cycles rather than refilling once per launch:
+when the cap is reached it waits for the directory to shrink, which only happens after the pipeline
+has mined, clipped and trashed those sources. That wait *is* the recycling loop. Logs to
+`downloads_refill/refill120.log`.
 
-- **Round-robin, not sequential.** `refill_order.py` buckets eligible links by the venue or event
-  named in the title (a ~150-token dictionary of cities, countries and series, longest-match first)
-  and falls back to `ch:<channel>` when a title names no place — a different channel still means a
-  different table, mat and lighting, which is the actual goal. It then emits one pick per bucket per
-  pass, bucket order reshuffled each pass, so **consecutive downloads are always different
-  tournaments or locations**. Within a bucket the pick is random, so re-running samples the catalogue
-  differently. Measured on the current records: 4,932 eligible rows across **602 groups**, 1,942 rows
-  under a real location/event and 2,990 under a channel fallback. The watcher then partitions that
-  order — venue/event buckets first, `ch:` fallbacks after — so named tournaments are drained before
-  the channel-only tail, while consecutive picks within each block stay different groups.
-- **The limit is inherited from `dl_dec23b.sh`, the last one implemented**: stop at **60 GB free disk**
-  (`FLOOR_GB`, env-overridable), which dec23b raised from dec23's 20 GB because r18 training, frame
-  sampling and the frozen test set all need headroom. Hitting it leaves `pipeline_dec23/REFILL_FLOOR_HIT`.
-  `MAX_HOURS` (default 6) keeps single 11-hour streams from eating the whole budget in one fetch.
+> The older `refill_watch.sh` in the same directory is a competing single-shot version from a parallel
+> session. It enforces no total-size cap at all — only the disk floor and `MAX_HOURS` — and it re-sorts
+> the order (see below), so prefer `refill_watch_120.sh`.
+
+- **Round-robin across venues, best-first within them.** `refill_order.py` buckets eligible links by
+  the venue or event named in the title (a ~150-token dictionary of cities, countries and series,
+  longest-match first) and falls back to `ch:<channel>` when a title names no place — a different
+  channel still means a different table, mat and lighting, which is the actual goal. It emits one pick
+  per bucket per pass, so **consecutive downloads are always a different tournament or location**.
+  Measured on the current records: 5,154 eligible rows across **604 groups** after filtering.
+- **Ordered by training value, not at random.** Each candidate is scored from the columns
+  `BACKLOG_CANDIDATES.tsv` actually measured, joined on `video_id` (4,773 of the 5,433 rows):
+  `camera` (`webcam` +40, `table_cam` +30, `overhead_stream` 0 — the weakest measured domains first,
+  and the saturated broadcast view last), `spotlight` (`no` +15, since an overlay panel means rendered
+  card art, which the test set ignores and never scores), `corpus_channel: no` +20 (a channel the
+  corpus does not hold means a new mat, table and lighting — the corpus spans only 40 channels, 36 of
+  them one video), tier (B +12 > C +6 > A 0), non-English +8, a POV/shoulder-cam bonus +10 (the only
+  rows that could plausibly move recognition: extreme angle, shallow depth of field), pre-2024 in the
+  title +8 for older card frames, and duration penalties (−25 over 6 h, −12 over 4 h) because yield per
+  hour collapses on full-day streams. Ties break randomly, so equals are sampled differently each run.
+  **This deliberately inverts dec23c's own tiering**, which scored for coverage of discovery axes
+  rather than for training value.
+- **Do not re-sort the emitted order to hoist venue/event groups.** Locals and shop footage names no
+  city, so every `table_cam`/`webcam` source sits in a `ch:` group; putting venue rows first buries the
+  most useful material behind official overhead broadcast. A top-15 check returns POV and locals
+  feature matches at 0.2–0.8 h each, which is what the cap should be spent on.
+- **Two limits, both checked before every download.** `CAP_GB=120` — total bytes held in the refill
+  directory at once — and `FLOOR_GB=60` free disk, the floor `dl_dec23b.sh` settled on because r18
+  training, frame sampling and the frozen test set share this volume. `MAX_HOURS` (default 6) stops a
+  single 11-hour stream swallowing a tenth of the cap for one domain.
+- **Junk titles are filtered** before ranking: only the 260 dec23c rows went through that pass's
+  content filter, so the 4,773 backlog rows are screened here for simulators (DuelingBook, EDOPro,
+  Master Duel, Duel Links), Rush/Speed Duel, remote duels (including リモートデュエル), tutorials,
+  unboxings (including 開封 / 개봉), set reviews, deck profiles and anime episodes — 216 rows dropped.
 - The order is **rebuilt on each launch**, so anything downloaded, claimed or excluded since last time
   drops out automatically. `refill_order.py` is given the quarantine and held-out lists directly, so
   the 30 protected ids can never enter a refill; it also drops the one `DO_NOT_DOWNLOAD` row and holds

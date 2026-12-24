@@ -60,6 +60,59 @@ for a 2-minute and a 2-hour video.
 
 Dollar figures are API list prices; on a subscription plan the same ratios apply to quota, not cash.
 
+## The labelling pipeline — this is THE established procedure for turning video into training data
+
+Repo-wide, for every agent. When new footage lands, do not invent a labelling scheme: run these eight
+stages in order. Each stage has run for real (dec22 batch, `~/data/yt_tournament/mined_dec22`;
+Houston batch, `~/data/yt_tournament/houston`) and has artifacts on disk to copy from.
+
+1. **Download** — delegated to a Sonnet subagent, always (see the section above). Output:
+   `~/data/yt_tournament/downloads_<batch>/`, with held-out ids listed in `HELDOUT_IDS.txt` and
+   claims appended to `downloads_dec22/CLAIMS.tsv`.
+2. **Mine crops** — current detector over every video at a fixed stride (`mine_dec22.sh` uses the
+   round-17 detector every 4 s, three videos at a time, and keeps picking up downloads as they
+   finish). Detector runs at `conf=0.001` per the mining rule below. Output: `mined_<batch>/`.
+3. **Recognise** — recogniser over every crop, ungated, writing `predictions.jsonl`; then
+   `build_recognized_<batch>.py` hardlinks gated predictions into `recognized/<predicted-card>/`
+   and **excludes held-out video ids** so no held-out pixel reaches training.
+4. **Triage into groups** — `prep_adj_<batch>.py` groups crops by predicted card and splits them
+   three ways: **auto-accept** (`n>=5 and sim_med>=0.60 and sim_p10>=0.45`), **review** (`n>=20`),
+   **parked** (everything else). Only the review groups cost judging time.
+5. **Adjudicate each group** — Claude Code reads a rendered sheet per group (12 crops sampled across
+   the group's similarity range + the predicted card's official art + the recogniser's own top-2..5
+   as hard negatives) and returns one verdict per group, recorded in `VERDICTS.md` and
+   `verdicts/block_*.json`:
+   - `confirmed` — the whole group is that card.
+   - `confirmed_partial` — the head is right, the tail has drifted; the tail goes to stage 6.
+   - `probable` — not sure; goes to stage 6.
+   - `unmatched` / rejected — provably a real card but **not** the predicted one; goes to stage 7.
+   Judge on **frame type first, then pip count, then art composition, palette last and never alone** —
+   that hierarchy is what broke the wrong predictions. **Most crops are rotated 180°** (rules text at
+   the top, title band at the bottom); the rectifier does not normalise rotation, so mentally rotate
+   before rejecting anything.
+6. **Relabel sweep (probable + confirmed_partial tails)** — `relabel_sheets_<batch>.py` renders each
+   group beside numbered candidate arts, the candidates being the most frequent names across the
+   group's crops' recogniser top-5 over the whole gallery, always including the original prediction.
+   Three groups per sheet, width under 1568 px.
+7. **Gallery sweep (unmatched)** — the full `cardDatabaseFull/` gallery, **14,697 cards**, is split
+   into 42 shards of ~104 arts per sheet. Every judge sees all queries and owns one shard, so the
+   gallery is swept exactly once; nominating nothing is the correct answer for most queries, since
+   the true card is in exactly one shard. **Judges return tile ids (`S07-042`), never names** — a
+   hand-typed name can create a directory for a card that does not exist, an id cannot
+   (`shardNN.json` maps id to name).
+8. **Route, augment, train** — `route_<batch>.py` writes verdicts plus auto-accept groups into
+   `final_dataset_<batch>/<card>/` and side lists. Then the augmentation engine
+   (`broadcast_aug.py` renders official scans as a broadcast shows them — sleeved, tilted, on a
+   playmat, 60-190 px, stage light, blur, video compression, over **training-split backgrounds
+   only**) feeds the next round, trained with `finetune_arcface.py` / `train_rounds.py`.
+   Register the round in `~/data/detector_diag/rounds.json` before launch, per the training-log
+   section above.
+
+Before stage 8 touches a finetune, render a few labelled frames and `open` them for the user
+(see the rule at the end of this section). An audit pass over already-`confirmed` groups
+(`adjudication/confirm_audit/`) measures how much mislabelled data sits in the confirmed set; its
+brief's standing instruction is **check the label, do not agree with it**.
+
 ## Mining and labelling
 
 - Any model used to mine proposals or label data (detectors, MediaPipe hands, recognisers) runs at its lowest
